@@ -33,7 +33,7 @@
 
 ---
 
-### Tarefa 1: Equipes (backend)
+### Task 1: Equipes (backend)
 
 **Arquivos:**
 - Criar: `backend/db/migrate/20261205090000_create_teams.rb` (tabelas `teams`, `team_memberships`, coluna `organizations.default_team_id`)
@@ -73,7 +73,7 @@ Migration: `team_memberships` com índice único `(organization_id, user_id)` (u
 - [ ] **Passo 8:** `bundle exec rspec spec/requests/api/v1/teams_spec.rb spec/models/team_spec.rb spec/requests/api/v1/memberships_spec.rb` → PASS; `OPENAPI=1 bundle exec rspec spec/requests`; `bundle exec rubocop`.
 - [ ] **Passo 9: commit** `Sprint 3: equipes (modelo, API e auditoria)`.
 
-### Tarefa 2: Rodízio e distribuição automática (cadastro e importação)
+### Task 2: Rodízio e distribuição automática (cadastro e importação)
 
 **Arquivos:**
 - Criar: `backend/app/services/distribution/round_robin.rb`
@@ -116,7 +116,7 @@ nxt
 - [ ] **Passo 8:** `bundle exec rspec spec/services/distribution spec/requests/api/v1/leads_spec.rb spec/requests/api/v1/data_imports_spec.rb` → PASS; suíte inteira → PASS (a mudança em `TracksHistory` toca empresa e contato); OpenAPI; rubocop.
 - [ ] **Passo 9: commit** `Sprint 3: distribuição automática por rodízio`.
 
-### Tarefa 3: Distribuição em lote
+### Task 3: Distribuição em lote
 
 **Arquivos:**
 - Criar: `backend/app/services/distribution/bulk_assign.rb`
@@ -135,7 +135,7 @@ Com `team_id`, os leads são repartidos em sequência a partir do ponteiro da eq
 - [ ] **Passo 2:** FAIL. **Passo 3:** implementar (uma transação para o lote). **Passo 4:** PASS + OpenAPI + rubocop.
 - [ ] **Passo 5: commit** `Sprint 3: distribuição de leads em lote`.
 
-### Tarefa 4: Metadados de etapa nos eventos antigos
+### Task 4: Metadados de etapa nos eventos antigos
 
 **Arquivos:**
 - Criar: `backend/db/migrate/20261205090100_backfill_lead_history_metadata.rb`
@@ -147,7 +147,7 @@ Migration de dados (SQL puro, `up` apenas; `down` vazio e comentado como irrever
 - [ ] **Passo 2:** FAIL. **Passo 3:** implementar. **Passo 4:** PASS; `db:rollback` e `db:migrate` funcionam.
 - [ ] **Passo 5: commit** `Sprint 3: preenche o tipo da etapa no histórico antigo`.
 
-### Tarefa 5: Reuniões (backend)
+### Task 5: Reuniões (backend)
 
 **Arquivos:**
 - Criar: `backend/db/migrate/20261205090200_create_meetings.rb`
@@ -181,7 +181,7 @@ Histórico do lead (via `lead.record_history!`): `meeting_scheduled`, `meeting_r
 - [ ] **Passo 6:** FAIL. **Passo 7:** implementar. **Passo 8:** `bundle exec rspec` inteiro → PASS (mudança no `LeadPolicy`); OpenAPI; rubocop.
 - [ ] **Passo 9: commit** `Sprint 3: reuniões e acesso do executivo ao lead`.
 
-### Tarefa 6: Catálogo de indicadores e metas (backend)
+### Task 6: Catálogo de indicadores e metas (backend)
 
 **Arquivos:**
 - Criar: `backend/app/services/analytics/metrics.rb` (catálogo), `backend/app/services/analytics/period.rb`
@@ -204,7 +204,7 @@ Histórico do lead (via `lead.record_history!`): `meeting_scheduled`, `meeting_r
 - [ ] **Passo 6:** FAIL. **Passo 7:** implementar (`progress` fica `null` até a Tarefa 7). **Passo 8:** PASS + OpenAPI + rubocop.
 - [ ] **Passo 9: commit** `Sprint 3: catálogo de indicadores e metas`.
 
-### Tarefa 7: Indicadores (backend)
+### Task 7: Indicadores (backend)
 
 **Arquivos:**
 - Criar: `backend/app/services/analytics/audience.rb`, `backend/app/services/analytics/counter.rb`, `backend/app/services/analytics/summary.rb`, `backend/app/services/analytics/productivity.rb`, `backend/app/services/analytics/goal_progress.rb`
@@ -238,7 +238,7 @@ Histórico do lead (via `lead.record_history!`): `meeting_scheduled`, `meeting_r
 - [ ] **Passo 8:** suíte inteira → PASS; OpenAPI; rubocop; brakeman.
 - [ ] **Passo 9: commit** `Sprint 3: indicadores, produtividade e progresso das metas`.
 
-### Tarefa 8: Tela Equipe SDR (`/equipe`)
+### Task 8: Tela Equipe SDR (`/equipe`)
 
 **Arquivos:**
 - Criar: `frontend/src/features/teams/api.ts` (`useTeams`, `useSaveTeam`, `useDeleteTeam`, `useGoals(period, startsOn)`, `useSaveGoal`, `useDeleteGoal`, `useCopyGoals`, `useMetrics`)
@@ -257,7 +257,7 @@ Modelo visual: `features/members/MembersPage.tsx` (lista + diálogo) e `features
 - [ ] **Passo 5:** ver a tela no navegador (`docker compose` já sobe front e back) com 3 equipes e 15 pessoas; print em `/tmp/claude-1000/s/916638438463/scratchpad/equipe.png`.
 - [ ] **Passo 6: commit** `Sprint 3: tela de equipes e metas`.
 
-### Tarefa 9: Distribuição na tela (lote, cadastro e importação)
+### Task 9: Distribuição na tela (lote, cadastro e importação)
 
 **Arquivos:**
 - Modificar: `frontend/src/features/crm/pages/LeadsPage.tsx` (modo lista: caixas de seleção, "selecionar todos desta página", barra de ações com contador)
@@ -278,7 +278,7 @@ Diálogo: escolha "Uma pessoa" (select de membros ativos) ou "Repartir entre a e
 - [ ] **Passo 5:** no navegador, selecionar 50 leads e repartir entre uma equipe de 3; conferir as contagens na lista filtrada por responsável. Print em `/tmp/claude-1000/s/916638438463/scratchpad/distribuicao.png`.
 - [ ] **Passo 6: commit** `Sprint 3: distribuição de leads na tela`.
 
-### Tarefa 10: Reuniões na tela
+### Task 10: Reuniões na tela
 
 **Arquivos:**
 - Criar: `frontend/src/features/meetings/api.ts` (`useMeetings(filters)`, `useMeeting`, `useSaveMeeting`, `useChangeMeetingStatus`)
@@ -299,7 +299,7 @@ Modelo visual: `LeadsPage.tsx` (lista com filtros na URL) e `RecordTimeline.tsx`
 - [ ] **Passo 5:** no navegador, entrar como executivo e abrir o lead da reunião: vê o lead, não vê editar/excluir, marca como realizada. Print em `/tmp/claude-1000/s/916638438463/scratchpad/reunioes.png`.
 - [ ] **Passo 6: commit** `Sprint 3: tela de reuniões e reuniões na ficha do lead`.
 
-### Tarefa 11: Relatórios (`/relatorios`) e dashboard inicial
+### Task 11: Relatórios (`/relatorios`) e dashboard inicial
 
 **Arquivos:**
 - Criar: `frontend/src/features/analytics/api.ts` (`useAnalyticsSummary(filters)`, `useProductivity(filters)`)
@@ -318,7 +318,7 @@ Antes de escrever os gráficos, ler a skill `dataviz` (barras horizontais em CSS
 - [ ] **Passo 5:** no navegador, com dados de exemplo (estender `db/seeds.rb` com equipes, reuniões e metas — 3 equipes, 15 pessoas, 200 leads, 60 reuniões), conferir que "Realizadas" no relatório bate com o total da lista em `/reunioes`. Prints de `/relatorios` e `/` em `/tmp/claude-1000/s/916638438463/scratchpad/relatorios.png` e `dashboard.png`.
 - [ ] **Passo 6: commit** `Sprint 3: relatórios com filtros e indicadores no dashboard`.
 
-### Tarefa 12: E2E, documentação e verificação final
+### Task 12: E2E, documentação e verificação final
 
 **Arquivos:**
 - Criar: `frontend/e2e/sdr-operations.spec.ts`

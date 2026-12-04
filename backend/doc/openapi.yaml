@@ -339,6 +339,8 @@ paths:
                             type: boolean
                           created_at:
                             type: string
+                          auto_assign_available:
+                            type: boolean
                         required:
                         - id
                         - name
@@ -2626,6 +2628,60 @@ paths:
                 required:
                 - error
   "/api/v1/organization":
+    get:
+      summary: show
+      tags:
+      - Api::V1::CurrentOrganization
+      responses:
+        '200':
+          description: excluir a equipe padrão desliga a distribuição automática
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      id:
+                        type: string
+                      name:
+                        type: string
+                      slug:
+                        type: string
+                      status:
+                        type: string
+                      document:
+                        type: 'null'
+                      segment:
+                        type: 'null'
+                      company_size:
+                        type: 'null'
+                      timezone:
+                        type: string
+                      locale:
+                        type: string
+                      onboarding_completed:
+                        type: boolean
+                      auto_assign_available:
+                        type: boolean
+                      created_at:
+                        type: string
+                    required:
+                    - id
+                    - name
+                    - slug
+                    - status
+                    - document
+                    - segment
+                    - company_size
+                    - timezone
+                    - locale
+                    - onboarding_completed
+                    - auto_assign_available
+                    - created_at
+                required:
+                - data
     patch:
       summary: update
       tags:
@@ -2676,6 +2732,8 @@ paths:
                         type: boolean
                       created_at:
                         type: string
+                      auto_assign_available:
+                        type: boolean
                     required:
                     - id
                     - name
@@ -2793,6 +2851,8 @@ paths:
                             type: boolean
                           created_at:
                             type: string
+                          auto_assign_available:
+                            type: boolean
                         required:
                         - id
                         - name
@@ -3188,6 +3248,8 @@ paths:
                             type: boolean
                           created_at:
                             type: string
+                          auto_assign_available:
+                            type: boolean
                         required:
                         - id
                         - name
@@ -3291,6 +3353,166 @@ paths:
       responses:
         '204':
           description: gerencia tags com contagem de uso
+  "/api/v1/teams":
+    get:
+      summary: index
+      tags:
+      - Api::V1::Team
+      responses:
+        '200':
+          description: cria equipe padrão com distribuição automática e membros, com
+            auditoria
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id:
+                          type: string
+                        name:
+                          type: string
+                        description:
+                          type: string
+                        manager:
+                          type: object
+                          properties:
+                            id:
+                              type: string
+                            name:
+                              type: string
+                          required:
+                          - id
+                          - name
+                        auto_assign:
+                          type: boolean
+                        default:
+                          type: boolean
+                        members:
+                          type: array
+                          items:
+                            type: object
+                            properties:
+                              user_id:
+                                type: string
+                              name:
+                                type: string
+                              receives_leads:
+                                type: boolean
+                              status:
+                                type: string
+                            required:
+                            - user_id
+                            - name
+                            - receives_leads
+                            - status
+                        created_at:
+                          type: string
+                        updated_at:
+                          type: string
+                      required:
+                      - id
+                      - name
+                      - description
+                      - manager
+                      - auto_assign
+                      - default
+                      - members
+                      - created_at
+                      - updated_at
+                required:
+                - data
+  "/api/v1/teams/{id}":
+    patch:
+      summary: update
+      tags:
+      - Api::V1::Team
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name:
+                  type: string
+                members:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      user_id:
+                        type: string
+                    required:
+                    - user_id
+                default:
+                  type: boolean
+      responses:
+        '200':
+          description: desmarca a equipe padrão
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      id:
+                        type: string
+                      name:
+                        type: string
+                      description:
+                        type: 'null'
+                      manager:
+                        type: 'null'
+                      auto_assign:
+                        type: boolean
+                      default:
+                        type: boolean
+                      members:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            user_id:
+                              type: string
+                            name:
+                              type: string
+                            receives_leads:
+                              type: boolean
+                            status:
+                              type: string
+                          required:
+                          - user_id
+                          - name
+                          - receives_leads
+                          - status
+                      created_at:
+                        type: string
+                      updated_at:
+                        type: string
+                    required:
+                    - id
+                    - name
+                    - description
+                    - manager
+                    - auto_assign
+                    - default
+                    - members
+                    - created_at
+                    - updated_at
+                required:
+                - data
 components:
   securitySchemes:
     cookieSession:

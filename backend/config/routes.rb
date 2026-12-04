@@ -47,6 +47,9 @@ Rails.application.routes.draw do
       resources :data_exports, only: %i[index show create] do
         get :download, on: :member
       end
+
+      # Operação SDR (Sprint 3)
+      resources :teams, only: %i[index show create update destroy]
     end
   end
 end

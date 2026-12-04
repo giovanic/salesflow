@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_04_171000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_05_090000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "citext"
   enable_extension "pg_catalog.plpgsql"
@@ -244,7 +244,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_04_171000) do
     t.index ["organization_id", "role_id"], name: "index_memberships_on_organization_id_and_role_id"
     t.index ["organization_id", "user_id"], name: "index_memberships_on_organization_id_and_user_id", unique: true
     t.index ["user_id"], name: "index_memberships_on_user_id"
-    t.check_constraint "status::text = ANY (ARRAY['active'::character varying::text, 'suspended'::character varying::text])", name: "memberships_status_check"
+    t.check_constraint "status::text = ANY (ARRAY['active'::character varying, 'suspended'::character varying]::text[])", name: "memberships_status_check"
   end
 
   create_table "organizations", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
@@ -260,8 +260,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_04_171000) do
     t.datetime "onboarding_completed_at"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.uuid "default_team_id"
     t.index ["slug"], name: "index_organizations_on_slug", unique: true
-    t.check_constraint "status::text = ANY (ARRAY['active'::character varying::text, 'suspended'::character varying::text])", name: "organizations_status_check"
+    t.check_constraint "status::text = ANY (ARRAY['active'::character varying, 'suspended'::character varying]::text[])", name: "organizations_status_check"
   end
 
   create_table "pipeline_stages", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
@@ -325,6 +326,31 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_04_171000) do
     t.index ["organization_id", "id"], name: "index_tags_on_organization_id_and_id", unique: true
   end
 
+  create_table "team_memberships", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+    t.uuid "organization_id", null: false
+    t.uuid "team_id", null: false
+    t.uuid "user_id", null: false
+    t.boolean "receives_leads", default: true, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["organization_id", "id"], name: "index_team_memberships_on_organization_id_and_id", unique: true
+    t.index ["organization_id", "team_id"], name: "index_team_memberships_on_organization_id_and_team_id"
+    t.index ["organization_id", "user_id"], name: "index_team_memberships_on_organization_id_and_user_id", unique: true
+  end
+
+  create_table "teams", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+    t.uuid "organization_id", null: false
+    t.string "name", null: false
+    t.text "description"
+    t.uuid "manager_id"
+    t.boolean "auto_assign", default: false, null: false
+    t.uuid "last_assigned_user_id"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index "organization_id, lower((name)::text)", name: "index_teams_on_org_and_name", unique: true
+    t.index ["organization_id", "id"], name: "index_teams_on_organization_id_and_id", unique: true
+  end
+
   create_table "users", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
     t.string "name", null: false
     t.citext "email", null: false
@@ -371,6 +397,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_04_171000) do
   add_foreign_key "memberships", "roles", column: ["organization_id", "role_id"], primary_key: ["organization_id", "id"]
   add_foreign_key "memberships", "users", column: "invited_by_id", on_delete: :nullify
   add_foreign_key "memberships", "users", on_delete: :cascade
+  add_foreign_key "organizations", "teams", column: "default_team_id", on_delete: :nullify
   add_foreign_key "pipeline_stages", "organizations", on_delete: :cascade
   add_foreign_key "roles", "organizations", on_delete: :cascade
   add_foreign_key "sessions", "organizations", column: "current_organization_id", on_delete: :nullify
@@ -378,4 +405,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_04_171000) do
   add_foreign_key "taggings", "organizations", on_delete: :cascade
   add_foreign_key "taggings", "tags", column: ["organization_id", "tag_id"], primary_key: ["organization_id", "id"], on_delete: :cascade
   add_foreign_key "tags", "organizations", on_delete: :cascade
+  add_foreign_key "team_memberships", "organizations", on_delete: :cascade
+  add_foreign_key "team_memberships", "teams", column: ["organization_id", "team_id"], primary_key: ["organization_id", "id"], on_delete: :cascade
+  add_foreign_key "team_memberships", "users", on_delete: :cascade
+  add_foreign_key "teams", "organizations", on_delete: :cascade
+  add_foreign_key "teams", "users", column: "manager_id", on_delete: :nullify
 end
