@@ -1,0 +1,36 @@
+source "https://rubygems.org"
+
+ruby file: ".ruby-version"
+
+gem "rails", "~> 8.1.4"
+gem "pg", "~> 1.5"
+gem "puma", ">= 6.0"
+gem "bootsnap", require: false
+gem "tzinfo-data", platforms: %i[windows jruby]
+
+# Autenticação (has_secure_password)
+gem "bcrypt", "~> 3.1"
+# Autorização por políticas
+gem "pundit", "~> 2.4"
+# Escopo automático por organização (multi-tenancy, camada de segurança extra)
+gem "acts_as_tenant", "~> 1.0"
+# Filas assíncronas e cache/rate limit
+gem "redis", ">= 5.0"
+gem "sidekiq", "~> 8.0"
+# CORS somente quando front e API estiverem em origens diferentes
+gem "rack-cors"
+# Traduções pt-BR das mensagens do Rails (validações, datas)
+gem "rails-i18n", "~> 8.0"
+
+group :development, :test do
+  gem "debug", platforms: %i[mri windows], require: "debug/prelude"
+  gem "rspec-rails", "~> 8.0"
+  gem "factory_bot_rails"
+  gem "bundler-audit", require: false
+  gem "brakeman", require: false
+  gem "rubocop-rails-omakase", require: false
+end
+
+group :test do
+  gem "shoulda-matchers", "~> 6.0"
+end

@@ -1,0 +1,12 @@
+# Filas em ordem de prioridade (peso maior = mais consultada).
+:concurrency: <%= ENV.fetch("SIDEKIQ_CONCURRENCY", 10) %>
+:queues:
+  - [critical, 8]
+  - [communications, 6]
+  - [webhooks, 6]
+  - [imports, 3]
+  - [ai, 3]
+  - [analytics, 2]
+  - [default, 2]
+  - [mailers, 2]
+  - [low, 1]

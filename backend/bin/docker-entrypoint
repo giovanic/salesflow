@@ -1,0 +1,6 @@
+#!/bin/bash -e
+# Aplica migrations antes de subir o servidor web (não roda para o Sidekiq).
+if [ "$1" == "bin/rails" ] && [ "$2" == "server" ]; then
+  bin/rails db:prepare
+fi
+exec "$@"

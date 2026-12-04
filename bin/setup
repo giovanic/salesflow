@@ -1,0 +1,27 @@
+#!/usr/bin/env bash
+# Prepara o ambiente local: infraestrutura no Docker, backend e frontend na máquina.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+echo "==> Subindo Postgres, Redis e Mailpit"
+docker compose up -d postgres redis mailpit
+
+echo "==> Backend: gems, banco e seeds"
+[ -f backend/.env ] || cp backend/.env.example backend/.env
+(cd backend && bundle install && bin/rails db:prepare && bin/rails db:seed)
+
+echo "==> Frontend: dependências"
+(cd frontend && npm ci)
+
+cat <<'MSG'
+
+Pronto. Em terminais separados:
+  cd backend  && bin/rails server -p 3100
+  cd backend  && bundle exec sidekiq -C config/sidekiq.yml
+  cd frontend && npm run dev
+
+Ou tudo no Docker:  docker compose up --build
+
+App:      http://localhost:5173   (owner@salesflow.dev / salesflow-dev-123)
+E-mails:  http://localhost:8026   (Mailpit)
+MSG

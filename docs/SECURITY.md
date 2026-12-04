@@ -1,0 +1,40 @@
+# Segurança e LGPD
+
+## Implementado (Sprint 1)
+
+| Tema | Como |
+|---|---|
+| Autenticação | `has_secure_password` (bcrypt), `authenticate_by` (resistente a timing), sessões em tabela revogáveis |
+| Cookie de sessão | assinado, `httpOnly`, `SameSite=Lax`, `Secure` em staging/produção; nenhum token no `localStorage` |
+| CSRF | API JSON + `SameSite=Lax` + SPA e API na mesma origem (proxy). CORS só é ativado se `CORS_ORIGINS` for definido |
+| Força bruta | `rate_limit` do Rails 8 (cache em Redis) em login, cadastro, redefinição e convites |
+| Enumeração de contas | mensagens iguais no login e na redefinição |
+| Autorização | Pundit obrigatório (`verify_authorized`), negar por padrão, escalada de privilégio bloqueada no serviço |
+| Isolamento multi-tenant | 5 camadas (ver ARCHITECTURE.md): sessão no servidor, `require_tenant`, policies, FKs compostas, `TenantJob` |
+| Tokens | convites: aleatórios de 256 bits, só o SHA-256 no banco; redefinição de senha: token assinado que expira em 15 min e invalida após o uso |
+| Redirecionamento aberto | `?next=` aceita apenas caminhos internos |
+| Logs | parâmetros sensíveis filtrados (`password`, `token`, `email`, `phone`, `cpf`, `cnpj`, `document`…); JSON estruturado em produção |
+| Cabeçalhos (nginx) | CSP restritiva, `X-Frame-Options: DENY`, `nosniff`, `Referrer-Policy: no-referrer` |
+| HTTPS | `force_ssl` + `assume_ssl` em staging/produção (exceto health checks) |
+| Credenciais | nada no repositório: `credentials.yml.enc`/`master.key` removidos; tudo por variável de ambiente. Chaves de Active Record Encryption prontas para credenciais de integrações (Sprint 4) |
+| Auditoria | `audit_logs` imutável com autor, IP e request_id |
+| Dependências | `brakeman`, `bundle-audit` e `npm audit` no CI. Ruby 3.4.13 (o 3.4.8 tem CVE crítica apontada pelo Brakeman) |
+
+## LGPD — planejado
+
+| Item | Sprint |
+|---|---|
+| Origem e base legal por contato/lead (`lead_sources`, finalidade) | 2 |
+| Exportação autorizada e auditada (`data.export`) | 2 |
+| Lista de supressão, descadastramento e consentimento por canal | 4 |
+| Bloqueio de comunicações abrangidas por descadastramento (teste crítico 3) | 4 |
+| Solicitações de titulares (acesso, correção, exclusão), retenção e exclusão de dados | 6 |
+| Plano de resposta a incidentes | 6 |
+
+Dados profissionais publicamente disponíveis **não** são tratados como liberados para qualquer finalidade: cada organização documenta a base legal da sua operação.
+
+## Riscos conhecidos
+
+- RLS do PostgreSQL ainda não ativo (ADR-004). O isolamento depende hoje das camadas da aplicação e das FKs.
+- Sem 2FA nem SSO (previstos para Enterprise).
+- Sem monitoramento de erros externo plugado (Sprint 6).

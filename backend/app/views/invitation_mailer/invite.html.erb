@@ -1,0 +1,5 @@
+<p>Olá!</p>
+<p><strong><%= @inviter&.name || "Uma pessoa" %></strong> convidou você para participar de
+  <strong><%= @organization.name %></strong> no SalesFlow como <%= @invitation.role.name %>.</p>
+<p><a href="<%= @url %>">Aceitar convite</a></p>
+<p>O convite vale por 7 dias.</p>

@@ -1,0 +1,43 @@
+import { NavLink } from 'react-router'
+import { navigation } from '@/app/navigation'
+import { useSession } from '@/features/auth/session'
+import { cn } from '@/lib/cn'
+import { Logo } from './Logo'
+
+export function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
+  const { can } = useSession()
+  const items = navigation.filter((item) => !item.permission || can(item.permission))
+
+  return (
+    <nav aria-label="Principal" className="flex h-full flex-col bg-slate-900 px-3 py-4">
+      <div className="px-2 pb-6">
+        <Logo inverted />
+      </div>
+      <ul className="flex-1 space-y-0.5 overflow-y-auto">
+        {items.map((item) => (
+          <li key={item.to}>
+            <NavLink
+              to={item.to}
+              end={item.to === '/'}
+              onClick={onNavigate}
+              className={({ isActive }) =>
+                cn(
+                  'group flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors',
+                  isActive ? 'bg-slate-800 text-white' : 'text-slate-300 hover:bg-slate-800/60 hover:text-white',
+                )
+              }
+            >
+              <item.icon className="size-4 shrink-0" aria-hidden="true" />
+              <span className="flex-1 truncate">{item.label}</span>
+              {item.sprint && (
+                <span className="size-1.5 rounded-full bg-slate-600" title={`Em breve (Sprint ${item.sprint})`}>
+                  <span className="sr-only">em breve</span>
+                </span>
+              )}
+            </NavLink>
+          </li>
+        ))}
+      </ul>
+    </nav>
+  )
+}

@@ -1,0 +1,22 @@
+# DATABASE_URL traz host/usuário/senha (sem o nome do banco); o nome vem daqui.
+default: &default
+  adapter: postgresql
+  encoding: unicode
+  url: <%= ENV.fetch("DATABASE_URL", "postgres://salesflow:salesflow@localhost:5434") %>
+  pool: <%= ENV.fetch("RAILS_MAX_THREADS") { 5 } %>
+
+development:
+  <<: *default
+  database: salesflow_development
+
+test:
+  <<: *default
+  database: salesflow_test<%= ENV["TEST_ENV_NUMBER"] %>
+
+staging:
+  <<: *default
+  database: <%= ENV.fetch("DATABASE_NAME", "salesflow_staging") %>
+
+production:
+  <<: *default
+  database: <%= ENV.fetch("DATABASE_NAME", "salesflow_production") %>
