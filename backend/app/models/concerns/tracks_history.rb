@@ -7,7 +7,7 @@ module TracksHistory
     has_many :history_events, as: :subject, dependent: :delete_all
     class_attribute :tracked_attributes, instance_writer: false, default: []
 
-    after_create { record_history!("created") }
+    after_create { record_history!("created", metadata: history_metadata_for("created")) }
     after_update :record_tracked_changes
   end
 
@@ -17,10 +17,13 @@ module TracksHistory
     end
   end
 
-  def record_history!(action, changeset = {})
-    metadata = Current.data_import ? { "import_id" => Current.data_import.id } : {}
+  def record_history!(action, changeset = {}, metadata: {})
+    metadata = metadata.merge("import_id" => Current.data_import.id) if Current.data_import
     history_events.create!(action: action, changeset: changeset, metadata: metadata, actor: Current.user)
   end
+
+  # Metadados extras de um evento (sobrescrito pelos modelos; ver Lead).
+  def history_metadata_for(_action) = {}
 
   private
 

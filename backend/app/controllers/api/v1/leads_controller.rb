@@ -22,8 +22,10 @@ module Api
 
       def create
         authorize Lead
-        lead = Crm::SaveLead.call(actor: Current.membership, lead: Lead.new, attributes: lead_params)
-        render_data(LeadSerializer.one(lead), status: :created)
+        service = Crm::SaveLead.new(actor: Current.membership, lead: Lead.new, attributes: lead_params)
+        lead = service.call
+        meta = { auto_assign: service.auto_assign_result } if service.auto_assign_result
+        render_data(LeadSerializer.one(lead), status: :created, meta: meta)
       end
 
       def update
@@ -45,7 +47,7 @@ module Api
       def find_record = policy_scope(Lead).includes(*INCLUDES).find(params[:id])
 
       def lead_params
-        params.permit(*Crm::SaveLead::ATTRIBUTES, :owner_id, tags: [],
+        params.permit(*Crm::SaveLead::ATTRIBUTES, :owner_id, :auto_assign, tags: [],
           contact: Crm::SaveContact::ATTRIBUTES - [ :company_id ], company: Crm::SaveCompany::ATTRIBUTES)
       end
     end

@@ -48,13 +48,18 @@ module Imports
 
     def lead_options
       owner_id = @options["owner_id"].presence
+      auto_assign = ActiveModel::Type::Boolean.new.cast(@options["auto_assign"]) || nil
+      if auto_assign
+        invalid!(:auto_assign, "não pode ser usada junto com um responsável padrão") if owner_id
+        ensure_can_assign!
+      end
       if owner_id
         invalid!(:owner_id, "precisa ser um membro ativo") unless Membership.active.exists?(user_id: owner_id)
         ensure_can_assign! unless owner_id == @actor.user_id
       end
       stage_id = @options["pipeline_stage_id"].presence
       invalid!(:pipeline_stage_id, "deve ser uma etapa em andamento") if stage_id && !PipelineStage.find(stage_id).open?
-      { "owner_id" => owner_id, "pipeline_stage_id" => stage_id }
+      { "owner_id" => owner_id, "auto_assign" => auto_assign, "pipeline_stage_id" => stage_id }
     end
 
     def ensure_can_assign!

@@ -2,10 +2,13 @@ module Crm
   # Cria ou altera um lead. Aceita contato/empresa existentes (`contact_id`, `company_id`) ou novos
   # (`contact: {...}`, `company: {...}`), criados na mesma transação.
   #
-  # Responsável: lead novo sem responsável fica com quem criou. Definir outra pessoa, ou trocar o
-  # responsável depois, exige `leads.assign`.
+  # Responsável: lead novo sem responsável fica com quem criou. Definir outra pessoa, trocar o
+  # responsável depois ou pedir distribuição automática (`auto_assign`) exige `leads.assign`.
   class SaveLead < SaveRecord
     ATTRIBUTES = %i[contact_id company_id pipeline_stage_id source estimated_value lost_reason notes].freeze
+
+    # "assigned" ou "no_eligible_member" quando o cadastro pediu distribuição automática.
+    attr_reader :auto_assign_result
 
     def initialize(actor:, lead:, attributes:)
       super(record: lead, attributes: attributes)
@@ -22,6 +25,8 @@ module Crm
     end
 
     def assign_owner
+      return auto_assign_owner if @record.new_record? && ActiveModel::Type::Boolean.new.cast(@attributes[:auto_assign])
+
       requested = @attributes.key?(:owner_id) ? @attributes[:owner_id].presence : nil
       if @record.new_record?
         owner_id = @attributes.key?(:owner_id) ? requested : @actor.user_id
@@ -31,6 +36,16 @@ module Crm
         ensure_can_assign!
         @record.owner_id = requested
       end
+    end
+
+    # Rodízio da equipe padrão da organização; sem ninguém elegível, o lead fica sem responsável.
+    def auto_assign_owner
+      ensure_can_assign!
+      organization = Current.organization
+      owner_id = Distribution::RoundRobin.next_owner(organization.default_team) if organization.auto_assign_available?
+      @record.owner_id = owner_id
+      @record.assignment_via = "auto_assign" if owner_id
+      @auto_assign_result = owner_id ? "assigned" : "no_eligible_member"
     end
 
     def ensure_can_assign!

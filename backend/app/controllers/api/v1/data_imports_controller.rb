@@ -47,7 +47,7 @@ module Api
       def find_import = policy_scope(DataImport).includes(:user).find(params[:id])
 
       def options_params
-        params.fetch(:options, {}).permit(:duplicate_strategy, :source, :legal_basis, :owner_id, :pipeline_stage_id,
+        params.fetch(:options, {}).permit(:duplicate_strategy, :source, :legal_basis, :owner_id, :auto_assign, :pipeline_stage_id,
           tags: []).to_h
       end
 

@@ -1398,7 +1398,7 @@ paths:
           type: string
       responses:
         '202':
-          description: o job falha sem gravar se quem iniciou perdeu a permissão
+          description: reparte as linhas sem responsável entre os elegíveis
           content:
             application/json:
               schema:
@@ -1430,6 +1430,10 @@ paths:
                             type: array
                             items: {}
                           duplicate_strategy:
+                            type: string
+                          auto_assign:
+                            type: boolean
+                          legal_basis:
                             type: string
                         required:
                         - tags
@@ -2015,7 +2019,9 @@ paths:
                         - phone
                         - job_title
                       company:
-                        type: object
+                        type:
+                        - object
+                        - 'null'
                         properties:
                           id:
                             type: string
@@ -2054,9 +2060,13 @@ paths:
                         - id
                         - name
                       source:
-                        type: string
+                        type:
+                        - string
+                        - 'null'
                       estimated_value:
-                        type: number
+                        type:
+                        - number
+                        - 'null'
                         format: float
                       lost_reason:
                         type: 'null'
@@ -2102,6 +2112,13 @@ paths:
                     - last_activity_at
                     - created_at
                     - updated_at
+                  meta:
+                    type: object
+                    properties:
+                      auto_assign:
+                        type: string
+                    required:
+                    - auto_assign
                 required:
                 - data
         '403':
@@ -2212,12 +2229,12 @@ paths:
                   type: array
                   items:
                     type: string
-              required:
-              - contact
-              - company
-              - source
-              - estimated_value
-              - tags
+                contact_id:
+                  type: string
+                auto_assign:
+                  type: boolean
+                owner_id:
+                  type: string
   "/api/v1/leads/{id}":
     delete:
       summary: destroy
@@ -2243,6 +2260,107 @@ paths:
         schema:
           type: string
       responses:
+        '200':
+          description: grava o novo dono e a origem manual ao trocar o responsável
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      id:
+                        type: string
+                      name:
+                        type: string
+                      status:
+                        type: string
+                      contact:
+                        type: object
+                        properties:
+                          id:
+                            type: string
+                          name:
+                            type: string
+                          email:
+                            type: string
+                          phone:
+                            type: 'null'
+                          job_title:
+                            type: 'null'
+                        required:
+                        - id
+                        - name
+                        - email
+                        - phone
+                        - job_title
+                      company:
+                        type: 'null'
+                      stage:
+                        type: object
+                        properties:
+                          id:
+                            type: string
+                          name:
+                            type: string
+                          kind:
+                            type: string
+                          color:
+                            type: string
+                        required:
+                        - id
+                        - name
+                        - kind
+                        - color
+                      owner:
+                        type: object
+                        properties:
+                          id:
+                            type: string
+                          name:
+                            type: string
+                        required:
+                        - id
+                        - name
+                      source:
+                        type: 'null'
+                      estimated_value:
+                        type: 'null'
+                      lost_reason:
+                        type: 'null'
+                      notes:
+                        type: 'null'
+                      tags:
+                        type: array
+                        items: {}
+                      stage_changed_at:
+                        type: string
+                      last_activity_at:
+                        type: 'null'
+                      created_at:
+                        type: string
+                      updated_at:
+                        type: string
+                    required:
+                    - id
+                    - name
+                    - status
+                    - contact
+                    - company
+                    - stage
+                    - owner
+                    - source
+                    - estimated_value
+                    - lost_reason
+                    - notes
+                    - tags
+                    - stage_changed_at
+                    - last_activity_at
+                    - created_at
+                    - updated_at
+                required:
+                - data
         '403':
           description: não define nem troca o responsável sem leads.assign
           content:
@@ -2272,6 +2390,16 @@ paths:
                     - details
                 required:
                 - error
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                pipeline_stage_id:
+                  type: string
+                owner_id:
+                  type: string
   "/api/v1/leads/{id}/history":
     get:
       summary: history
@@ -2316,7 +2444,15 @@ paths:
                               - 'null'
                         metadata:
                           type: object
-                          properties: {}
+                          properties:
+                            to_kind:
+                              type:
+                              - string
+                              - 'null'
+                            owner_id:
+                              type: string
+                          required:
+                          - owner_id
                         actor:
                           type:
                           - object
