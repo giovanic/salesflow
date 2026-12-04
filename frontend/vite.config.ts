@@ -16,6 +16,8 @@ export default defineConfig({
     host: true,
     port: 5173,
     strictPort: true,
+    // Relatórios do Playwright mudam durante o E2E; observá-los recarregava a página no meio do teste.
+    watch: { ignored: ['**/test-results/**', '**/playwright-report/**'] },
     proxy: {
       '/api': { target: apiTarget, changeOrigin: false },
       '/health': { target: apiTarget },

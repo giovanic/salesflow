@@ -24,7 +24,8 @@ module Permissions
       "leads.manage" => "Criar e editar leads",
       "leads.assign" => "Distribuir leads",
       "leads.import" => "Importar dados",
-      "data.export" => "Exportar dados"
+      "data.export" => "Exportar dados",
+      "crm.configure" => "Configurar etapas do pipeline e tags"
     },
     "campaigns" => {
       "campaigns.read" => "Ver campanhas e cadências",
@@ -83,7 +84,7 @@ module Permissions
       permissions: %w[
         members.read teams.read teams.manage
         companies.read companies.manage contacts.read contacts.manage
-        leads.read leads.read_all leads.manage leads.assign leads.import data.export
+        leads.read leads.read_all leads.manage leads.assign leads.import data.export crm.configure
         campaigns.read campaigns.manage inbox.read inbox.reply meetings.read meetings.manage
         analytics.read analytics.read_team ai.use ai.insights privacy.manage
       ]

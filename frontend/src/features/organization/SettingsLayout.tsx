@@ -1,12 +1,12 @@
 import { NavLink, Outlet } from 'react-router'
 import { PageHeader } from '@/components/ui'
-import { settingsNavigation } from '@/app/navigation'
+import { permissionList, settingsNavigation } from '@/app/navigation'
 import { useSession } from '@/features/auth/session'
 import { cn } from '@/lib/cn'
 
 export function SettingsLayout() {
-  const { can } = useSession()
-  const items = settingsNavigation.filter((item) => !item.permission || can(item.permission))
+  const { canAny } = useSession()
+  const items = settingsNavigation.filter((item) => !item.permission || canAny(permissionList(item.permission)))
 
   return (
     <div>

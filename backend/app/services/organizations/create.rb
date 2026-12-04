@@ -1,5 +1,5 @@
 module Organizations
-  # Cria a organização com as funções padrão e o criador como proprietário.
+  # Cria a organização com as funções padrão, o pipeline padrão e o criador como proprietário.
   class Create < ApplicationService
     ATTRIBUTES = %i[name document segment company_size timezone].freeze
 
@@ -16,6 +16,7 @@ module Organizations
             Role.create!(key: key, system: true, **definition)
           end
           Membership.create!(user: @user, role: roles.find(&:owner?))
+          PipelineStage.create_defaults!
           AuditLog.record!("organization.created", auditable: organization, organization: organization)
         end
         organization

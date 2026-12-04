@@ -27,6 +27,7 @@ export function useSession() {
     organization: me?.current_organization ?? null,
     membership: me?.membership ?? null,
     can: (permission: string) => permissions.has(permission),
+    canAny: (list: string[]) => list.some((permission) => permissions.has(permission)),
   }
 }
 

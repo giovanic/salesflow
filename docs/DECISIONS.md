@@ -53,3 +53,33 @@ Adicionadas além da stack pedida: `lucide-react` (ícones), `@hookform/resolver
 ## ADR-010 — Gems de backend além da stack pedida
 
 `acts_as_tenant` (ADR-004), `rails-i18n` (mensagens pt-BR), `rack-cors` (só ativo com `CORS_ORIGINS`), `shoulda-matchers` (teste).
+
+## ADR-011 — Modelo do CRM e pipeline único por organização
+
+Decisão: empresa, contato e lead são tabelas separadas; o lead é a oportunidade de prospecção e aponta para um contato e/ou uma empresa. Cada organização tem **um** pipeline, com etapas configuráveis de três tipos (em andamento, convertido, descartado). Um contato só pode ter um lead em andamento por vez.
+Consequências: relatórios e quadro ficam simples. Pipelines múltiplos (por produto ou equipe) exigirão uma tabela `pipelines` e a coluna nas etapas; a migração é aditiva. **A confirmar com o produto.**
+
+## ADR-012 — Histórico separado da auditoria
+
+Decisão: `history_events` registra o que mudou em cada empresa, contato e lead, e qualquer pessoa que vê o registro vê o histórico. `audit_logs` continua restrito (`audit_logs.read`) e recebe só eventos sensíveis: exclusões, importações iniciadas, exportações pedidas e baixadas, alterações do pipeline.
+Consequências: o histórico pode crescer com o volume de leads; retenção definida na Sprint 6.
+
+## ADR-013 — Importação em etapas e linha a linha
+
+Decisão: envio → mapeamento (sugestão automática pelo cabeçalho) → pré-visualização das 20 primeiras linhas numa transação desfeita (mesmo código da importação real) → início com trava de linha → `DataImportJob` na fila `imports`. Cada linha tem a própria transação; erros são guardados por linha (até 500). Deduplicação: empresa por CNPJ, domínio ou nome; contato por e-mail ou, sem e-mail, por nome na mesma empresa; lead pelo lead em andamento do mesmo contato (ou da empresa, quando não há contato). Limites: 10 MB e 50 mil linhas. CSV com detecção de separador e de codificação (UTF-8 ou Windows-1252, padrão do Excel no Brasil); XLSX pela gem `roo`. `Idempotency-Key` evita duplicar o envio.
+Consequências: uma linha com erro não derruba as outras. Se o processo morrer no meio, a importação fica "processando"; retomada automática fica para quando houver monitoramento de jobs.
+
+## ADR-014 — Exportação assíncrona e com prazo
+
+Decisão: a exportação é um registro (`data_exports`) gerado pelo `DataExportJob` com os mesmos filtros e o mesmo escopo de permissão da listagem, revalidados no job. CSV em UTF-8 com BOM e `;` (abre direto no Excel em português). Células que começam com `=`, `+`, `-`, `@`, tab ou CR recebem `'` na frente (injeção de fórmula). O arquivo expira em 24 h (`DataExportPurgeJob` apaga) e só quem pediu baixa.
+Consequências: nada de exportação síncrona grande travando o Puma; os dados pessoais não ficam disponíveis indefinidamente.
+
+## ADR-015 — OpenAPI gerada dos request specs
+
+Decisão: `rspec-openapi` escreve `backend/doc/openapi.yaml` a partir dos request specs (`OPENAPI=1`), servido em `GET /api/v1/openapi.yaml`. Specs de caminhos negativos ou de isolamento são marcados `openapi: false`. O CI regenera o arquivo e falha se ele mudar.
+Consequências: a documentação não diverge da API testada. Descrições ricas dos campos ficam limitadas ao que os exemplos mostram.
+
+## ADR-016 — Permissão `crm.configure` e novas gems
+
+Decisão: configurar pipeline e tags exige `crm.configure` (administrador e gestor comercial; migration de dados adiciona às funções existentes). Gems novas: `roo` (XLSX), `csv` (saiu da biblioteca padrão no Ruby 3.4) e `rspec-openapi` (só teste). Active Storage (disco local em desenvolvimento) guarda os arquivos de importação e exportação.
+Consequências: produção precisa de um serviço de armazenamento (S3 ou compatível) configurado antes do uso real (Sprint 6).

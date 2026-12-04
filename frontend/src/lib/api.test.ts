@@ -40,3 +40,12 @@ describe('api', () => {
     await expect(api.get('/me')).rejects.toMatchObject({ code: 'network_error' })
   })
 })
+
+describe('respostas 202', () => {
+  it('devolve o recurso quando há corpo e undefined quando não há', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ data: { id: 'e1' } }), { status: 202 })))
+    await expect(api.post('/data_exports', {})).resolves.toEqual({ id: 'e1' })
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(null, { status: 202 })))
+    await expect(api.post('/auth/passwords', {})).resolves.toBeUndefined()
+  })
+})

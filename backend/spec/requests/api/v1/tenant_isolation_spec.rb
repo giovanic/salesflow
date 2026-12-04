@@ -1,7 +1,7 @@
 require "rails_helper"
 
 # Teste crítico 1: a organização A não acessa dados da B — por nenhuma rota.
-RSpec.describe "Isolamento entre organizações", type: :request do
+RSpec.describe "Isolamento entre organizações", type: :request, openapi: false do
   let(:alice) { create(:user, name: "Alice") }
   let(:bob) { create(:user, name: "Bob") }
   let!(:org_a) { create_organization(owner: alice, name: "Org A") }

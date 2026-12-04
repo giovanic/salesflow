@@ -51,9 +51,9 @@ export function RequireOrganization() {
 }
 
 /** Esconde a tela de quem não tem a permissão. A autorização de verdade é sempre no backend. */
-export function RequirePermission({ permission, children }: { permission: string; children: ReactNode }) {
-  const { can } = useSession()
-  if (!can(permission)) return <Forbidden />
+export function RequirePermission({ permission, children }: { permission: string | string[]; children: ReactNode }) {
+  const { canAny } = useSession()
+  if (!canAny([permission].flat())) return <Forbidden />
   return <>{children}</>
 }
 

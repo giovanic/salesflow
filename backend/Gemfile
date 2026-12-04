@@ -21,6 +21,9 @@ gem "sidekiq", "~> 8.0"
 gem "rack-cors"
 # Traduções pt-BR das mensagens do Rails (validações, datas)
 gem "rails-i18n", "~> 8.0"
+# Leitura de planilhas XLSX na importação (CSV usa a biblioteca padrão)
+gem "roo", "~> 4.0"
+gem "csv"
 
 group :development, :test do
   gem "debug", platforms: %i[mri windows], require: "debug/prelude"
@@ -33,4 +36,6 @@ end
 
 group :test do
   gem "shoulda-matchers", "~> 6.0"
+  # Gera docs/openapi.yaml a partir dos request specs (OPENAPI=1 bundle exec rspec spec/requests)
+  gem "rspec-openapi", require: false
 end

@@ -18,14 +18,17 @@
 | HTTPS | `force_ssl` + `assume_ssl` em staging/produção (exceto health checks) |
 | Credenciais | nada no repositório: `credentials.yml.enc`/`master.key` removidos; tudo por variável de ambiente. Chaves de Active Record Encryption prontas para credenciais de integrações (Sprint 4) |
 | Auditoria | `audit_logs` imutável com autor, IP e request_id |
+| Exportação de dados (Sprint 2) | permissão `data.export`, mesmo escopo da listagem revalidado no job, arquivo só para quem pediu, expira em 24 h, pedido e download auditados |
+| Injeção de fórmula em CSV | células exportadas que começam com `=`, `+`, `-`, `@`, tab ou CR recebem `'` na frente |
+| Upload de planilhas | só `.csv`, `.txt` e `.xlsx` (validado pela extensão), até 10 MB e 50 mil linhas, 30 importações por hora por usuário; arquivo lido no job, nunca executado |
 | Dependências | `brakeman`, `bundle-audit` e `npm audit` no CI. Ruby 3.4.13 (o 3.4.8 tem CVE crítica apontada pelo Brakeman) |
 
 ## LGPD — planejado
 
 | Item | Sprint |
 |---|---|
-| Origem e base legal por contato/lead (`lead_sources`, finalidade) | 2 |
-| Exportação autorizada e auditada (`data.export`) | 2 |
+| Origem e base legal por contato/lead | ✅ Sprint 2 (`legal_basis` obrigatório, `source` em empresas, contatos e leads) |
+| Exportação autorizada e auditada (`data.export`) | ✅ Sprint 2 |
 | Lista de supressão, descadastramento e consentimento por canal | 4 |
 | Bloqueio de comunicações abrangidas por descadastramento (teste crítico 3) | 4 |
 | Solicitações de titulares (acesso, correção, exclusão), retenção e exclusão de dados | 6 |

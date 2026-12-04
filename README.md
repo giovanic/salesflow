@@ -2,7 +2,7 @@
 
 Plataforma SaaS B2B de gestão de pré-vendas, operações SDR, prospecção multicanal e inteligência comercial com IA. Mercado inicial: Brasil.
 
-**Estado atual:** Sprint 1 (Foundation) — SaaS multiempresa com autenticação, organizações, convites, membros, funções/permissões configuráveis, auditoria e layout principal. Os demais módulos aparecem no menu como "em breve" e serão entregues conforme o [roteiro](docs/ROADMAP.md).
+**Estado atual:** Sprint 2 (CRM) — além da fundação multiempresa (autenticação, organizações, convites, membros, funções/permissões, auditoria), há empresas, contatos, leads com quadro de pipeline configurável, atividades, histórico, tags, importação CSV/XLSX e exportação CSV. Os demais módulos aparecem no menu como "em breve" e serão entregues conforme o [roteiro](docs/ROADMAP.md).
 
 ## Stack
 
@@ -49,6 +49,14 @@ cd backend  && bundle exec rspec && bundle exec rubocop && bundle exec brakeman 
 cd frontend && npm run lint && npm run typecheck && npm test
 cd frontend && npm run e2e        # exige a stack rodando (Docker ou local)
 ```
+
+A especificação OpenAPI (`backend/doc/openapi.yaml`, servida em `/api/v1/openapi.yaml`) é gerada dos request specs:
+
+```bash
+cd backend && OPENAPI=1 bundle exec rspec spec/requests
+```
+
+Depois de mudar o `Gemfile`, reconstrua as imagens (`docker compose build backend sidekiq`): o Sidekiq usa a própria imagem e não enxerga gems instaladas só no contêiner do backend.
 
 ## Estrutura
 
