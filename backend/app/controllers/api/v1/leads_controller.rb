@@ -11,13 +11,13 @@ module Api
         authorize Lead
         scope = Crm::LeadsQuery.call(policy_scope(Lead), params, user: Current.user).includes(*INCLUDES)
         records, meta = paginate(scope)
-        render_data(LeadSerializer.many(records), meta: meta)
+        render_data(LeadSerializer.many(records, policy_context: pundit_user), meta: meta)
       end
 
       def show
         lead = find_record
         authorize lead
-        render_data(LeadSerializer.one(lead))
+        render_data(LeadSerializer.one(lead, policy_context: pundit_user))
       end
 
       def create
@@ -25,14 +25,14 @@ module Api
         service = Crm::SaveLead.new(actor: Current.membership, lead: Lead.new, attributes: lead_params)
         lead = service.call
         meta = { auto_assign: service.auto_assign_result } if service.auto_assign_result
-        render_data(LeadSerializer.one(lead), status: :created, meta: meta)
+        render_data(LeadSerializer.one(lead, policy_context: pundit_user), status: :created, meta: meta)
       end
 
       def update
         lead = find_record
         authorize lead
         Crm::SaveLead.call(actor: Current.membership, lead: lead, attributes: lead_params)
-        render_data(LeadSerializer.one(lead.reload))
+        render_data(LeadSerializer.one(lead.reload, policy_context: pundit_user))
       end
 
       # POST /leads/assignments — distribuição em lote (a uma pessoa ou repartida numa equipe).

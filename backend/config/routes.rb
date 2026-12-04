@@ -51,6 +51,9 @@ Rails.application.routes.draw do
 
       # Operação SDR (Sprint 3)
       resources :teams, only: %i[index show create update destroy]
+      resources :meetings, only: %i[index show create update] do
+        post :status, on: :member
+      end
     end
   end
 end

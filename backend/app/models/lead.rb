@@ -12,6 +12,7 @@ class Lead < ApplicationRecord
   belongs_to :owner, class_name: "User", optional: true
   belongs_to :created_by, class_name: "User", optional: true
   has_many :activities, dependent: :delete_all
+  has_many :meetings, dependent: :delete_all
 
   # Como o responsável foi definido nesta gravação: "auto_assign" (rodízio) ou "bulk_assign" (lote).
   # Vai para os metadados do histórico; sem valor, a troca de responsável é "manual".

@@ -28,8 +28,8 @@ RSpec.describe "Distribuição de leads em lote", type: :request do
       expect(response).to have_http_status(:ok)
       expect(data["assigned"]).to eq(5)
       expect(data["by_owner"]).to contain_exactly(
-        { "user_id" => sdrs[0].id, "name" => "SDR 0", "count" => 3 },
-        { "user_id" => sdrs[1].id, "name" => "SDR 1", "count" => 2 }
+        { "user_id" => sdrs[0].id, "name" => sdrs[0].name, "count" => 3 },
+        { "user_id" => sdrs[1].id, "name" => sdrs[1].name, "count" => 2 }
       )
       expect(team.reload.last_assigned_user_id).to eq(sdrs[0].id)
     end

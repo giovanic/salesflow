@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_05_090100) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_05_090200) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "citext"
   enable_extension "pg_catalog.plpgsql"
@@ -232,6 +232,33 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_05_090100) do
     t.check_constraint "estimated_value IS NULL OR estimated_value >= 0::numeric", name: "leads_estimated_value_check"
   end
 
+  create_table "meetings", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+    t.uuid "organization_id", null: false
+    t.uuid "lead_id", null: false
+    t.uuid "booked_by_id"
+    t.uuid "assigned_to_id"
+    t.datetime "scheduled_at", null: false
+    t.integer "duration_minutes", default: 30, null: false
+    t.string "location", limit: 500
+    t.text "notes"
+    t.string "status", default: "scheduled", null: false
+    t.string "outcome"
+    t.string "canceled_reason"
+    t.datetime "status_changed_at"
+    t.uuid "created_by_id"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["lead_id"], name: "index_meetings_one_scheduled_per_lead", unique: true, where: "((status)::text = 'scheduled'::text)"
+    t.index ["organization_id", "assigned_to_id", "scheduled_at"], name: "idx_on_organization_id_assigned_to_id_scheduled_at_871a334601"
+    t.index ["organization_id", "booked_by_id", "scheduled_at"], name: "idx_on_organization_id_booked_by_id_scheduled_at_8ea9e410b1"
+    t.index ["organization_id", "created_at"], name: "index_meetings_on_organization_id_and_created_at"
+    t.index ["organization_id", "id"], name: "index_meetings_on_organization_id_and_id", unique: true
+    t.index ["organization_id", "lead_id"], name: "index_meetings_on_organization_id_and_lead_id"
+    t.index ["organization_id", "scheduled_at"], name: "index_meetings_on_organization_id_and_scheduled_at"
+    t.check_constraint "duration_minutes >= 5 AND duration_minutes <= 480", name: "meetings_duration_check"
+    t.check_constraint "status::text = ANY (ARRAY['scheduled'::character varying, 'held'::character varying, 'no_show'::character varying, 'canceled'::character varying]::text[])", name: "meetings_status_check"
+  end
+
   create_table "memberships", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
     t.uuid "organization_id", null: false
     t.uuid "user_id", null: false
@@ -393,6 +420,11 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_05_090100) do
   add_foreign_key "leads", "pipeline_stages", column: ["organization_id", "pipeline_stage_id"], primary_key: ["organization_id", "id"]
   add_foreign_key "leads", "users", column: "created_by_id", on_delete: :nullify
   add_foreign_key "leads", "users", column: "owner_id", on_delete: :nullify
+  add_foreign_key "meetings", "leads", column: ["organization_id", "lead_id"], primary_key: ["organization_id", "id"], on_delete: :cascade
+  add_foreign_key "meetings", "organizations", on_delete: :cascade
+  add_foreign_key "meetings", "users", column: "assigned_to_id", on_delete: :nullify
+  add_foreign_key "meetings", "users", column: "booked_by_id", on_delete: :nullify
+  add_foreign_key "meetings", "users", column: "created_by_id", on_delete: :nullify
   add_foreign_key "memberships", "organizations", on_delete: :cascade
   add_foreign_key "memberships", "roles", column: ["organization_id", "role_id"], primary_key: ["organization_id", "id"]
   add_foreign_key "memberships", "users", column: "invited_by_id", on_delete: :nullify

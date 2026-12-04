@@ -1853,7 +1853,7 @@ paths:
           type: string
       responses:
         '200':
-          description: vê todos, atribui responsável (histórico) e filtra
+          description: vê o lead da reunião, mas não o edita
           content:
             application/json:
               schema:
@@ -1936,6 +1936,8 @@ paths:
                           type: string
                         updated_at:
                           type: string
+                        can_edit:
+                          type: boolean
                       required:
                       - id
                       - name
@@ -2095,6 +2097,8 @@ paths:
                         type: string
                       updated_at:
                         type: string
+                      can_edit:
+                        type: boolean
                     required:
                     - id
                     - name
@@ -2397,6 +2401,8 @@ paths:
                         type: string
                       updated_at:
                         type: string
+                      can_edit:
+                        type: boolean
                     required:
                     - id
                     - name
@@ -2621,6 +2627,462 @@ paths:
                     - message
                 required:
                 - error
+  "/api/v1/meetings":
+    get:
+      summary: index
+      tags:
+      - Api::V1::Meeting
+      parameters:
+      - name: assigned_to_id
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: lead_id
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: upcoming
+        in: query
+        required: false
+        schema:
+          type: integer
+      responses:
+        '200':
+          description: lista as próximas em ordem crescente
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id:
+                          type: string
+                        lead:
+                          type: object
+                          properties:
+                            id:
+                              type: string
+                            name:
+                              type: string
+                          required:
+                          - id
+                          - name
+                        booked_by:
+                          type: object
+                          properties:
+                            id:
+                              type: string
+                            name:
+                              type: string
+                          required:
+                          - id
+                          - name
+                        assigned_to:
+                          type: object
+                          properties:
+                            id:
+                              type: string
+                            name:
+                              type: string
+                          required:
+                          - id
+                          - name
+                        scheduled_at:
+                          type: string
+                        duration_minutes:
+                          type: integer
+                        location:
+                          type: 'null'
+                        notes:
+                          type: 'null'
+                        status:
+                          type: string
+                        outcome:
+                          type: 'null'
+                        canceled_reason:
+                          type: 'null'
+                        status_changed_at:
+                          type: string
+                        created_at:
+                          type: string
+                        updated_at:
+                          type: string
+                        can_edit:
+                          type: boolean
+                      required:
+                      - id
+                      - lead
+                      - booked_by
+                      - assigned_to
+                      - scheduled_at
+                      - duration_minutes
+                      - location
+                      - notes
+                      - status
+                      - outcome
+                      - canceled_reason
+                      - status_changed_at
+                      - created_at
+                      - updated_at
+                      - can_edit
+                  meta:
+                    type: object
+                    properties:
+                      pagination:
+                        type: object
+                        properties:
+                          page:
+                            type: integer
+                          per_page:
+                            type: integer
+                          total:
+                            type: integer
+                          total_pages:
+                            type: integer
+                        required:
+                        - page
+                        - per_page
+                        - total
+                        - total_pages
+                    required:
+                    - pagination
+                required:
+                - data
+                - meta
+    post:
+      summary: create
+      tags:
+      - Api::V1::Meeting
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                lead_id:
+                  type: string
+                assigned_to_id:
+                  type: string
+                scheduled_at:
+                  type: string
+                duration_minutes:
+                  type: integer
+                location:
+                  type: string
+                notes:
+                  type: string
+              required:
+              - lead_id
+              - assigned_to_id
+              - scheduled_at
+              - duration_minutes
+              - location
+              - notes
+      responses:
+        '201':
+          description: agenda para o executivo e registra no histórico do lead
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      id:
+                        type: string
+                      lead:
+                        type: object
+                        properties:
+                          id:
+                            type: string
+                          name:
+                            type: string
+                        required:
+                        - id
+                        - name
+                      booked_by:
+                        type: object
+                        properties:
+                          id:
+                            type: string
+                          name:
+                            type: string
+                        required:
+                        - id
+                        - name
+                      assigned_to:
+                        type: object
+                        properties:
+                          id:
+                            type: string
+                          name:
+                            type: string
+                        required:
+                        - id
+                        - name
+                      scheduled_at:
+                        type: string
+                      duration_minutes:
+                        type: integer
+                      location:
+                        type: string
+                      notes:
+                        type: string
+                      status:
+                        type: string
+                      outcome:
+                        type: 'null'
+                      canceled_reason:
+                        type: 'null'
+                      status_changed_at:
+                        type: string
+                      created_at:
+                        type: string
+                      updated_at:
+                        type: string
+                      can_edit:
+                        type: boolean
+                    required:
+                    - id
+                    - lead
+                    - booked_by
+                    - assigned_to
+                    - scheduled_at
+                    - duration_minutes
+                    - location
+                    - notes
+                    - status
+                    - outcome
+                    - canceled_reason
+                    - status_changed_at
+                    - created_at
+                    - updated_at
+                    - can_edit
+                required:
+                - data
+  "/api/v1/meetings/{id}":
+    patch:
+      summary: update
+      tags:
+      - Api::V1::Meeting
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                scheduled_at:
+                  type: string
+              required:
+              - scheduled_at
+      responses:
+        '200':
+          description: reagenda com registro no histórico
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      id:
+                        type: string
+                      lead:
+                        type: object
+                        properties:
+                          id:
+                            type: string
+                          name:
+                            type: string
+                        required:
+                        - id
+                        - name
+                      booked_by:
+                        type: object
+                        properties:
+                          id:
+                            type: string
+                          name:
+                            type: string
+                        required:
+                        - id
+                        - name
+                      assigned_to:
+                        type: object
+                        properties:
+                          id:
+                            type: string
+                          name:
+                            type: string
+                        required:
+                        - id
+                        - name
+                      scheduled_at:
+                        type: string
+                      duration_minutes:
+                        type: integer
+                      location:
+                        type: 'null'
+                      notes:
+                        type: 'null'
+                      status:
+                        type: string
+                      outcome:
+                        type: 'null'
+                      canceled_reason:
+                        type: 'null'
+                      status_changed_at:
+                        type: string
+                      created_at:
+                        type: string
+                      updated_at:
+                        type: string
+                      can_edit:
+                        type: boolean
+                    required:
+                    - id
+                    - lead
+                    - booked_by
+                    - assigned_to
+                    - scheduled_at
+                    - duration_minutes
+                    - location
+                    - notes
+                    - status
+                    - outcome
+                    - canceled_reason
+                    - status_changed_at
+                    - created_at
+                    - updated_at
+                    - can_edit
+                required:
+                - data
+  "/api/v1/meetings/{id}/status":
+    post:
+      summary: status
+      tags:
+      - Api::V1::Meeting
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                status:
+                  type: string
+                canceled_reason:
+                  type: string
+                outcome:
+                  type: string
+              required:
+              - status
+      responses:
+        '200':
+          description: marca como realizada e atualiza a última atividade do lead
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      id:
+                        type: string
+                      lead:
+                        type: object
+                        properties:
+                          id:
+                            type: string
+                          name:
+                            type: string
+                        required:
+                        - id
+                        - name
+                      booked_by:
+                        type: object
+                        properties:
+                          id:
+                            type: string
+                          name:
+                            type: string
+                        required:
+                        - id
+                        - name
+                      assigned_to:
+                        type: object
+                        properties:
+                          id:
+                            type: string
+                          name:
+                            type: string
+                        required:
+                        - id
+                        - name
+                      scheduled_at:
+                        type: string
+                      duration_minutes:
+                        type: integer
+                      location:
+                        type: 'null'
+                      notes:
+                        type: 'null'
+                      status:
+                        type: string
+                      outcome:
+                        type:
+                        - string
+                        - 'null'
+                      canceled_reason:
+                        type:
+                        - string
+                        - 'null'
+                      status_changed_at:
+                        type: string
+                      created_at:
+                        type: string
+                      updated_at:
+                        type: string
+                      can_edit:
+                        type: boolean
+                    required:
+                    - id
+                    - lead
+                    - booked_by
+                    - assigned_to
+                    - scheduled_at
+                    - duration_minutes
+                    - location
+                    - notes
+                    - status
+                    - outcome
+                    - canceled_reason
+                    - status_changed_at
+                    - created_at
+                    - updated_at
+                    - can_edit
+                required:
+                - data
   "/api/v1/memberships":
     get:
       summary: index
