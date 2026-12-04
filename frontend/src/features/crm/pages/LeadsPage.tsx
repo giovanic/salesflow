@@ -22,7 +22,7 @@ import { useSearchText, useUrlFilters } from '../useUrlFilters'
 export function LeadsPage() {
   const { can } = useSession()
   const seesAll = can('leads.read_all')
-  const [filters, setFilter] = useUrlFilters(['q', 'owner_id', 'tag_id', 'status', 'view'] as const)
+  const [filters, setFilter] = useUrlFilters(['q', 'owner_id', 'tag_id', 'status', 'pipeline_stage_id', 'view'] as const)
   const [search, setSearch] = useSearchText(filters.q, (value) => setFilter('q', value))
   const view = filters.view === 'lista' ? 'list' : 'board'
   const shared: Filters = { q: filters.q, owner_id: filters.owner_id, tag_id: filters.tag_id }
@@ -45,7 +45,7 @@ export function LeadsPage() {
         description={seesAll ? 'Todos os leads da organização, por etapa do pipeline.' : 'Os leads sob sua responsabilidade.'}
         actions={<>
           <ImportButton kind="leads" />
-          <ExportButton resource="leads" filters={{ ...shared, status: view === 'list' ? filters.status : undefined }} />
+          <ExportButton resource="leads" filters={{ ...shared, ...(view === 'list' ? { status: filters.status, pipeline_stage_id: filters.pipeline_stage_id } : {}) }} />
           {can('leads.manage') && <Button size="sm" onClick={() => setCreating(true)}><Plus className="size-4" aria-hidden="true" />Novo lead</Button>}
         </>}
       />
@@ -57,6 +57,10 @@ export function LeadsPage() {
         {view === 'list' && (
           <FilterSelect label="Situação" value={filters.status} onChange={(value) => setFilter('status', value)}
             options={[{ value: '', label: 'Todas as situações' }, ...Object.entries(stageKindLabels).map(([value, label]) => ({ value, label }))]} />
+        )}
+        {view === 'list' && (
+          <FilterSelect label="Etapa" value={filters.pipeline_stage_id} onChange={(value) => setFilter('pipeline_stage_id', value)}
+            options={[{ value: '', label: 'Todas as etapas' }, ...(stages.data ?? []).map((stage) => ({ value: stage.id, label: stage.name }))]} />
         )}
         <div role="group" aria-label="Visualização" className="ml-auto inline-flex rounded-lg bg-white p-0.5 ring-1 ring-slate-300 ring-inset">
           {([['board', 'Quadro', Kanban], ['list', 'Lista', List]] as const).map(([value, label, Icon]) => (
@@ -79,7 +83,7 @@ export function LeadsPage() {
           ))}
         </div>
       ) : (
-        <LeadList filters={{ ...shared, status: filters.status, page: filters.page }} onPage={(page) => setFilter('page', String(page))}
+        <LeadList filters={{ ...shared, status: filters.status, pipeline_stage_id: filters.pipeline_stage_id, page: filters.page }} onPage={(page) => setFilter('page', String(page))}
           canAssign={can('leads.assign')} />
       )}
 

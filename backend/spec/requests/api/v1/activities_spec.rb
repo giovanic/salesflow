@@ -65,6 +65,22 @@ RSpec.describe "Atividades", type: :request do
     expect(response).to have_http_status(:forbidden)
   end
 
+  it "lista as minhas tarefas abertas, da que vence antes para a que vence depois" do
+    lead = within_tenant(org) { create(:lead, contact: contact, owner: sdr) }
+    within_tenant(org) do
+      create(:activity, lead: lead, user: sdr, kind: "task", subject: "Depois", due_at: 2.days.from_now)
+      create(:activity, lead: lead, user: sdr, kind: "task", subject: "Atrasada", due_at: 1.day.ago)
+      create(:activity, lead: lead, user: sdr, kind: "task", subject: "Feita", due_at: 1.hour.from_now, completed_at: Time.current)
+      create(:activity, lead: lead, user: sdr, kind: "call", subject: "Ligação")
+      create(:activity, contact: contact, user: other_sdr, kind: "task", subject: "Do outro", due_at: 1.hour.from_now)
+    end
+    sign_in_to(org, sdr)
+
+    get "/api/v1/activities", params: { mine: "true" }
+    expect(response).to have_http_status(:ok)
+    expect(data.map { _1["subject"] }).to eq(%w[Atrasada Depois])
+  end
+
   it "exige o registro alvo e permissão para editá-lo" do
     viewer = create(:user)
     add_member(org, user: viewer, role: "viewer")

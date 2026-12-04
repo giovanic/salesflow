@@ -5,8 +5,11 @@ module Api
 
       TARGETS = { lead_id: Lead, contact_id: Contact, company_id: Company }.freeze
 
-      # Lista as atividades de um registro: ?lead_id= | ?contact_id= | ?company_id= (obrigatório).
+      # Lista as atividades de um registro: ?lead_id= | ?contact_id= | ?company_id= (obrigatório),
+      # ou as tarefas abertas de quem pede: ?mine=true.
       def index
+        return my_open_tasks if params[:mine] == "true"
+
         column, target = find_target
         authorize target, :show?
         scope = policy_scope(Activity).where(column => target.id).includes(:user).timeline
@@ -39,6 +42,14 @@ module Api
       end
 
       private
+
+      # ?mine=true: as tarefas abertas de quem pede, das atrasadas para as que vencem depois (dashboard).
+      def my_open_tasks
+        authorize Activity, :mine?
+        scope = policy_scope(Activity).open_tasks.where(user_id: Current.user.id).includes(:user).order(:due_at, :id)
+        records, meta = paginate(scope)
+        render_data(ActivitySerializer.many(records, user_id: Current.user.id), meta: meta)
+      end
 
       def find_activity = policy_scope(Activity).includes(:user, :lead, :contact, :company).find(params[:id])
 

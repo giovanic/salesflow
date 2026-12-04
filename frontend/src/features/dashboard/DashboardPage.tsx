@@ -3,6 +3,7 @@ import { CheckCircle2, Circle, Clock, ShieldCheck, Users } from 'lucide-react'
 import { Card, CardHeader, PageHeader } from '@/components/ui'
 import { useSession } from '@/features/auth/session'
 import { useLeads } from '@/features/crm/api'
+import { DueTasksCard, MyGoalsCard, TodayMeetingsCard } from './MyDayCards'
 import { useInvitations, useMemberships, useRoles } from '@/features/members/api'
 import type { LucideIcon } from 'lucide-react'
 
@@ -47,6 +48,14 @@ export function DashboardPage() {
         <Stat label="Funções personalizadas" value={customRoles} icon={ShieldCheck} to="/configuracoes/funcoes" />
       </div>
 
+      {can('analytics.read') && (
+        <div className="mt-6 grid gap-6 lg:grid-cols-3">
+          <MyGoalsCard userId={user?.id} />
+          {can('meetings.read') && <TodayMeetingsCard userId={user?.id} timeZone={organization?.timezone ?? 'America/Sao_Paulo'} />}
+          <DueTasksCard />
+        </div>
+      )}
+
       <div className="mt-6 grid gap-6 lg:grid-cols-2">
         <Card>
           <CardHeader title="Primeiros passos" description="Prepare a operação antes de começar a prospectar." />
@@ -64,14 +73,6 @@ export function DashboardPage() {
               </li>
             ))}
           </ul>
-        </Card>
-        <Card>
-          <CardHeader title="Indicadores comerciais" description="Leads, reuniões, conversão e pipeline." />
-          <p className="px-5 py-6 text-sm text-slate-500">
-            Os indicadores chegam com a operação SDR (Sprint 3), calculados sobre os leads, atividades e reuniões
-            reais, com filtros por período, equipe, SDR, campanha, origem e segmento. Enquanto isso, o andamento
-            dos leads está no quadro do pipeline.
-          </p>
         </Card>
       </div>
     </div>

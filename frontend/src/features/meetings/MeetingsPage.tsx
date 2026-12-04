@@ -4,7 +4,7 @@ import { CalendarDays } from 'lucide-react'
 import { Alert, Badge, Card, EmptyState, PageHeader, PageLoader, Pagination, Table, Tabs, Td, Th } from '@/components/ui'
 import { useSession } from '@/features/auth/session'
 import { useActiveMembers } from '@/features/crm/api'
-import { FilterSelect } from '@/features/crm/components/SearchInput'
+import { DateFilter, FilterSelect } from '@/features/crm/components/SearchInput'
 import { useUrlFilters } from '@/features/crm/useUrlFilters'
 import type { Meeting } from '@/lib/types'
 import { useMeetings } from './api'
@@ -17,9 +17,6 @@ type FilterKey = (typeof FILTER_KEYS)[number]
 type Filters = Record<FilterKey | 'aba' | 'page', string>
 const UPCOMING_LIMIT = 100
 const DEFAULT_TIMEZONE = 'America/Sao_Paulo'
-
-const dateInputClass =
-  'rounded-lg border-0 bg-white py-1.5 px-3 text-sm text-slate-700 ring-1 ring-slate-300 ring-inset focus:ring-2 focus:ring-brand-600 focus:outline-none'
 
 /**
  * Próximas: agendadas de hoje em diante, agrupadas por dia (as de hoje que já começaram esperam resultado).
@@ -122,12 +119,8 @@ function AllMeetings({ filters, setFilter, seesTeam, timeZone }: {
       <div className="flex flex-wrap items-center gap-2 border-b border-slate-200 px-5 py-3">
         <FilterSelect label="Situação" value={filters.status} onChange={(value) => setFilter('status', value)}
           options={[{ value: '', label: 'Todas as situações' }, ...meetingStatusOptions]} />
-        <label className="flex items-center gap-1.5 text-sm text-slate-600">
-          De <input type="date" aria-label="De" className={dateInputClass} value={filters.from} onChange={(event) => setFilter('from', event.target.value)} />
-        </label>
-        <label className="flex items-center gap-1.5 text-sm text-slate-600">
-          até <input type="date" aria-label="Até" className={dateInputClass} value={filters.to} onChange={(event) => setFilter('to', event.target.value)} />
-        </label>
+        <DateFilter label="De" value={filters.from} onChange={(value) => setFilter('from', value)} />
+        <DateFilter label="Até" value={filters.to} onChange={(value) => setFilter('to', value)} />
         {seesTeam && (
           <>
             <FilterSelect label="Agendada por" value={filters.booked_by_id} onChange={(value) => setFilter('booked_by_id', value)}

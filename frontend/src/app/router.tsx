@@ -26,6 +26,7 @@ import { SettingsLayout } from '@/features/organization/SettingsLayout'
 import { ComingSoonPage } from '@/features/placeholder/ComingSoonPage'
 import { RolesPage } from '@/features/roles/RolesPage'
 import { MeetingsPage } from '@/features/meetings/MeetingsPage'
+import { ReportsPage } from '@/features/analytics/ReportsPage'
 import { TeamsPage } from '@/features/teams/TeamsPage'
 import { RequireAuth, RequireGuest, RequireOrganization, RequirePermission } from './guards'
 import { navigation } from './navigation'
@@ -68,6 +69,7 @@ export const routes = [
               { path: '/dados/importacoes/:id', element: <RequirePermission permission="leads.import"><ImportPage /></RequirePermission> },
               { path: '/equipe', element: <RequirePermission permission="teams.read"><TeamsPage /></RequirePermission> },
               { path: '/reunioes', element: <RequirePermission permission="meetings.read"><MeetingsPage /></RequirePermission> },
+              { path: '/relatorios', element: <RequirePermission permission="analytics.read"><ReportsPage /></RequirePermission> },
               ...navigation
                 .filter((item) => item.sprint)
                 .map((item) => ({

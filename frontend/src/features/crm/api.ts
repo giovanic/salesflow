@@ -77,6 +77,10 @@ export type ActivityInput = {
   due_at?: string | null
   completed?: boolean
 }
+/** Minhas tarefas abertas, das atrasadas para as que vencem depois (dashboard). */
+export const useMyOpenTasks = (enabled = true) =>
+  useQuery({ queryKey: ['activities', 'mine'], queryFn: () => api.list<Activity>('/activities?mine=true&per_page=6'), enabled })
+
 export const useCreateActivity = () => useInvalidating((input: ActivityInput & Target) => api.post<Activity>('/activities', input))
 export const useUpdateActivity = () =>
   useInvalidating(({ id, ...input }: ActivityInput & { id: string }) => api.patch<Activity>(`/activities/${id}`, input))
