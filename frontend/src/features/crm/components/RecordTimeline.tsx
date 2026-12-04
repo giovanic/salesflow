@@ -155,8 +155,9 @@ function ActivityItem({ activity }: { activity: Activity }) {
   )
 }
 
-function display(value: unknown): string {
+function display(value: unknown, field?: string): string {
   if (value === null || value === undefined || value === '') return '—'
+  if (field === 'scheduled_at' && typeof value === 'string') return formatDateTime(value)
   if (Array.isArray(value)) return value.length ? value.join(', ') : '—'
   return String(value)
 }
@@ -180,7 +181,7 @@ function HistoryItem({ event }: { event: HistoryEvent }) {
             const [before, after] = Array.isArray(value) && value.length === 2 ? value : [undefined, value]
             return (
               <li key={field}>
-                <span className="text-slate-500">{fieldLabels[field] ?? field}:</span> {display(before)} → <span className="font-medium">{display(after)}</span>
+                <span className="text-slate-500">{fieldLabels[field] ?? field}:</span> {display(before, field)} → <span className="font-medium">{display(after, field)}</span>
               </li>
             )
           })}

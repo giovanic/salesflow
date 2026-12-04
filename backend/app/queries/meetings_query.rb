@@ -1,5 +1,6 @@
 # Filtros da lista de reuniões. `from`/`to` são datas (inclusivas) no fuso da organização, sobre o horário
-# da reunião; `upcoming=1` traz só as agendadas a partir de agora, da mais próxima para a mais distante.
+# da reunião; `upcoming=1` traz as agendadas a partir do início de hoje (as de hoje que já começaram ainda
+# esperam resultado), da mais próxima para a mais distante.
 class MeetingsQuery < Crm::BaseQuery
   FILTERS = %i[from to status booked_by_id assigned_to_id lead_id upcoming].freeze
 
@@ -16,7 +17,9 @@ class MeetingsQuery < Crm::BaseQuery
     %i[booked_by_id assigned_to_id lead_id].each do |column|
       scope = where_id(scope, column, filters[column]) if filters[column]
     end
-    return scope.where(status: "scheduled", scheduled_at: Time.current..).order(:scheduled_at, :id) if filters[:upcoming]
+    if filters[:upcoming]
+      return scope.where(status: "scheduled", scheduled_at: zone.now.beginning_of_day..).order(:scheduled_at, :id)
+    end
 
     scope.order(scheduled_at: :desc, id: :desc)
   end

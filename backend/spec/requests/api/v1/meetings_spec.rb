@@ -180,6 +180,18 @@ RSpec.describe "Reuniões", type: :request do
       get "/api/v1/meetings", params: { upcoming: 1 }
       expect(data.map { _1["id"] }).to eq([ sooner.id, later.id ])
     end
+
+    it "mantém nas próximas a reunião de hoje que ainda espera resultado", openapi: false do
+      zone = ActiveSupport::TimeZone["America/Sao_Paulo"]
+      travel_to zone.local(2026, 12, 4, 15) do
+        awaiting = meeting_for(lead, scheduled_at: zone.local(2026, 12, 4, 9))
+        meeting_for(within_tenant(org) { create(:lead) }, scheduled_at: zone.local(2026, 12, 3, 16))
+        later = meeting_for(within_tenant(org) { create(:lead) }, scheduled_at: zone.local(2026, 12, 4, 17))
+
+        get "/api/v1/meetings", params: { upcoming: 1 }
+        expect(data.map { _1["id"] }).to eq([ awaiting.id, later.id ])
+      end
+    end
   end
 
   it "reunião de outra organização não existe", openapi: false do

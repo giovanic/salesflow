@@ -27,7 +27,7 @@ export const navigation: NavItem[] = [
   { to: '/caixa-de-entrada', label: 'Caixa de entrada', icon: Inbox, permission: 'inbox.read', sprint: 4,
     summary: 'Conversas de todos os canais associadas a leads e empresas.' },
   { to: '/equipe', label: 'Equipe SDR', icon: UsersRound, permission: 'teams.read' },
-  { to: '/reunioes', label: 'Reuniões', icon: CalendarDays, permission: 'meetings.read', sprint: 3,
+  { to: '/reunioes', label: 'Reuniões', icon: CalendarDays, permission: 'meetings.read',
     summary: 'Agendamento e acompanhamento de reuniões entre SDRs, vendedores e leads.' },
   { to: '/relatorios', label: 'Relatórios', icon: BarChart3, permission: 'analytics.read', sprint: 3,
     summary: 'Conversão por etapa e campanha, produtividade por SDR, desempenho por canal.' },
