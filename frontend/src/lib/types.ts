@@ -181,6 +181,7 @@ export type ImportOptions = {
   tags?: string[]
   legal_basis?: LegalBasis
   owner_id?: string
+  auto_assign?: boolean
   pipeline_stage_id?: string
 }
 export type DataImport = {

@@ -7,6 +7,7 @@ import { toast } from '@/stores/toast'
 import { useActiveMembers, usePipelineStages, useSaveLead, type LeadInput } from '../api'
 import { RecordPicker, type PickedRecord } from '../components/RecordPicker'
 import { TagInput } from '../components/TagInput'
+import { AUTO_ASSIGN, autoAssignOption } from '../distribution'
 import { legalBasisOptions } from '../labels'
 
 type Mode = 'existing' | 'new'
@@ -17,8 +18,9 @@ export function LeadFormDialog({ onClose, onSaved, defaults }: {
   onSaved?: (lead: Lead) => void
   defaults?: { contact?: PickedRecord; company?: PickedRecord; stageId?: string }
 }) {
-  const { can, user } = useSession()
+  const { can, user, organization } = useSession()
   const canAssign = can('leads.assign')
+  const autoAssignAvailable = canAssign && Boolean(organization?.auto_assign_available)
   const stages = usePipelineStages()
   const members = useActiveMembers(canAssign)
   const save = useSaveLead()
@@ -48,11 +50,14 @@ export function LeadFormDialog({ onClose, onSaved, defaults }: {
     if (companyMode === 'new' && newCompany.name.trim()) input.company = newCompany
     if (!input.contact_id && !input.contact && !input.company_id && !input.company) return setError('Informe o contato ou a empresa do lead.')
     if (stageId) input.pipeline_stage_id = stageId
-    if (canAssign) input.owner_id = ownerId || null
+    if (ownerId === AUTO_ASSIGN) input.auto_assign = true
+    else if (canAssign) input.owner_id = ownerId || null
     if (value) input.estimated_value = Number(value)
     try {
       const lead = await save.mutateAsync(input)
-      toast.success('Lead criado')
+      if (!input.auto_assign) toast.success('Lead criado')
+      else if (lead.owner) toast.success(`Lead criado e distribuído para ${lead.owner.name}`)
+      else toast.error('Lead criado sem responsável: ninguém da equipe padrão está recebendo leads.')
       onSaved?.(lead)
       onClose()
     } catch (err) {
@@ -112,7 +117,7 @@ export function LeadFormDialog({ onClose, onSaved, defaults }: {
             options={openStages.map((stage) => ({ value: stage.id, label: stage.name }))} />
           {canAssign && (
             <SelectField label="Responsável" placeholder="Sem responsável" value={ownerId} onChange={(e) => setOwnerId(e.target.value)}
-              options={(members.data ?? []).map((member) => ({ value: member.id, label: member.name }))} />
+              options={[...(autoAssignAvailable ? [autoAssignOption] : []), ...(members.data ?? []).map((member) => ({ value: member.id, label: member.name }))]} />
           )}
           <InputField label="Valor estimado (R$)" type="number" min={0} step="0.01" value={value} onChange={(e) => setValue(e.target.value)} />
           <InputField label="Origem" value={source} onChange={(e) => setSource(e.target.value)} placeholder="Ex.: Inbound, evento" />

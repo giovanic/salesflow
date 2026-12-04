@@ -161,6 +161,9 @@ function display(value: unknown): string {
   return String(value)
 }
 
+// Como o lead chegou ao responsável; a troca manual não ganha complemento.
+const assignmentVia: Record<string, string> = { auto_assign: 'por distribuição automática', bulk_assign: 'em lote' }
+
 function HistoryItem({ event }: { event: HistoryEvent }) {
   const changes = Object.entries(event.changeset).filter(([field]) => field !== 'lost_reason')
   const lostReason = event.changeset.lost_reason
@@ -169,6 +172,7 @@ function HistoryItem({ event }: { event: HistoryEvent }) {
       <p className="text-slate-900">
         <span className="font-medium">{historyLabels[event.action] ?? event.action}</span>
         {event.metadata.import_id ? <span className="text-slate-500"> via importação</span> : null}
+        {assignmentVia[String(event.metadata.via)] && <span className="text-slate-500"> {assignmentVia[String(event.metadata.via)]}</span>}
       </p>
       {event.action !== 'created' && changes.length > 0 && (
         <ul className="mt-1 space-y-0.5 text-slate-600">
