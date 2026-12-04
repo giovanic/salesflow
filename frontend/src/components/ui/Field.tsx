@@ -1,4 +1,4 @@
-import { forwardRef, useId, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes } from 'react'
+import { forwardRef, useId, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes, type TextareaHTMLAttributes } from 'react'
 import { cn } from '@/lib/cn'
 
 const control =
@@ -81,6 +81,29 @@ export const SelectField = forwardRef<HTMLSelectElement, SelectFieldProps>(funct
           </option>
         ))}
       </select>
+    </FieldShell>
+  )
+})
+
+type TextareaFieldProps = TextareaHTMLAttributes<HTMLTextAreaElement> & { label: string; error?: string; hint?: ReactNode }
+
+export const TextareaField = forwardRef<HTMLTextAreaElement, TextareaFieldProps>(function TextareaField(
+  { label, error, hint, id, className, rows = 3, ...props },
+  ref,
+) {
+  const generated = useId()
+  const textareaId = id ?? generated
+  return (
+    <FieldShell label={label} error={error} hint={hint} id={textareaId}>
+      <textarea
+        ref={ref}
+        id={textareaId}
+        rows={rows}
+        aria-invalid={error ? true : undefined}
+        aria-describedby={error ? `${textareaId}-error` : hint ? `${textareaId}-hint` : undefined}
+        className={cn(control, 'resize-y', className)}
+        {...props}
+      />
     </FieldShell>
   )
 })

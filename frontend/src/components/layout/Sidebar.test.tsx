@@ -8,9 +8,19 @@ describe('Sidebar', () => {
 
     expect(screen.getByRole('link', { name: /Dashboard/ })).toBeInTheDocument()
     expect(screen.getByRole('link', { name: /Empresas/ })).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: /Leads e contatos/ })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: /^Leads/ })).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: /Contatos/ })).not.toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: /Importar e exportar/ })).not.toBeInTheDocument()
     expect(screen.getByRole('link', { name: /Configurações/ })).toBeInTheDocument()
     expect(screen.queryByRole('link', { name: /Integrações/ })).not.toBeInTheDocument()
     expect(screen.queryByRole('link', { name: /AI Copilot/ })).not.toBeInTheDocument()
+  })
+
+  it('mostra Leads com qualquer uma das permissões de leitura e a área de dados com importar ou exportar', () => {
+    renderPage(<Sidebar />, { me: buildMe({}, ['leads.read_all', 'data.export']) })
+
+    expect(screen.getByRole('link', { name: /^Leads/ })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: /Importar e exportar/ })).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: /Empresas/ })).not.toBeInTheDocument()
   })
 })

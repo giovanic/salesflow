@@ -10,11 +10,63 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_04_130700) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_04_171000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "citext"
   enable_extension "pg_catalog.plpgsql"
+  enable_extension "pg_trgm"
   enable_extension "pgcrypto"
+
+  create_table "active_storage_attachments", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+    t.string "name", null: false
+    t.string "record_type", null: false
+    t.uuid "record_id", null: false
+    t.uuid "blob_id", null: false
+    t.datetime "created_at", null: false
+    t.index ["blob_id"], name: "index_active_storage_attachments_on_blob_id"
+    t.index ["record_type", "record_id", "name", "blob_id"], name: "index_active_storage_attachments_uniqueness", unique: true
+  end
+
+  create_table "active_storage_blobs", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+    t.string "key", null: false
+    t.string "filename", null: false
+    t.string "content_type"
+    t.text "metadata"
+    t.string "service_name", null: false
+    t.bigint "byte_size", null: false
+    t.string "checksum"
+    t.datetime "created_at", null: false
+    t.index ["key"], name: "index_active_storage_blobs_on_key", unique: true
+  end
+
+  create_table "active_storage_variant_records", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+    t.uuid "blob_id", null: false
+    t.string "variation_digest", null: false
+    t.index ["blob_id", "variation_digest"], name: "index_active_storage_variant_records_uniqueness", unique: true
+  end
+
+  create_table "activities", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+    t.uuid "organization_id", null: false
+    t.string "kind", null: false
+    t.string "subject", null: false
+    t.text "body"
+    t.string "outcome"
+    t.uuid "lead_id"
+    t.uuid "contact_id"
+    t.uuid "company_id"
+    t.uuid "user_id"
+    t.datetime "occurred_at", null: false
+    t.datetime "due_at"
+    t.datetime "completed_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["organization_id", "company_id", "occurred_at"], name: "idx_on_organization_id_company_id_occurred_at_fe7081076f"
+    t.index ["organization_id", "contact_id", "occurred_at"], name: "idx_on_organization_id_contact_id_occurred_at_9d2c51cc47"
+    t.index ["organization_id", "lead_id", "occurred_at"], name: "idx_on_organization_id_lead_id_occurred_at_e8f03d13bf"
+    t.index ["organization_id", "user_id", "due_at"], name: "index_activities_on_open_tasks", where: "(((kind)::text = 'task'::text) AND (completed_at IS NULL))"
+    t.check_constraint "kind::text = ANY (ARRAY['note'::character varying, 'call'::character varying, 'email'::character varying, 'meeting'::character varying, 'whatsapp'::character varying, 'task'::character varying]::text[])", name: "activities_kind_check"
+    t.check_constraint "lead_id IS NOT NULL OR contact_id IS NOT NULL OR company_id IS NOT NULL", name: "activities_subject_check"
+  end
 
   create_table "audit_logs", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
     t.uuid "organization_id"
@@ -30,6 +82,110 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_04_130700) do
     t.index ["actor_id"], name: "index_audit_logs_on_actor_id"
     t.index ["auditable_type", "auditable_id"], name: "index_audit_logs_on_auditable_type_and_auditable_id"
     t.index ["organization_id", "created_at"], name: "index_audit_logs_on_organization_id_and_created_at"
+  end
+
+  create_table "companies", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+    t.uuid "organization_id", null: false
+    t.string "name", null: false
+    t.string "legal_name"
+    t.string "document"
+    t.citext "domain"
+    t.string "website"
+    t.string "phone"
+    t.string "segment"
+    t.string "size"
+    t.string "city"
+    t.string "state"
+    t.string "linkedin_url"
+    t.text "description"
+    t.string "source"
+    t.uuid "created_by_id"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["name"], name: "index_companies_on_name_trgm", opclass: :gin_trgm_ops, using: :gin
+    t.index ["organization_id", "created_at"], name: "index_companies_on_organization_id_and_created_at"
+    t.index ["organization_id", "document"], name: "index_companies_on_organization_id_and_document", unique: true, where: "(document IS NOT NULL)"
+    t.index ["organization_id", "domain"], name: "index_companies_on_organization_id_and_domain", where: "(domain IS NOT NULL)"
+    t.index ["organization_id", "id"], name: "index_companies_on_organization_id_and_id", unique: true
+  end
+
+  create_table "contacts", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+    t.uuid "organization_id", null: false
+    t.uuid "company_id"
+    t.string "name", null: false
+    t.citext "email"
+    t.string "phone"
+    t.string "job_title"
+    t.string "linkedin_url"
+    t.text "notes"
+    t.string "source"
+    t.string "legal_basis", null: false
+    t.uuid "created_by_id"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["name"], name: "index_contacts_on_name_trgm", opclass: :gin_trgm_ops, using: :gin
+    t.index ["organization_id", "company_id"], name: "index_contacts_on_organization_id_and_company_id"
+    t.index ["organization_id", "created_at"], name: "index_contacts_on_organization_id_and_created_at"
+    t.index ["organization_id", "email"], name: "index_contacts_on_organization_id_and_email", unique: true, where: "(email IS NOT NULL)"
+    t.index ["organization_id", "id"], name: "index_contacts_on_organization_id_and_id", unique: true
+    t.check_constraint "legal_basis::text = ANY (ARRAY['legitimate_interest'::character varying, 'consent'::character varying, 'contract'::character varying, 'legal_obligation'::character varying]::text[])", name: "contacts_legal_basis_check"
+  end
+
+  create_table "data_exports", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+    t.uuid "organization_id", null: false
+    t.uuid "user_id"
+    t.string "resource", null: false
+    t.string "status", default: "queued", null: false
+    t.jsonb "filters", default: {}, null: false
+    t.integer "row_count"
+    t.string "error_message"
+    t.datetime "finished_at"
+    t.datetime "expires_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["organization_id", "user_id", "created_at"], name: "idx_on_organization_id_user_id_created_at_5cdb0dfa68"
+    t.check_constraint "resource::text = ANY (ARRAY['companies'::character varying, 'contacts'::character varying, 'leads'::character varying]::text[])", name: "data_exports_resource_check"
+    t.check_constraint "status::text = ANY (ARRAY['queued'::character varying, 'processing'::character varying, 'completed'::character varying, 'failed'::character varying]::text[])", name: "data_exports_status_check"
+  end
+
+  create_table "data_imports", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+    t.uuid "organization_id", null: false
+    t.uuid "user_id"
+    t.string "kind", null: false
+    t.string "status", default: "pending", null: false
+    t.string "filename", null: false
+    t.jsonb "headers", default: [], null: false
+    t.jsonb "mapping", default: [], null: false
+    t.jsonb "options", default: {}, null: false
+    t.integer "total_rows", default: 0, null: false
+    t.integer "processed_rows", default: 0, null: false
+    t.integer "created_count", default: 0, null: false
+    t.integer "updated_count", default: 0, null: false
+    t.integer "skipped_count", default: 0, null: false
+    t.integer "failed_count", default: 0, null: false
+    t.jsonb "row_errors", default: [], null: false
+    t.string "error_message"
+    t.string "idempotency_key"
+    t.datetime "started_at"
+    t.datetime "finished_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["organization_id", "created_at"], name: "index_data_imports_on_organization_id_and_created_at"
+    t.index ["organization_id", "idempotency_key"], name: "index_data_imports_on_organization_id_and_idempotency_key", unique: true, where: "(idempotency_key IS NOT NULL)"
+    t.check_constraint "kind::text = ANY (ARRAY['companies'::character varying, 'contacts'::character varying, 'leads'::character varying]::text[])", name: "data_imports_kind_check"
+    t.check_constraint "status::text = ANY (ARRAY['pending'::character varying, 'queued'::character varying, 'processing'::character varying, 'completed'::character varying, 'failed'::character varying]::text[])", name: "data_imports_status_check"
+  end
+
+  create_table "history_events", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+    t.uuid "organization_id", null: false
+    t.string "subject_type", null: false
+    t.uuid "subject_id", null: false
+    t.string "action", null: false
+    t.jsonb "changeset", default: {}, null: false
+    t.jsonb "metadata", default: {}, null: false
+    t.uuid "actor_id"
+    t.datetime "created_at", null: false
+    t.index ["organization_id", "subject_type", "subject_id", "created_at"], name: "index_history_events_on_subject"
   end
 
   create_table "invitations", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
@@ -51,6 +207,31 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_04_130700) do
     t.index ["token_digest"], name: "index_invitations_on_token_digest", unique: true
   end
 
+  create_table "leads", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+    t.uuid "organization_id", null: false
+    t.uuid "contact_id"
+    t.uuid "company_id"
+    t.uuid "pipeline_stage_id", null: false
+    t.uuid "owner_id"
+    t.string "source"
+    t.decimal "estimated_value", precision: 14, scale: 2
+    t.string "lost_reason"
+    t.text "notes"
+    t.datetime "stage_changed_at", null: false
+    t.datetime "last_activity_at"
+    t.uuid "created_by_id"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["organization_id", "company_id"], name: "index_leads_on_organization_id_and_company_id"
+    t.index ["organization_id", "contact_id"], name: "index_leads_on_organization_id_and_contact_id"
+    t.index ["organization_id", "created_at"], name: "index_leads_on_organization_id_and_created_at"
+    t.index ["organization_id", "id"], name: "index_leads_on_organization_id_and_id", unique: true
+    t.index ["organization_id", "owner_id"], name: "index_leads_on_organization_id_and_owner_id"
+    t.index ["organization_id", "pipeline_stage_id", "stage_changed_at"], name: "idx_on_organization_id_pipeline_stage_id_stage_chan_3a20655298"
+    t.check_constraint "contact_id IS NOT NULL OR company_id IS NOT NULL", name: "leads_subject_check"
+    t.check_constraint "estimated_value IS NULL OR estimated_value >= 0::numeric", name: "leads_estimated_value_check"
+  end
+
   create_table "memberships", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
     t.uuid "organization_id", null: false
     t.uuid "user_id", null: false
@@ -63,7 +244,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_04_130700) do
     t.index ["organization_id", "role_id"], name: "index_memberships_on_organization_id_and_role_id"
     t.index ["organization_id", "user_id"], name: "index_memberships_on_organization_id_and_user_id", unique: true
     t.index ["user_id"], name: "index_memberships_on_user_id"
-    t.check_constraint "status::text = ANY (ARRAY['active'::character varying, 'suspended'::character varying]::text[])", name: "memberships_status_check"
+    t.check_constraint "status::text = ANY (ARRAY['active'::character varying::text, 'suspended'::character varying::text])", name: "memberships_status_check"
   end
 
   create_table "organizations", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
@@ -80,7 +261,21 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_04_130700) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.index ["slug"], name: "index_organizations_on_slug", unique: true
-    t.check_constraint "status::text = ANY (ARRAY['active'::character varying, 'suspended'::character varying]::text[])", name: "organizations_status_check"
+    t.check_constraint "status::text = ANY (ARRAY['active'::character varying::text, 'suspended'::character varying::text])", name: "organizations_status_check"
+  end
+
+  create_table "pipeline_stages", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+    t.uuid "organization_id", null: false
+    t.string "name", null: false
+    t.string "kind", default: "open", null: false
+    t.string "color", default: "slate", null: false
+    t.integer "position", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index "organization_id, lower((name)::text)", name: "index_pipeline_stages_on_org_and_name", unique: true
+    t.index ["organization_id", "id"], name: "index_pipeline_stages_on_organization_id_and_id", unique: true
+    t.index ["organization_id", "position"], name: "index_pipeline_stages_on_organization_id_and_position"
+    t.check_constraint "kind::text = ANY (ARRAY['open'::character varying, 'won'::character varying, 'lost'::character varying]::text[])", name: "pipeline_stages_kind_check"
   end
 
   create_table "roles", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
@@ -110,6 +305,26 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_04_130700) do
     t.index ["user_id"], name: "index_sessions_on_user_id"
   end
 
+  create_table "taggings", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+    t.uuid "organization_id", null: false
+    t.uuid "tag_id", null: false
+    t.string "taggable_type", null: false
+    t.uuid "taggable_id", null: false
+    t.datetime "created_at", null: false
+    t.index ["organization_id", "taggable_type", "taggable_id"], name: "idx_on_organization_id_taggable_type_taggable_id_b663d79ef7"
+    t.index ["tag_id", "taggable_type", "taggable_id"], name: "index_taggings_on_tag_id_and_taggable_type_and_taggable_id", unique: true
+  end
+
+  create_table "tags", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+    t.uuid "organization_id", null: false
+    t.string "name", null: false
+    t.string "color", default: "slate", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index "organization_id, lower((name)::text)", name: "index_tags_on_org_and_name", unique: true
+    t.index ["organization_id", "id"], name: "index_tags_on_organization_id_and_id", unique: true
+  end
+
   create_table "users", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
     t.string "name", null: false
     t.citext "email", null: false
@@ -122,17 +337,45 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_04_130700) do
     t.index ["email"], name: "index_users_on_email", unique: true
   end
 
+  add_foreign_key "active_storage_attachments", "active_storage_blobs", column: "blob_id"
+  add_foreign_key "active_storage_variant_records", "active_storage_blobs", column: "blob_id"
+  add_foreign_key "activities", "companies", column: ["organization_id", "company_id"], primary_key: ["organization_id", "id"], on_delete: :cascade
+  add_foreign_key "activities", "contacts", column: ["organization_id", "contact_id"], primary_key: ["organization_id", "id"], on_delete: :cascade
+  add_foreign_key "activities", "leads", column: ["organization_id", "lead_id"], primary_key: ["organization_id", "id"], on_delete: :cascade
+  add_foreign_key "activities", "organizations", on_delete: :cascade
+  add_foreign_key "activities", "users", on_delete: :nullify
   add_foreign_key "audit_logs", "organizations", on_delete: :cascade
   add_foreign_key "audit_logs", "users", column: "actor_id", on_delete: :nullify
+  add_foreign_key "companies", "organizations", on_delete: :cascade
+  add_foreign_key "companies", "users", column: "created_by_id", on_delete: :nullify
+  add_foreign_key "contacts", "companies", column: ["organization_id", "company_id"], primary_key: ["organization_id", "id"]
+  add_foreign_key "contacts", "organizations", on_delete: :cascade
+  add_foreign_key "contacts", "users", column: "created_by_id", on_delete: :nullify
+  add_foreign_key "data_exports", "organizations", on_delete: :cascade
+  add_foreign_key "data_exports", "users", on_delete: :nullify
+  add_foreign_key "data_imports", "organizations", on_delete: :cascade
+  add_foreign_key "data_imports", "users", on_delete: :nullify
+  add_foreign_key "history_events", "organizations", on_delete: :cascade
+  add_foreign_key "history_events", "users", column: "actor_id", on_delete: :nullify
   add_foreign_key "invitations", "organizations", on_delete: :cascade
   add_foreign_key "invitations", "roles", column: ["organization_id", "role_id"], primary_key: ["organization_id", "id"]
   add_foreign_key "invitations", "users", column: "accepted_by_id", on_delete: :nullify
   add_foreign_key "invitations", "users", column: "invited_by_id", on_delete: :nullify
+  add_foreign_key "leads", "companies", column: ["organization_id", "company_id"], primary_key: ["organization_id", "id"]
+  add_foreign_key "leads", "contacts", column: ["organization_id", "contact_id"], primary_key: ["organization_id", "id"]
+  add_foreign_key "leads", "organizations", on_delete: :cascade
+  add_foreign_key "leads", "pipeline_stages", column: ["organization_id", "pipeline_stage_id"], primary_key: ["organization_id", "id"]
+  add_foreign_key "leads", "users", column: "created_by_id", on_delete: :nullify
+  add_foreign_key "leads", "users", column: "owner_id", on_delete: :nullify
   add_foreign_key "memberships", "organizations", on_delete: :cascade
   add_foreign_key "memberships", "roles", column: ["organization_id", "role_id"], primary_key: ["organization_id", "id"]
   add_foreign_key "memberships", "users", column: "invited_by_id", on_delete: :nullify
   add_foreign_key "memberships", "users", on_delete: :cascade
+  add_foreign_key "pipeline_stages", "organizations", on_delete: :cascade
   add_foreign_key "roles", "organizations", on_delete: :cascade
   add_foreign_key "sessions", "organizations", column: "current_organization_id", on_delete: :nullify
   add_foreign_key "sessions", "users", on_delete: :cascade
+  add_foreign_key "taggings", "organizations", on_delete: :cascade
+  add_foreign_key "taggings", "tags", column: ["organization_id", "tag_id"], primary_key: ["organization_id", "id"], on_delete: :cascade
+  add_foreign_key "tags", "organizations", on_delete: :cascade
 end

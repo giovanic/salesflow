@@ -31,6 +31,14 @@ Formato JSON. Sessão por cookie httpOnly `sf_session` (definido no login/cadast
 
 Paginação: `?page=1&per_page=25` (máx. 100).
 
+| HTTP | `code` | Quando |
+|---|---|---|
+| 202 | — | Importação iniciada, exportação pedida (o corpo traz o registro) |
+| 409 | `conflict` | Importação já iniciada |
+| 410 | `gone` | Download de exportação expirada |
+
+**Especificação OpenAPI:** `GET /api/v1/openapi.yaml` (sem autenticação). É gerada dos request specs: `docker compose exec backend sh -c 'OPENAPI=1 RAILS_ENV=test bundle exec rspec spec/requests'` reescreve `backend/doc/openapi.yaml`.
+
 ## Endpoints (Sprint 1)
 
 | Método e caminho | Autenticação | Permissão | Descrição |
@@ -46,7 +54,7 @@ Paginação: `?page=1&per_page=25` (máx. 100).
 | `POST /organizations` | sim | — | Cria (criador vira proprietário) e ativa |
 | `GET /organization` | sim | membro | Organização ativa |
 | `PATCH /organization` | sim | `organization.manage` | Dados; `onboarding_completed: true` conclui o onboarding |
-| `GET /memberships` | sim | `members.read` | Paginado; `?status=active|suspended` |
+| `GET /memberships` | sim | `members.read` | Paginado; `?status=active\|suspended` |
 | `PATCH /memberships/:id` | sim | `members.manage` | `{role_id?, status?}` |
 | `DELETE /memberships/:id` | sim | `members.manage` | Remove o acesso |
 | `GET /invitations` | sim | `members.read` | Convites pendentes |
@@ -62,8 +70,34 @@ Paginação: `?page=1&per_page=25` (máx. 100).
 
 Fora do prefixo: `GET /up` e `GET /health/ready`.
 
+## Endpoints (Sprint 2 — CRM)
+
+| Método e caminho | Permissão | Descrição |
+|---|---|---|
+| `GET /companies` · `GET /companies/:id` | `companies.read` | Filtros `q`, `tag_id`, `segment`, `state`, `sort=name\|recent` |
+| `POST /companies` · `PATCH /companies/:id` · `DELETE /companies/:id` | `companies.manage` | `tags[]` (nomes) cria as tags que não existirem. Não exclui empresa com leads |
+| `GET /contacts` · `GET /contacts/:id` | `contacts.read` | Filtros `q`, `tag_id`, `company_id`, `legal_basis`, `sort` |
+| `POST /contacts` · `PATCH /contacts/:id` · `DELETE /contacts/:id` | `contacts.manage` | `legal_basis` obrigatório. Não exclui contato com leads |
+| `GET /leads` · `GET /leads/:id` | `leads.read` (próprios) ou `leads.read_all` | Filtros `q`, `tag_id`, `pipeline_stage_id`, `owner_id=me\|none\|<id>`, `status=open\|won\|lost`, `company_id`, `contact_id`, `source`, `sort` |
+| `POST /leads` · `PATCH /leads/:id` · `DELETE /leads/:id` | `leads.manage` (+ `leads.assign` para definir/trocar `owner_id`) | Aceita `contact`/`company` aninhados para criar junto; `lost_reason` obrigatório em etapa de descarte |
+| `GET /{companies,contacts,leads}/:id/history` | leitura do registro | Histórico paginado |
+| `GET /activities` | leitura do alvo | `?lead_id=` · `contact_id` · `company_id` |
+| `POST /activities` | edição do alvo | `{kind, subject, body, outcome, due_at, completed, lead_id\|contact_id\|company_id}` |
+| `PATCH /activities/:id` · `DELETE /activities/:id` | autor | Concluir tarefa: `{completed: true}` |
+| `GET /pipeline_stages` | `leads.read` ou `leads.read_all` | Com `leads_count` |
+| `POST` · `PATCH /pipeline_stages/:id` · `PUT /pipeline_stages/reorder` | `crm.configure` | `reorder`: `{ids: [...]}` na ordem nova |
+| `DELETE /pipeline_stages/:id` | `crm.configure` | `?move_to_id=` obrigatório se a etapa tiver leads; não exclui a última etapa em andamento |
+| `GET /tags` | leitura de qualquer módulo do CRM | Com `usage_count` |
+| `POST` · `PATCH` · `DELETE /tags/:id` | `crm.configure` | |
+| `POST /data_imports` | `leads.import` + `manage` de cada tabela gravada (leads: leads, contatos e empresas) | Multipart `{kind, file}`, cabeçalho `Idempotency-Key` opcional; até 10 MB, 30/h por usuário. Resposta traz colunas e mapeamento sugerido |
+| `PATCH /data_imports/:id` | idem | `{mapping[], options{duplicate_strategy: skip\|update, legal_basis, source, pipeline_stage_id, owner_id, tags[]}}` → devolve a pré-visualização das 20 primeiras linhas |
+| `POST /data_imports/:id/start` | idem | 202; 409 se já iniciada; até 50 mil linhas |
+| `GET /data_imports` · `GET /data_imports/:id` | `leads.import` | Progresso, contadores e erros por linha |
+| `POST /data_exports` | `data.export` + leitura do recurso | `{resource, filters}` (os da listagem); 202; 30/h por usuário |
+| `GET /data_exports` · `GET /data_exports/:id` | `data.export` | Só as exportações do próprio usuário |
+| `GET /data_exports/:id/download` | quem pediu | CSV (UTF-8 com BOM, `;`); 410 após 24 h |
+
 ## Pendente
 
-- Especificação OpenAPI gerada a partir dos request specs (Sprint 2).
-- `Idempotency-Key` em operações de envio e importação (Sprints 2 e 4).
+- `Idempotency-Key` em operações de envio (Sprint 4); na importação já existe.
 - Rate limit por organização/plano (Sprint 6).

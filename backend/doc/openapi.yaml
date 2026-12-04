@@ -1,0 +1,3299 @@
+---
+openapi: 3.2.0
+info:
+  title: SalesFlow API
+  version: v1
+  description: 'API REST da SPA do SalesFlow. Autenticação por cookie httpOnly `sf_session`
+    (POST /auth/sign_in); a organização ativa é a da sessão. Erros: { error: { code,
+    message, details } }.'
+servers:
+- url: http://localhost:3100
+  description: Desenvolvimento
+paths:
+  "/api/v1/activities":
+    get:
+      summary: index
+      tags:
+      - Api::V1::Activity
+      parameters:
+      - name: company_id
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: lead_id
+        in: query
+        required: false
+        schema:
+          type: string
+      responses:
+        '200':
+          description: registra ligação no lead, que aparece também no contato e na
+            empresa e atualiza a última atividade
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id:
+                          type: string
+                        kind:
+                          type: string
+                        subject:
+                          type: string
+                        body:
+                          type: string
+                        outcome:
+                          type: string
+                        occurred_at:
+                          type: string
+                        due_at:
+                          type: 'null'
+                        completed_at:
+                          type: 'null'
+                        lead_id:
+                          type: string
+                        contact_id:
+                          type: string
+                        company_id:
+                          type: string
+                        user:
+                          type: object
+                          properties:
+                            id:
+                              type: string
+                            name:
+                              type: string
+                          required:
+                          - id
+                          - name
+                        mine:
+                          type: boolean
+                        created_at:
+                          type: string
+                      required:
+                      - id
+                      - kind
+                      - subject
+                      - body
+                      - outcome
+                      - occurred_at
+                      - due_at
+                      - completed_at
+                      - lead_id
+                      - contact_id
+                      - company_id
+                      - user
+                      - mine
+                      - created_at
+                  meta:
+                    type: object
+                    properties:
+                      pagination:
+                        type: object
+                        properties:
+                          page:
+                            type: integer
+                          per_page:
+                            type: integer
+                          total:
+                            type: integer
+                          total_pages:
+                            type: integer
+                        required:
+                        - page
+                        - per_page
+                        - total
+                        - total_pages
+                    required:
+                    - pagination
+                required:
+                - data
+                - meta
+        '404':
+          description: esconde atividades de leads que a pessoa não vê, mesmo na linha
+            do tempo do contato
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                      message:
+                        type: string
+                    required:
+                    - code
+                    - message
+                required:
+                - error
+    post:
+      summary: create
+      tags:
+      - Api::V1::Activity
+      responses:
+        '403':
+          description: exige o registro alvo e permissão para editá-lo
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                      message:
+                        type: string
+                    required:
+                    - code
+                    - message
+                required:
+                - error
+  "/api/v1/activities/{id}":
+    delete:
+      summary: destroy
+      tags:
+      - Api::V1::Activity
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '403':
+          description: tarefa exige prazo, pode ser concluída e só o autor edita ou
+            exclui
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                      message:
+                        type: string
+                    required:
+                    - code
+                    - message
+                required:
+                - error
+  "/api/v1/auth/passwords":
+    post:
+      summary: create
+      tags:
+      - Api::V1::Auth::Password
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                email:
+                  type: string
+              required:
+              - email
+      responses:
+        '202':
+          description: responde 202 exista ou não o e-mail e só envia para quem existe
+  "/api/v1/auth/passwords/{token}":
+    put:
+      summary: update
+      tags:
+      - Api::V1::Auth::Password
+      parameters:
+      - name: token
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '422':
+          description: recusa token inválido
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                      message:
+                        type: string
+                    required:
+                    - code
+                    - message
+                required:
+                - error
+  "/api/v1/auth/sign_in":
+    post:
+      summary: create
+      tags:
+      - Api::V1::Auth::Session
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                email:
+                  type: string
+                password:
+                  type: string
+              required:
+              - email
+              - password
+      responses:
+        '200':
+          description: abre sessão com cookie httpOnly e já ativa a primeira organização
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      user:
+                        type: object
+                        properties:
+                          id:
+                            type: string
+                          name:
+                            type: string
+                          email:
+                            type: string
+                          locale:
+                            type: string
+                          platform_admin:
+                            type: boolean
+                        required:
+                        - id
+                        - name
+                        - email
+                        - locale
+                        - platform_admin
+                      organizations:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            id:
+                              type: string
+                            name:
+                              type: string
+                            slug:
+                              type: string
+                            role:
+                              type: object
+                              properties:
+                                key:
+                                  type: string
+                                name:
+                                  type: string
+                              required:
+                              - key
+                              - name
+                          required:
+                          - id
+                          - name
+                          - slug
+                          - role
+                      current_organization:
+                        type: object
+                        properties:
+                          id:
+                            type: string
+                          name:
+                            type: string
+                          slug:
+                            type: string
+                          status:
+                            type: string
+                          document:
+                            type: 'null'
+                          segment:
+                            type: 'null'
+                          company_size:
+                            type: 'null'
+                          timezone:
+                            type: string
+                          locale:
+                            type: string
+                          onboarding_completed:
+                            type: boolean
+                          created_at:
+                            type: string
+                        required:
+                        - id
+                        - name
+                        - slug
+                        - status
+                        - document
+                        - segment
+                        - company_size
+                        - timezone
+                        - locale
+                        - onboarding_completed
+                        - created_at
+                      membership:
+                        type: object
+                        properties:
+                          id:
+                            type: string
+                          role:
+                            type: object
+                            properties:
+                              id:
+                                type: string
+                              key:
+                                type: string
+                              name:
+                                type: string
+                            required:
+                            - id
+                            - key
+                            - name
+                          permissions:
+                            type: array
+                            items:
+                              type: string
+                        required:
+                        - id
+                        - role
+                        - permissions
+                    required:
+                    - user
+                    - organizations
+                    - current_organization
+                    - membership
+                required:
+                - data
+        '401':
+          description: recusa senha errada sem revelar se o e-mail existe
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                      message:
+                        type: string
+                    required:
+                    - code
+                    - message
+                required:
+                - error
+        '429':
+          description: limita tentativas por IP
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                      message:
+                        type: string
+                    required:
+                    - code
+                    - message
+                required:
+                - error
+  "/api/v1/auth/sign_up":
+    post:
+      summary: create
+      tags:
+      - Api::V1::Auth::Registration
+      responses:
+        '422':
+          description: valida senha curta e e-mail repetido
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                      message:
+                        type: string
+                      details:
+                        type: object
+                        properties:
+                          email:
+                            type: array
+                            items:
+                              type: string
+                          password:
+                            type: array
+                            items:
+                              type: string
+                        required:
+                        - email
+                        - password
+                    required:
+                    - code
+                    - message
+                    - details
+                required:
+                - error
+  "/api/v1/companies":
+    get:
+      summary: index
+      tags:
+      - Api::V1::Company
+      parameters:
+      - name: per_page
+        in: query
+        required: false
+        schema:
+          type: integer
+      - name: sort
+        in: query
+        required: false
+        schema:
+          type: string
+      responses:
+        '200':
+          description: busca por nome, domínio ou CNPJ, filtra por tag e pagina
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id:
+                          type: string
+                        name:
+                          type: string
+                        domain:
+                          type:
+                          - string
+                          - 'null'
+                        tags:
+                          type: array
+                          items:
+                            type: object
+                            properties:
+                              id:
+                                type: string
+                              name:
+                                type: string
+                              color:
+                                type: string
+                            required:
+                            - id
+                            - name
+                            - color
+                        contacts_count:
+                          type: integer
+                        leads_count:
+                          type: integer
+                        created_at:
+                          type: string
+                        updated_at:
+                          type: string
+                        document:
+                          type:
+                          - string
+                          - 'null'
+                      required:
+                      - id
+                      - name
+                      - tags
+                      - contacts_count
+                      - leads_count
+                      - created_at
+                      - updated_at
+                  meta:
+                    type: object
+                    properties:
+                      pagination:
+                        type: object
+                        properties:
+                          page:
+                            type: integer
+                          per_page:
+                            type: integer
+                          total:
+                            type: integer
+                          total_pages:
+                            type: integer
+                        required:
+                        - page
+                        - per_page
+                        - total
+                        - total_pages
+                    required:
+                    - pagination
+                required:
+                - data
+                - meta
+    post:
+      summary: create
+      tags:
+      - Api::V1::Company
+      responses:
+        '201':
+          description: o mesmo CNPJ pode existir em outra organização
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      id:
+                        type: string
+                      name:
+                        type: string
+                      document:
+                        type: string
+                      tags:
+                        type: array
+                        items: {}
+                      created_at:
+                        type: string
+                      updated_at:
+                        type: string
+                    required:
+                    - id
+                    - name
+                    - document
+                    - tags
+                    - created_at
+                    - updated_at
+                required:
+                - data
+        '403':
+          description: exige permissão para criar (leitor só lê)
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                      message:
+                        type: string
+                    required:
+                    - code
+                    - message
+                required:
+                - error
+        '422':
+          description: recusa CNPJ repetido na organização e links que não sejam http(s)
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                      message:
+                        type: string
+                      details:
+                        type: object
+                        properties:
+                          domain:
+                            type: array
+                            items:
+                              type: string
+                          website:
+                            type: array
+                            items:
+                              type: string
+                        required:
+                        - domain
+                        - website
+                    required:
+                    - code
+                    - message
+                    - details
+                required:
+                - error
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name:
+                  type: string
+                document:
+                  type: string
+              required:
+              - name
+              - document
+  "/api/v1/companies/{id}":
+    delete:
+      summary: destroy
+      tags:
+      - Api::V1::Company
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '422':
+          description: exclui empresa sem leads (desvincula contatos e registra na
+            auditoria) e bloqueia com leads
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                      message:
+                        type: string
+                      details:
+                        type: object
+                        properties:
+                          base:
+                            type: array
+                            items:
+                              type: string
+                        required:
+                        - base
+                    required:
+                    - code
+                    - message
+                    - details
+                required:
+                - error
+  "/api/v1/companies/{id}/history":
+    get:
+      summary: history
+      tags:
+      - Api::V1::Company
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: registra alterações e troca de tags no histórico
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id:
+                          type: string
+                        action:
+                          type: string
+                        changeset:
+                          type: object
+                          properties:
+                            tags:
+                              type:
+                              - array
+                              - 'null'
+                              items:
+                                type: array
+                                items:
+                                  type: string
+                            name:
+                              type:
+                              - array
+                              - 'null'
+                              items:
+                                type: string
+                        metadata:
+                          type: object
+                          properties: {}
+                        actor:
+                          type:
+                          - object
+                          - 'null'
+                          properties:
+                            id:
+                              type: string
+                            name:
+                              type: string
+                          required:
+                          - id
+                          - name
+                        created_at:
+                          type: string
+                      required:
+                      - id
+                      - action
+                      - changeset
+                      - metadata
+                      - actor
+                      - created_at
+                  meta:
+                    type: object
+                    properties:
+                      pagination:
+                        type: object
+                        properties:
+                          page:
+                            type: integer
+                          per_page:
+                            type: integer
+                          total:
+                            type: integer
+                          total_pages:
+                            type: integer
+                        required:
+                        - page
+                        - per_page
+                        - total
+                        - total_pages
+                    required:
+                    - pagination
+                required:
+                - data
+                - meta
+  "/api/v1/contacts":
+    get:
+      summary: index
+      tags:
+      - Api::V1::Contact
+      parameters:
+      - name: company_id
+        in: query
+        required: false
+        schema:
+          type: string
+      responses:
+        '200':
+          description: filtra por empresa e busca por nome ou e-mail
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items: {}
+                  meta:
+                    type: object
+                    properties:
+                      pagination:
+                        type: object
+                        properties:
+                          page:
+                            type: integer
+                          per_page:
+                            type: integer
+                          total:
+                            type: integer
+                          total_pages:
+                            type: integer
+                        required:
+                        - page
+                        - per_page
+                        - total
+                        - total_pages
+                    required:
+                    - pagination
+                required:
+                - data
+                - meta
+    post:
+      summary: create
+      tags:
+      - Api::V1::Contact
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name:
+                  type: string
+                email:
+                  type: string
+                job_title:
+                  type: string
+                company_id:
+                  type: string
+                legal_basis:
+                  type: string
+                source:
+                  type: string
+              required:
+              - name
+              - email
+              - job_title
+              - company_id
+              - legal_basis
+              - source
+      responses:
+        '201':
+          description: cria contato com empresa e base legal (LGPD)
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      id:
+                        type: string
+                      name:
+                        type: string
+                      email:
+                        type: string
+                      job_title:
+                        type: string
+                      source:
+                        type: string
+                      legal_basis:
+                        type: string
+                      company:
+                        type: object
+                        properties:
+                          id:
+                            type: string
+                          name:
+                            type: string
+                          domain:
+                            type: 'null'
+                        required:
+                        - id
+                        - name
+                        - domain
+                      tags:
+                        type: array
+                        items: {}
+                      created_at:
+                        type: string
+                      updated_at:
+                        type: string
+                    required:
+                    - id
+                    - name
+                    - email
+                    - job_title
+                    - source
+                    - legal_basis
+                    - company
+                    - tags
+                    - created_at
+                    - updated_at
+                required:
+                - data
+        '422':
+          description: exige base legal válida e e-mail único na organização
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                      message:
+                        type: string
+                      details:
+                        type: object
+                        properties:
+                          email:
+                            type: array
+                            items:
+                              type: string
+                        required:
+                        - email
+                    required:
+                    - code
+                    - message
+                    - details
+                required:
+                - error
+  "/api/v1/contacts/{id}":
+    delete:
+      summary: destroy
+      tags:
+      - Api::V1::Contact
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '422':
+          description: não exclui contato com lead
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                      message:
+                        type: string
+                      details:
+                        type: object
+                        properties:
+                          base:
+                            type: array
+                            items:
+                              type: string
+                        required:
+                        - base
+                    required:
+                    - code
+                    - message
+                    - details
+                required:
+                - error
+  "/api/v1/contacts/{id}/history":
+    get:
+      summary: history
+      tags:
+      - Api::V1::Contact
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: registra a troca de empresa no histórico com nomes legíveis
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id:
+                          type: string
+                        action:
+                          type: string
+                        changeset:
+                          type: object
+                          properties:
+                            company:
+                              type:
+                              - array
+                              - 'null'
+                              items:
+                                type:
+                                - string
+                                - 'null'
+                        metadata:
+                          type: object
+                          properties: {}
+                        actor:
+                          type:
+                          - object
+                          - 'null'
+                          properties:
+                            id:
+                              type: string
+                            name:
+                              type: string
+                          required:
+                          - id
+                          - name
+                        created_at:
+                          type: string
+                      required:
+                      - id
+                      - action
+                      - changeset
+                      - metadata
+                      - actor
+                      - created_at
+                  meta:
+                    type: object
+                    properties:
+                      pagination:
+                        type: object
+                        properties:
+                          page:
+                            type: integer
+                          per_page:
+                            type: integer
+                          total:
+                            type: integer
+                          total_pages:
+                            type: integer
+                        required:
+                        - page
+                        - per_page
+                        - total
+                        - total_pages
+                    required:
+                    - pagination
+                required:
+                - data
+                - meta
+  "/api/v1/data_exports":
+    post:
+      summary: create
+      tags:
+      - Api::V1::DataExport
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                resource:
+                  type: string
+                filters:
+                  type: object
+                  properties: {}
+              required:
+              - resource
+              - filters
+      responses:
+        '202':
+          description: apaga o arquivo quando expira
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      id:
+                        type: string
+                      resource:
+                        type: string
+                      status:
+                        type: string
+                      filters:
+                        type: object
+                        properties: {}
+                      row_count:
+                        type: 'null'
+                      error_message:
+                        type: 'null'
+                      downloadable:
+                        type: boolean
+                      expires_at:
+                        type: 'null'
+                      finished_at:
+                        type: 'null'
+                      created_at:
+                        type: string
+                    required:
+                    - id
+                    - resource
+                    - status
+                    - filters
+                    - row_count
+                    - error_message
+                    - downloadable
+                    - expires_at
+                    - finished_at
+                    - created_at
+                required:
+                - data
+  "/api/v1/data_exports/{id}/download":
+    get:
+      summary: download
+      tags:
+      - Api::V1::DataExport
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: exporta só os leads que a pessoa vê
+          content:
+            text/csv:
+              schema:
+                type: string
+                format: binary
+        '410':
+          description: só quem pediu baixa; sem data.export não exporta; arquivo expirado
+            não é entregue
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                      message:
+                        type: string
+                    required:
+                    - code
+                    - message
+                required:
+                - error
+  "/api/v1/data_imports":
+    post:
+      summary: create
+      tags:
+      - Api::V1::DataImport
+      responses:
+        '422':
+          description: recusa formatos não suportados e arquivos sem dados
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                      message:
+                        type: string
+                    required:
+                    - code
+                    - message
+                required:
+                - error
+  "/api/v1/data_imports/{id}":
+    get:
+      summary: show
+      tags:
+      - Api::V1::DataImport
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: trata duplicados conforme a estratégia e registra erros por
+            linha
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      id:
+                        type: string
+                      kind:
+                        type: string
+                      status:
+                        type: string
+                      filename:
+                        type: string
+                      headers:
+                        type: array
+                        items:
+                          type: string
+                      mapping:
+                        type: array
+                        items:
+                          type: string
+                      options:
+                        type: object
+                        properties:
+                          tags:
+                            type: array
+                            items: {}
+                          duplicate_strategy:
+                            type: string
+                          source:
+                            type: string
+                          legal_basis:
+                            type: string
+                        required:
+                        - tags
+                        - duplicate_strategy
+                      total_rows:
+                        type: integer
+                      processed_rows:
+                        type: integer
+                      created_count:
+                        type: integer
+                      updated_count:
+                        type: integer
+                      skipped_count:
+                        type: integer
+                      failed_count:
+                        type: integer
+                      row_errors:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            line:
+                              type: integer
+                            messages:
+                              type: array
+                              items:
+                                type: string
+                          required:
+                          - line
+                          - messages
+                      fields:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            key:
+                              type: string
+                            label:
+                              type: string
+                          required:
+                          - key
+                          - label
+                      user:
+                        type: object
+                        properties:
+                          id:
+                            type: string
+                          name:
+                            type: string
+                        required:
+                        - id
+                        - name
+                      started_at:
+                        type: string
+                      finished_at:
+                        type: string
+                      created_at:
+                        type: string
+                    required:
+                    - id
+                    - kind
+                    - status
+                    - filename
+                    - headers
+                    - mapping
+                    - options
+                    - total_rows
+                    - processed_rows
+                    - created_count
+                    - updated_count
+                    - skipped_count
+                    - failed_count
+                    - row_errors
+                    - fields
+                    - user
+                    - started_at
+                    - finished_at
+                    - created_at
+                required:
+                - data
+    patch:
+      summary: update
+      tags:
+      - Api::V1::DataImport
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '403':
+          description: SDR não importa; gestor sem leads.assign não define responsável
+            de outra pessoa
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                      message:
+                        type: string
+                      details:
+                        type: object
+                        properties:
+                          missing_permissions:
+                            type: array
+                            items:
+                              type: string
+                        required:
+                        - missing_permissions
+                    required:
+                    - code
+                    - message
+                    - details
+                required:
+                - error
+  "/api/v1/data_imports/{id}/start":
+    post:
+      summary: start
+      tags:
+      - Api::V1::DataImport
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '202':
+          description: o job falha sem gravar se quem iniciou perdeu a permissão
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      id:
+                        type: string
+                      kind:
+                        type: string
+                      status:
+                        type: string
+                      filename:
+                        type: string
+                      headers:
+                        type: array
+                        items:
+                          type: string
+                      mapping:
+                        type: array
+                        items:
+                          type: string
+                      options:
+                        type: object
+                        properties:
+                          tags:
+                            type: array
+                            items: {}
+                          duplicate_strategy:
+                            type: string
+                        required:
+                        - tags
+                        - duplicate_strategy
+                      total_rows:
+                        type: integer
+                      processed_rows:
+                        type: integer
+                      created_count:
+                        type: integer
+                      updated_count:
+                        type: integer
+                      skipped_count:
+                        type: integer
+                      failed_count:
+                        type: integer
+                      row_errors:
+                        type: array
+                        items: {}
+                      fields:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            key:
+                              type: string
+                            label:
+                              type: string
+                          required:
+                          - key
+                          - label
+                      user:
+                        type: object
+                        properties:
+                          id:
+                            type: string
+                          name:
+                            type: string
+                        required:
+                        - id
+                        - name
+                      created_at:
+                        type: string
+                    required:
+                    - id
+                    - kind
+                    - status
+                    - filename
+                    - headers
+                    - mapping
+                    - options
+                    - total_rows
+                    - processed_rows
+                    - created_count
+                    - updated_count
+                    - skipped_count
+                    - failed_count
+                    - row_errors
+                    - fields
+                    - user
+                    - created_at
+                required:
+                - data
+        '409':
+          description: exige o campo obrigatório mapeado, não inicia duas vezes e
+            respeita a Idempotency-Key
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                      message:
+                        type: string
+                    required:
+                    - code
+                    - message
+                required:
+                - error
+      requestBody:
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              properties: {}
+  "/api/v1/invitation_tokens/{token}":
+    get:
+      summary: show
+      tags:
+      - Api::V1::InvitationToken
+      parameters:
+      - name: token
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: mostra os dados públicos do convite sem login
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      email:
+                        type: string
+                      organization:
+                        type: object
+                        properties:
+                          name:
+                            type: string
+                        required:
+                        - name
+                      role:
+                        type: object
+                        properties:
+                          name:
+                            type: string
+                        required:
+                        - name
+                      expires_at:
+                        type: string
+                      account_exists:
+                        type: boolean
+                    required:
+                    - email
+                    - organization
+                    - role
+                    - expires_at
+                    - account_exists
+                required:
+                - data
+        '422':
+          description: revoga o convite e o link deixa de valer
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                      message:
+                        type: string
+                    required:
+                    - code
+                    - message
+                required:
+                - error
+  "/api/v1/invitation_tokens/{token}/accept":
+    post:
+      summary: accept
+      tags:
+      - Api::V1::InvitationToken
+      parameters:
+      - name: token
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '401':
+          description: aceite exige login
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                      message:
+                        type: string
+                    required:
+                    - code
+                    - message
+                required:
+                - error
+        '403':
+          description: conta com outro e-mail não aceita
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                      message:
+                        type: string
+                    required:
+                    - code
+                    - message
+                required:
+                - error
+        '422':
+          description: convite expirado não é aceito
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                      message:
+                        type: string
+                    required:
+                    - code
+                    - message
+                required:
+                - error
+  "/api/v1/invitations":
+    get:
+      summary: index
+      tags:
+      - Api::V1::Invitation
+      responses:
+        '200':
+          description: cria o convite, enfileira o envio e o lista como pendente
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id:
+                          type: string
+                        email:
+                          type: string
+                        status:
+                          type: string
+                        expires_at:
+                          type: string
+                        created_at:
+                          type: string
+                        role:
+                          type: object
+                          properties:
+                            id:
+                              type: string
+                            key:
+                              type: string
+                            name:
+                              type: string
+                          required:
+                          - id
+                          - key
+                          - name
+                        invited_by:
+                          type: object
+                          properties:
+                            id:
+                              type: string
+                            name:
+                              type: string
+                          required:
+                          - id
+                          - name
+                      required:
+                      - id
+                      - email
+                      - status
+                      - expires_at
+                      - created_at
+                      - role
+                      - invited_by
+                  meta:
+                    type: object
+                    properties:
+                      pagination:
+                        type: object
+                        properties:
+                          page:
+                            type: integer
+                          per_page:
+                            type: integer
+                          total:
+                            type: integer
+                          total_pages:
+                            type: integer
+                        required:
+                        - page
+                        - per_page
+                        - total
+                        - total_pages
+                    required:
+                    - pagination
+                required:
+                - data
+                - meta
+    post:
+      summary: create
+      tags:
+      - Api::V1::Invitation
+      responses:
+        '201':
+          description: permite convidar de novo quando o anterior expirou
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      id:
+                        type: string
+                      email:
+                        type: string
+                      status:
+                        type: string
+                      expires_at:
+                        type: string
+                      created_at:
+                        type: string
+                      role:
+                        type: object
+                        properties:
+                          id:
+                            type: string
+                          key:
+                            type: string
+                          name:
+                            type: string
+                        required:
+                        - id
+                        - key
+                        - name
+                      invited_by:
+                        type: object
+                        properties:
+                          id:
+                            type: string
+                          name:
+                            type: string
+                        required:
+                        - id
+                        - name
+                    required:
+                    - id
+                    - email
+                    - status
+                    - expires_at
+                    - created_at
+                    - role
+                    - invited_by
+                required:
+                - data
+        '409':
+          description: recusa convite duplicado pendente e convite para quem já é
+            membro
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                      message:
+                        type: string
+                    required:
+                    - code
+                    - message
+                required:
+                - error
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                email:
+                  type: string
+                role_id:
+                  type: string
+              required:
+              - email
+              - role_id
+  "/api/v1/leads":
+    get:
+      summary: index
+      tags:
+      - Api::V1::Lead
+      parameters:
+      - name: q
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: status
+        in: query
+        required: false
+        schema:
+          type: string
+      responses:
+        '200':
+          description: vê todos, atribui responsável (histórico) e filtra
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id:
+                          type: string
+                        name:
+                          type: string
+                        status:
+                          type: string
+                        contact:
+                          type: object
+                          properties:
+                            id:
+                              type: string
+                            name:
+                              type: string
+                            email:
+                              type: string
+                            phone:
+                              type: 'null'
+                            job_title:
+                              type: 'null'
+                          required:
+                          - id
+                          - name
+                          - email
+                          - phone
+                          - job_title
+                        company:
+                          type: 'null'
+                        stage:
+                          type: object
+                          properties:
+                            id:
+                              type: string
+                            name:
+                              type: string
+                            kind:
+                              type: string
+                            color:
+                              type: string
+                          required:
+                          - id
+                          - name
+                          - kind
+                          - color
+                        owner:
+                          type: object
+                          properties:
+                            id:
+                              type: string
+                            name:
+                              type: string
+                          required:
+                          - id
+                          - name
+                        source:
+                          type: 'null'
+                        estimated_value:
+                          type: 'null'
+                        lost_reason:
+                          type: 'null'
+                        notes:
+                          type: 'null'
+                        tags:
+                          type: array
+                          items: {}
+                        stage_changed_at:
+                          type: string
+                        last_activity_at:
+                          type: 'null'
+                        created_at:
+                          type: string
+                        updated_at:
+                          type: string
+                      required:
+                      - id
+                      - name
+                      - status
+                      - contact
+                      - company
+                      - stage
+                      - owner
+                      - source
+                      - estimated_value
+                      - lost_reason
+                      - notes
+                      - tags
+                      - stage_changed_at
+                      - last_activity_at
+                      - created_at
+                      - updated_at
+                  meta:
+                    type: object
+                    properties:
+                      pagination:
+                        type: object
+                        properties:
+                          page:
+                            type: integer
+                          per_page:
+                            type: integer
+                          total:
+                            type: integer
+                          total_pages:
+                            type: integer
+                        required:
+                        - page
+                        - per_page
+                        - total
+                        - total_pages
+                    required:
+                    - pagination
+                required:
+                - data
+                - meta
+    post:
+      summary: create
+      tags:
+      - Api::V1::Lead
+      responses:
+        '201':
+          description: cria lead com contato e empresa novos, fica responsável e o
+            lead entra na primeira etapa
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      id:
+                        type: string
+                      name:
+                        type: string
+                      status:
+                        type: string
+                      contact:
+                        type: object
+                        properties:
+                          id:
+                            type: string
+                          name:
+                            type: string
+                          email:
+                            type: string
+                          phone:
+                            type: 'null'
+                          job_title:
+                            type: 'null'
+                        required:
+                        - id
+                        - name
+                        - email
+                        - phone
+                        - job_title
+                      company:
+                        type: object
+                        properties:
+                          id:
+                            type: string
+                          name:
+                            type: string
+                          domain:
+                            type: string
+                        required:
+                        - id
+                        - name
+                        - domain
+                      stage:
+                        type: object
+                        properties:
+                          id:
+                            type: string
+                          name:
+                            type: string
+                          kind:
+                            type: string
+                          color:
+                            type: string
+                        required:
+                        - id
+                        - name
+                        - kind
+                        - color
+                      owner:
+                        type: object
+                        properties:
+                          id:
+                            type: string
+                          name:
+                            type: string
+                        required:
+                        - id
+                        - name
+                      source:
+                        type: string
+                      estimated_value:
+                        type: number
+                        format: float
+                      lost_reason:
+                        type: 'null'
+                      notes:
+                        type: 'null'
+                      tags:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            id:
+                              type: string
+                            name:
+                              type: string
+                            color:
+                              type: string
+                          required:
+                          - id
+                          - name
+                          - color
+                      stage_changed_at:
+                        type: string
+                      last_activity_at:
+                        type: 'null'
+                      created_at:
+                        type: string
+                      updated_at:
+                        type: string
+                    required:
+                    - id
+                    - name
+                    - status
+                    - contact
+                    - company
+                    - stage
+                    - owner
+                    - source
+                    - estimated_value
+                    - lost_reason
+                    - notes
+                    - tags
+                    - stage_changed_at
+                    - last_activity_at
+                    - created_at
+                    - updated_at
+                required:
+                - data
+        '403':
+          description: executivo de contas vê só os leads de que é responsável e não
+            cria
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                      message:
+                        type: string
+                    required:
+                    - code
+                    - message
+                required:
+                - error
+        '404':
+          description: não referencia contato de outra organização
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                      message:
+                        type: string
+                    required:
+                    - code
+                    - message
+                required:
+                - error
+        '422':
+          description: não atribui a quem não é membro ativo
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                      message:
+                        type: string
+                      details:
+                        type: object
+                        properties:
+                          contact:
+                            type: array
+                            items:
+                              type: string
+                          owner:
+                            type: array
+                            items:
+                              type: string
+                    required:
+                    - code
+                    - message
+                    - details
+                required:
+                - error
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                contact:
+                  type: object
+                  properties:
+                    name:
+                      type: string
+                    email:
+                      type: string
+                    legal_basis:
+                      type: string
+                  required:
+                  - name
+                  - email
+                  - legal_basis
+                company:
+                  type: object
+                  properties:
+                    name:
+                      type: string
+                    domain:
+                      type: string
+                  required:
+                  - name
+                  - domain
+                source:
+                  type: string
+                estimated_value:
+                  type: number
+                  format: float
+                tags:
+                  type: array
+                  items:
+                    type: string
+              required:
+              - contact
+              - company
+              - source
+              - estimated_value
+              - tags
+  "/api/v1/leads/{id}":
+    delete:
+      summary: destroy
+      tags:
+      - Api::V1::Lead
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '204':
+          description: exclui lead com registro na auditoria
+    patch:
+      summary: update
+      tags:
+      - Api::V1::Lead
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '403':
+          description: não define nem troca o responsável sem leads.assign
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                      message:
+                        type: string
+                      details:
+                        type: object
+                        properties:
+                          missing_permissions:
+                            type: array
+                            items:
+                              type: string
+                        required:
+                        - missing_permissions
+                    required:
+                    - code
+                    - message
+                    - details
+                required:
+                - error
+  "/api/v1/leads/{id}/history":
+    get:
+      summary: history
+      tags:
+      - Api::V1::Lead
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: move o lead entre etapas, exige motivo para desqualificar e
+            registra no histórico
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id:
+                          type: string
+                        action:
+                          type: string
+                        changeset:
+                          type: object
+                          properties:
+                            stage:
+                              type:
+                              - array
+                              - 'null'
+                              items:
+                                type: string
+                            lost_reason:
+                              type:
+                              - string
+                              - 'null'
+                        metadata:
+                          type: object
+                          properties: {}
+                        actor:
+                          type:
+                          - object
+                          - 'null'
+                          properties:
+                            id:
+                              type: string
+                            name:
+                              type: string
+                          required:
+                          - id
+                          - name
+                        created_at:
+                          type: string
+                      required:
+                      - id
+                      - action
+                      - changeset
+                      - metadata
+                      - actor
+                      - created_at
+                  meta:
+                    type: object
+                    properties:
+                      pagination:
+                        type: object
+                        properties:
+                          page:
+                            type: integer
+                          per_page:
+                            type: integer
+                          total:
+                            type: integer
+                          total_pages:
+                            type: integer
+                        required:
+                        - page
+                        - per_page
+                        - total
+                        - total_pages
+                    required:
+                    - pagination
+                required:
+                - data
+                - meta
+  "/api/v1/me":
+    get:
+      summary: show
+      tags:
+      - Api::V1::Me
+      responses:
+        '200':
+          description: cria a conta, abre sessão e devolve o estado sem organização
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      user:
+                        type: object
+                        properties:
+                          id:
+                            type: string
+                          name:
+                            type: string
+                          email:
+                            type: string
+                          locale:
+                            type: string
+                          platform_admin:
+                            type: boolean
+                        required:
+                        - id
+                        - name
+                        - email
+                        - locale
+                        - platform_admin
+                      organizations:
+                        type: array
+                        items: {}
+                      current_organization:
+                        type: 'null'
+                      membership:
+                        type: 'null'
+                    required:
+                    - user
+                    - organizations
+                    - current_organization
+                    - membership
+                required:
+                - data
+        '401':
+          description: encerra a sessão no servidor
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                      message:
+                        type: string
+                    required:
+                    - code
+                    - message
+                required:
+                - error
+  "/api/v1/memberships":
+    get:
+      summary: index
+      tags:
+      - Api::V1::Membership
+      parameters:
+      - name: page
+        in: query
+        required: false
+        schema:
+          type: integer
+      - name: per_page
+        in: query
+        required: false
+        schema:
+          type: integer
+      responses:
+        '200':
+          description: lista com paginação
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id:
+                          type: string
+                        status:
+                          type: string
+                        created_at:
+                          type: string
+                        user:
+                          type: object
+                          properties:
+                            id:
+                              type: string
+                            name:
+                              type: string
+                            email:
+                              type: string
+                          required:
+                          - id
+                          - name
+                          - email
+                        role:
+                          type: object
+                          properties:
+                            id:
+                              type: string
+                            key:
+                              type: string
+                            name:
+                              type: string
+                          required:
+                          - id
+                          - key
+                          - name
+                      required:
+                      - id
+                      - status
+                      - created_at
+                      - user
+                      - role
+                  meta:
+                    type: object
+                    properties:
+                      pagination:
+                        type: object
+                        properties:
+                          page:
+                            type: integer
+                          per_page:
+                            type: integer
+                          total:
+                            type: integer
+                          total_pages:
+                            type: integer
+                        required:
+                        - page
+                        - per_page
+                        - total
+                        - total_pages
+                    required:
+                    - pagination
+                required:
+                - data
+                - meta
+  "/api/v1/memberships/{id}":
+    delete:
+      summary: destroy
+      tags:
+      - Api::V1::Membership
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '204':
+          description: remove membro
+    patch:
+      summary: update
+      tags:
+      - Api::V1::Membership
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                role_id:
+                  type: string
+                status:
+                  type: string
+              required:
+              - role_id
+      responses:
+        '200':
+          description: proprietário rebaixa outro proprietário
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      id:
+                        type: string
+                      status:
+                        type: string
+                      created_at:
+                        type: string
+                      user:
+                        type: object
+                        properties:
+                          id:
+                            type: string
+                          name:
+                            type: string
+                          email:
+                            type: string
+                        required:
+                        - id
+                        - name
+                        - email
+                      role:
+                        type: object
+                        properties:
+                          id:
+                            type: string
+                          key:
+                            type: string
+                          name:
+                            type: string
+                        required:
+                        - id
+                        - key
+                        - name
+                    required:
+                    - id
+                    - status
+                    - created_at
+                    - user
+                    - role
+                required:
+                - data
+        '403':
+          description: não deixa alterar a própria participação
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                      message:
+                        type: string
+                    required:
+                    - code
+                    - message
+                required:
+                - error
+  "/api/v1/organization":
+    patch:
+      summary: update
+      tags:
+      - Api::V1::CurrentOrganization
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                onboarding_completed:
+                  type: boolean
+                timezone:
+                  type: string
+              required:
+              - onboarding_completed
+              - timezone
+      responses:
+        '200':
+          description: conclui o onboarding e audita a alteração
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      id:
+                        type: string
+                      name:
+                        type: string
+                      slug:
+                        type: string
+                      status:
+                        type: string
+                      document:
+                        type: 'null'
+                      segment:
+                        type: 'null'
+                      company_size:
+                        type: 'null'
+                      timezone:
+                        type: string
+                      locale:
+                        type: string
+                      onboarding_completed:
+                        type: boolean
+                      created_at:
+                        type: string
+                    required:
+                    - id
+                    - name
+                    - slug
+                    - status
+                    - document
+                    - segment
+                    - company_size
+                    - timezone
+                    - locale
+                    - onboarding_completed
+                    - created_at
+                required:
+                - data
+  "/api/v1/organizations":
+    post:
+      summary: create
+      tags:
+      - Api::V1::Organization
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name:
+                  type: string
+                segment:
+                  type: string
+                company_size:
+                  type: string
+              required:
+              - name
+              - segment
+              - company_size
+      responses:
+        '201':
+          description: cria organização com funções padrão, torna o criador proprietário
+            e a ativa
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      user:
+                        type: object
+                        properties:
+                          id:
+                            type: string
+                          name:
+                            type: string
+                          email:
+                            type: string
+                          locale:
+                            type: string
+                          platform_admin:
+                            type: boolean
+                        required:
+                        - id
+                        - name
+                        - email
+                        - locale
+                        - platform_admin
+                      organizations:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            id:
+                              type: string
+                            name:
+                              type: string
+                            slug:
+                              type: string
+                            role:
+                              type: object
+                              properties:
+                                key:
+                                  type: string
+                                name:
+                                  type: string
+                              required:
+                              - key
+                              - name
+                          required:
+                          - id
+                          - name
+                          - slug
+                          - role
+                      current_organization:
+                        type: object
+                        properties:
+                          id:
+                            type: string
+                          name:
+                            type: string
+                          slug:
+                            type: string
+                          status:
+                            type: string
+                          document:
+                            type: 'null'
+                          segment:
+                            type: string
+                          company_size:
+                            type: string
+                          timezone:
+                            type: string
+                          locale:
+                            type: string
+                          onboarding_completed:
+                            type: boolean
+                          created_at:
+                            type: string
+                        required:
+                        - id
+                        - name
+                        - slug
+                        - status
+                        - document
+                        - segment
+                        - company_size
+                        - timezone
+                        - locale
+                        - onboarding_completed
+                        - created_at
+                      membership:
+                        type: object
+                        properties:
+                          id:
+                            type: string
+                          role:
+                            type: object
+                            properties:
+                              id:
+                                type: string
+                              key:
+                                type: string
+                              name:
+                                type: string
+                            required:
+                            - id
+                            - key
+                            - name
+                          permissions:
+                            type: array
+                            items:
+                              type: string
+                        required:
+                        - id
+                        - role
+                        - permissions
+                    required:
+                    - user
+                    - organizations
+                    - current_organization
+                    - membership
+                required:
+                - data
+        '422':
+          description: valida dados da organização
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                      message:
+                        type: string
+                      details:
+                        type: object
+                        properties:
+                          name:
+                            type: array
+                            items:
+                              type: string
+                          document:
+                            type: array
+                            items:
+                              type: string
+                        required:
+                        - name
+                        - document
+                    required:
+                    - code
+                    - message
+                    - details
+                required:
+                - error
+  "/api/v1/permissions":
+    get:
+      summary: index
+      tags:
+      - Api::V1::Permission
+      responses:
+        '200':
+          description: lista o catálogo de permissões agrupado
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        group:
+                          type: string
+                        permissions:
+                          type: array
+                          items:
+                            type: object
+                            properties:
+                              key:
+                                type: string
+                              label:
+                                type: string
+                            required:
+                            - key
+                            - label
+                      required:
+                      - group
+                      - permissions
+                required:
+                - data
+  "/api/v1/pipeline_stages":
+    get:
+      summary: index
+      tags:
+      - Api::V1::PipelineStage
+      responses:
+        '200':
+          description: organização nova nasce com o pipeline padrão
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id:
+                          type: string
+                        name:
+                          type: string
+                        kind:
+                          type: string
+                        color:
+                          type: string
+                        position:
+                          type: integer
+                        leads_count:
+                          type:
+                          - integer
+                          - 'null'
+                        estimated_value:
+                          type:
+                          - number
+                          - 'null'
+                          format: float
+                      required:
+                      - id
+                      - name
+                      - kind
+                      - color
+                      - position
+                required:
+                - data
+  "/api/v1/pipeline_stages/reorder":
+    put:
+      summary: reorder
+      tags:
+      - Api::V1::PipelineStage
+      responses:
+        '422':
+          description: cria, renomeia e reordena etapas
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                      message:
+                        type: string
+                    required:
+                    - code
+                    - message
+                required:
+                - error
+  "/api/v1/pipeline_stages/{id}":
+    patch:
+      summary: update
+      tags:
+      - Api::V1::PipelineStage
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '422':
+          description: exclui etapa movendo os leads e mantém ao menos uma etapa em
+            andamento
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                      message:
+                        type: string
+                    required:
+                    - code
+                    - message
+                required:
+                - error
+  "/api/v1/roles":
+    get:
+      summary: index
+      tags:
+      - Api::V1::Role
+      responses:
+        '200':
+          description: lista funções com contagem de membros e marca a de proprietário
+            como não editável
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id:
+                          type: string
+                        key:
+                          type: string
+                        name:
+                          type: string
+                        description:
+                          type: string
+                        system:
+                          type: boolean
+                        editable:
+                          type: boolean
+                        permissions:
+                          type: array
+                          items:
+                            type: string
+                        members_count:
+                          type: integer
+                      required:
+                      - id
+                      - key
+                      - name
+                      - description
+                      - system
+                      - editable
+                      - permissions
+                      - members_count
+                required:
+                - data
+  "/api/v1/roles/{id}":
+    delete:
+      summary: destroy
+      tags:
+      - Api::V1::Role
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '204':
+          description: cria, edita e exclui função personalizada
+        '422':
+          description: não exclui função em uso
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                      message:
+                        type: string
+                    required:
+                    - code
+                    - message
+                required:
+                - error
+  "/api/v1/session":
+    put:
+      summary: update
+      tags:
+      - Api::V1::Session
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                organization_id:
+                  type: string
+              required:
+              - organization_id
+      responses:
+        '200':
+          description: lista só as organizações do usuário e troca a ativa
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      user:
+                        type: object
+                        properties:
+                          id:
+                            type: string
+                          name:
+                            type: string
+                          email:
+                            type: string
+                          locale:
+                            type: string
+                          platform_admin:
+                            type: boolean
+                        required:
+                        - id
+                        - name
+                        - email
+                        - locale
+                        - platform_admin
+                      organizations:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            id:
+                              type: string
+                            name:
+                              type: string
+                            slug:
+                              type: string
+                            role:
+                              type: object
+                              properties:
+                                key:
+                                  type: string
+                                name:
+                                  type: string
+                              required:
+                              - key
+                              - name
+                          required:
+                          - id
+                          - name
+                          - slug
+                          - role
+                      current_organization:
+                        type: object
+                        properties:
+                          id:
+                            type: string
+                          name:
+                            type: string
+                          slug:
+                            type: string
+                          status:
+                            type: string
+                          document:
+                            type: 'null'
+                          segment:
+                            type: 'null'
+                          company_size:
+                            type: 'null'
+                          timezone:
+                            type: string
+                          locale:
+                            type: string
+                          onboarding_completed:
+                            type: boolean
+                          created_at:
+                            type: string
+                        required:
+                        - id
+                        - name
+                        - slug
+                        - status
+                        - document
+                        - segment
+                        - company_size
+                        - timezone
+                        - locale
+                        - onboarding_completed
+                        - created_at
+                      membership:
+                        type: object
+                        properties:
+                          id:
+                            type: string
+                          role:
+                            type: object
+                            properties:
+                              id:
+                                type: string
+                              key:
+                                type: string
+                              name:
+                                type: string
+                            required:
+                            - id
+                            - key
+                            - name
+                          permissions:
+                            type: array
+                            items:
+                              type: string
+                        required:
+                        - id
+                        - role
+                        - permissions
+                    required:
+                    - user
+                    - organizations
+                    - current_organization
+                    - membership
+                required:
+                - data
+        '404':
+          description: não lista organização suspensa e não deixa ativá-la
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                      message:
+                        type: string
+                    required:
+                    - code
+                    - message
+                required:
+                - error
+  "/api/v1/tags":
+    post:
+      summary: create
+      tags:
+      - Api::V1::Tag
+      responses:
+        '403':
+          description: SDR vê o pipeline e as tags, mas não configura
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                      message:
+                        type: string
+                    required:
+                    - code
+                    - message
+                required:
+                - error
+  "/api/v1/tags/{id}":
+    delete:
+      summary: destroy
+      tags:
+      - Api::V1::Tag
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '204':
+          description: gerencia tags com contagem de uso
+components:
+  securitySchemes:
+    cookieSession:
+      type: apiKey
+      in: cookie
+      name: sf_session

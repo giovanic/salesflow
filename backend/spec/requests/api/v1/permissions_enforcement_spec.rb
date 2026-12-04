@@ -1,7 +1,7 @@
 require "rails_helper"
 
 # Teste crítico 2: usuários não acessam recursos sem permissão — verificado no backend.
-RSpec.describe "Permissões por função", type: :request do
+RSpec.describe "Permissões por função", type: :request, openapi: false do
   let(:owner) { create(:user) }
   let!(:org) { create_organization(owner: owner) }
 

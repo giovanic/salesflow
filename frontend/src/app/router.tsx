@@ -6,18 +6,30 @@ import { LoginPage } from '@/features/auth/LoginPage'
 import { ResetPasswordPage } from '@/features/auth/ResetPasswordPage'
 import { SignUpPage } from '@/features/auth/SignUpPage'
 import { AuditLogPage } from '@/features/audit/AuditLogPage'
+import { CompaniesPage } from '@/features/crm/pages/CompaniesPage'
+import { CompanyDetailPage } from '@/features/crm/pages/CompanyDetailPage'
+import { ContactDetailPage } from '@/features/crm/pages/ContactDetailPage'
+import { ContactsPage } from '@/features/crm/pages/ContactsPage'
+import { LeadDetailPage } from '@/features/crm/pages/LeadDetailPage'
+import { LeadsPage } from '@/features/crm/pages/LeadsPage'
 import { DashboardPage } from '@/features/dashboard/DashboardPage'
+import { DataPage } from '@/features/data/DataPage'
+import { ImportPage } from '@/features/data/ImportPage'
+import { ImportUploadPage } from '@/features/data/ImportUploadPage'
 import { MembersPage } from '@/features/members/MembersPage'
 import { OnboardingPage } from '@/features/onboarding/OnboardingPage'
 import { OnboardingTeamPage } from '@/features/onboarding/OnboardingTeamPage'
 import { OrganizationPickerPage } from '@/features/onboarding/OrganizationPickerPage'
 import { OrganizationSettingsPage } from '@/features/organization/OrganizationSettingsPage'
+import { PipelineSettingsPage } from '@/features/pipeline/PipelineSettingsPage'
 import { SettingsLayout } from '@/features/organization/SettingsLayout'
 import { ComingSoonPage } from '@/features/placeholder/ComingSoonPage'
 import { RolesPage } from '@/features/roles/RolesPage'
 import { RequireAuth, RequireGuest, RequireOrganization, RequirePermission } from './guards'
 import { navigation } from './navigation'
 import { NotFoundPage } from './NotFoundPage'
+
+const LEAD_READ = ['leads.read', 'leads.read_all']
 
 export const routes = [
   {
@@ -43,6 +55,15 @@ export const routes = [
             element: <AppLayout />,
             children: [
               { index: true, element: <DashboardPage /> },
+              { path: '/leads', element: <RequirePermission permission={LEAD_READ}><LeadsPage /></RequirePermission> },
+              { path: '/leads/:id', element: <RequirePermission permission={LEAD_READ}><LeadDetailPage /></RequirePermission> },
+              { path: '/contatos', element: <RequirePermission permission="contacts.read"><ContactsPage /></RequirePermission> },
+              { path: '/contatos/:id', element: <RequirePermission permission="contacts.read"><ContactDetailPage /></RequirePermission> },
+              { path: '/empresas', element: <RequirePermission permission="companies.read"><CompaniesPage /></RequirePermission> },
+              { path: '/empresas/:id', element: <RequirePermission permission="companies.read"><CompanyDetailPage /></RequirePermission> },
+              { path: '/dados', element: <RequirePermission permission={['leads.import', 'data.export']}><DataPage /></RequirePermission> },
+              { path: '/dados/importar', element: <RequirePermission permission="leads.import"><ImportUploadPage /></RequirePermission> },
+              { path: '/dados/importacoes/:id', element: <RequirePermission permission="leads.import"><ImportPage /></RequirePermission> },
               ...navigation
                 .filter((item) => item.sprint)
                 .map((item) => ({
@@ -57,6 +78,7 @@ export const routes = [
                   { path: 'organizacao', element: <OrganizationSettingsPage /> },
                   { path: 'membros', element: <RequirePermission permission="members.read"><MembersPage /></RequirePermission> },
                   { path: 'funcoes', element: <RequirePermission permission="members.read"><RolesPage /></RequirePermission> },
+                  { path: 'pipeline', element: <RequirePermission permission="crm.configure"><PipelineSettingsPage /></RequirePermission> },
                   { path: 'auditoria', element: <RequirePermission permission="audit_logs.read"><AuditLogPage /></RequirePermission> },
                 ],
               },

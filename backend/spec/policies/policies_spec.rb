@@ -28,6 +28,40 @@ RSpec.describe "Policies" do
     end
   end
 
+  {
+    "owner" => { company: true, lead_all: true, assign: true, import: true, export: true, configure: true },
+    "admin" => { company: true, lead_all: true, assign: true, import: true, export: true, configure: true },
+    "sales_manager" => { company: true, lead_all: true, assign: true, import: true, export: true, configure: true },
+    "sdr" => { company: true, lead_all: false, assign: false, import: false, export: false, configure: false },
+    "account_executive" => { company: false, lead_all: false, assign: false, import: false, export: false, configure: false },
+    "viewer" => { company: false, lead_all: true, assign: false, import: false, export: false, configure: false }
+  }.each do |role, expected|
+    it "aplica a matriz de permissões do CRM para #{role}" do
+      context = context_for(role)
+      expect(CompanyPolicy.new(context, Company).create?).to be(expected[:company])
+      expect(context.can?("leads.read_all")).to be(expected[:lead_all])
+      expect(context.can?("leads.assign")).to be(expected[:assign])
+      within_tenant(org) do
+        expect(DataImportPolicy.new(context, DataImport.new(kind: "leads")).create?).to be(expected[:import])
+        expect(DataExportPolicy.new(context, DataExport.new(resource: "companies")).create?).to be(expected[:export])
+      end
+      expect(PipelineStagePolicy.new(context, PipelineStage).create?).to be(expected[:configure])
+      expect(LeadPolicy.new(context, Lead).index?).to be(true)
+    end
+  end
+
+  it "escopo de leads: só os próprios sem leads.read_all" do
+    sdr = context_for("sdr")
+    viewer = context_for("viewer")
+    mine, others = within_tenant(org) { [ create(:lead, owner: sdr.user), create(:lead, owner: owner) ] }
+    within_tenant(org) do
+      expect(LeadPolicy::Scope.new(sdr, Lead.all).resolve).to contain_exactly(mine)
+      expect(LeadPolicy::Scope.new(viewer, Lead.all).resolve).to contain_exactly(mine, others)
+      expect(LeadPolicy.new(sdr, others).show?).to be(false)
+      expect(LeadPolicy.new(viewer, others).update?).to be(false)
+    end
+  end
+
   it "nega registros de outra organização mesmo com permissão" do
     context = context_for("owner")
     expect(RolePolicy.new(context, role_in(other_org, "sdr")).update?).to be(false)

@@ -38,6 +38,8 @@ jobs:
         run: bin/rails db:create db:schema:load
       - name: RSpec
         run: bundle exec rspec
+      - name: OpenAPI atualizada
+        run: OPENAPI=1 bundle exec rspec spec/requests && git diff --exit-code doc/openapi.yaml
       - name: RuboCop
         run: bundle exec rubocop
       - name: Brakeman

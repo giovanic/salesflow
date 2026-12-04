@@ -1,13 +1,14 @@
 import {
-  BarChart3, Building2, CalendarDays, Inbox, LayoutDashboard, Megaphone, Plug, Settings, Sparkles,
-  Users, UsersRound, Workflow, type LucideIcon,
+  BarChart3, Building2, CalendarDays, Contact, FileSpreadsheet, Inbox, Kanban, LayoutDashboard, ListOrdered, Megaphone,
+  Plug, Settings, Sparkles, Users, UsersRound, Workflow, type LucideIcon,
 } from 'lucide-react'
 
 export type NavItem = {
   to: string
   label: string
   icon: LucideIcon
-  permission?: string
+  /** Permissão exigida; com uma lista, basta ter qualquer uma delas. */
+  permission?: string | string[]
   /** Sprint em que o módulo será entregue (módulos ainda não implementados). */
   sprint?: number
   summary?: string
@@ -15,10 +16,10 @@ export type NavItem = {
 
 export const navigation: NavItem[] = [
   { to: '/', label: 'Dashboard', icon: LayoutDashboard },
-  { to: '/empresas', label: 'Empresas', icon: Building2, permission: 'companies.read', sprint: 2,
-    summary: 'Cadastro de empresas, importação CSV/XLSX com pré-visualização, duplicidades, tags e histórico.' },
-  { to: '/leads', label: 'Leads e contatos', icon: Users, permission: 'leads.read', sprint: 2,
-    summary: 'Contatos, leads e pipeline configurável (novo → atribuído → em contato → qualificado → reunião → oportunidade).' },
+  { to: '/leads', label: 'Leads', icon: Kanban, permission: ['leads.read', 'leads.read_all'] },
+  { to: '/contatos', label: 'Contatos', icon: Contact, permission: 'contacts.read' },
+  { to: '/empresas', label: 'Empresas', icon: Building2, permission: 'companies.read' },
+  { to: '/dados', label: 'Importar e exportar', icon: FileSpreadsheet, permission: ['leads.import', 'data.export'] },
   { to: '/campanhas', label: 'Campanhas', icon: Megaphone, permission: 'campaigns.read', sprint: 4,
     summary: 'Campanhas multicanal com leads, resultados e métricas.' },
   { to: '/cadencias', label: 'Cadências', icon: Workflow, permission: 'campaigns.read', sprint: 4,
@@ -42,5 +43,8 @@ export const settingsNavigation: NavItem[] = [
   { to: '/configuracoes/organizacao', label: 'Organização', icon: Building2 },
   { to: '/configuracoes/membros', label: 'Membros e convites', icon: Users, permission: 'members.read' },
   { to: '/configuracoes/funcoes', label: 'Funções e permissões', icon: UsersRound, permission: 'members.read' },
+  { to: '/configuracoes/pipeline', label: 'Pipeline e tags', icon: ListOrdered, permission: 'crm.configure' },
   { to: '/configuracoes/auditoria', label: 'Auditoria', icon: Settings, permission: 'audit_logs.read' },
 ]
+
+export const permissionList = (permission?: string | string[]) => (permission === undefined ? [] : [permission].flat())

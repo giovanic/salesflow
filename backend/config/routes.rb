@@ -26,6 +26,27 @@ Rails.application.routes.draw do
       resources :roles, only: %i[index create update destroy]
       resources :permissions, only: :index
       resources :audit_logs, only: :index
+
+      get "openapi.yaml", to: "openapi#show", as: :openapi, defaults: { format: :yaml }
+
+      # CRM (Sprint 2)
+      concern :with_history do
+        get :history, on: :member
+      end
+      resources :companies, concerns: :with_history
+      resources :contacts, concerns: :with_history
+      resources :leads, concerns: :with_history
+      resources :activities, only: %i[index create update destroy]
+      resources :pipeline_stages, only: %i[index create update destroy] do
+        put :reorder, on: :collection
+      end
+      resources :tags, only: %i[index create update destroy]
+      resources :data_imports, only: %i[index show create update] do
+        post :start, on: :member
+      end
+      resources :data_exports, only: %i[index show create] do
+        get :download, on: :member
+      end
     end
   end
 end

@@ -1,0 +1,66 @@
+# Nomes dos modelos e campos do CRM nas mensagens de validação ("E-mail não é válido").
+pt-BR:
+  activerecord:
+    models:
+      company: Empresa
+      contact: Contato
+      lead: Lead
+      activity: Atividade
+      pipeline_stage: Etapa
+      tag: Tag
+      data_import: Importação
+      data_export: Exportação
+    attributes:
+      company:
+        name: Nome
+        legal_name: Razão social
+        document: CNPJ
+        domain: Domínio
+        website: Site
+        phone: Telefone
+        segment: Segmento
+        size: Porte
+        city: Cidade
+        state: UF
+        linkedin_url: LinkedIn
+        description: Descrição
+        source: Origem
+        leads: Leads
+      contact:
+        name: Nome
+        email: E-mail
+        phone: Telefone
+        job_title: Cargo
+        linkedin_url: LinkedIn
+        notes: Observações
+        source: Origem
+        legal_basis: Base legal
+        company: Empresa
+        leads: Leads
+      lead:
+        contact: Contato
+        company: Empresa
+        pipeline_stage: Etapa
+        owner: Responsável
+        source: Origem
+        estimated_value: Valor estimado
+        lost_reason: Motivo do descarte
+        notes: Observações
+      activity:
+        kind: Tipo
+        subject: Assunto
+        body: Descrição
+        outcome: Resultado
+        due_at: Prazo
+        lead: Lead
+        contact: Contato
+        company: Empresa
+      pipeline_stage:
+        name: Nome
+        kind: Tipo
+        color: Cor
+        position: Posição
+        leads: Leads
+      tag:
+        name: Nome
+        color: Cor

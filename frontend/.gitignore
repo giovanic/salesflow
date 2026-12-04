@@ -22,3 +22,7 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Saídas do Playwright (fora do watcher do Vite e do scanner do Tailwind no container)
+test-results
+playwright-report

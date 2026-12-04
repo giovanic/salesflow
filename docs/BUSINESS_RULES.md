@@ -39,4 +39,17 @@
 
 ## Auditoria
 
-Registrado: criação/alteração de organização, convites (criação, reenvio, revogação, aceite), alteração/remoção de membros, criação/alteração/exclusão de funções, cadastro, login, falha de login e troca de senha. Logs são imutáveis e guardam autor, IP, request_id e o que mudou.
+Registrado: criação/alteração de organização, convites (criação, reenvio, revogação, aceite), alteração/remoção de membros, criação/alteração/exclusão de funções, cadastro, login, falha de login e troca de senha; no CRM, exclusões de empresas, contatos e leads, importações iniciadas, exportações pedidas e baixadas e mudanças no pipeline. Logs são imutáveis e guardam autor, IP, request_id e o que mudou.
+
+## CRM
+
+- **Empresa:** nome obrigatório; CNPJ opcional, só dígitos e único na organização; domínio normalizado (sem `www.` e sem protocolo); site recebe `https://` se vier sem. Não pode ser excluída enquanto tiver leads. Ao excluir, os contatos ficam sem empresa; as atividades só da empresa são apagadas e as ligadas a contato ou lead permanecem neles.
+- **Contato:** nome e **base legal (LGPD) obrigatórios** (legítimo interesse, consentimento, execução de contrato, obrigação legal); e-mail único na organização. Não pode ser excluído enquanto tiver leads.
+- **Lead:** precisa de contato ou empresa (pode criar os dois junto). Entra na primeira etapa em andamento se nenhuma for escolhida. Um contato tem no máximo um lead em andamento. Etapa de descarte exige motivo. O responsável precisa ser membro ativo.
+- **Visibilidade:** com `leads.read` a pessoa vê e edita só os leads de que é responsável; com `leads.read_all`, todos. Definir ou trocar o responsável exige `leads.assign`.
+- **Pipeline:** sempre existe ao menos uma etapa em andamento; excluir etapa com leads exige escolher para onde movê-los. Mudanças de etapa ficam no histórico do lead.
+- **Atividades:** registradas em lead, contato ou empresa por quem pode editar o registro; só o autor edita ou exclui a própria atividade. Tarefas têm prazo e podem ser concluídas. Atividade em lead atualiza a "última atividade" dele.
+- **Tags:** até 20 por registro; o nome é único na organização (sem diferenciar maiúsculas). Digitar uma tag nova num cadastro a cria; renomear, colorir e excluir exige `crm.configure`.
+- **Importação:** exige `leads.import` e permissão de edição de cada tabela gravada. Linhas com erro não impedem as outras; duplicados são ignorados ou atualizados, conforme a escolha. A base legal escolhida vale para os contatos novos.
+- **Exportação:** exige `data.export` e leitura do recurso; respeita a visibilidade de leads de quem pede; arquivo disponível por 24 h só para quem pediu.
+

@@ -1,12 +1,12 @@
 import { NavLink } from 'react-router'
-import { navigation } from '@/app/navigation'
+import { navigation, permissionList } from '@/app/navigation'
 import { useSession } from '@/features/auth/session'
 import { cn } from '@/lib/cn'
 import { Logo } from './Logo'
 
 export function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
-  const { can } = useSession()
-  const items = navigation.filter((item) => !item.permission || can(item.permission))
+  const { canAny } = useSession()
+  const items = navigation.filter((item) => !item.permission || canAny(permissionList(item.permission)))
 
   return (
     <nav aria-label="Principal" className="flex h-full flex-col bg-slate-900 px-3 py-4">
