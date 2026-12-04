@@ -26,10 +26,15 @@ paths:
         required: false
         schema:
           type: string
+      - name: mine
+        in: query
+        required: false
+        schema:
+          type: boolean
       responses:
         '200':
-          description: registra ligação no lead, que aparece também no contato e na
-            empresa e atualiza a última atividade
+          description: lista as minhas tarefas abertas, da que vence antes para a
+            que vence depois
           content:
             application/json:
               schema:
@@ -47,13 +52,19 @@ paths:
                         subject:
                           type: string
                         body:
-                          type: string
+                          type:
+                          - string
+                          - 'null'
                         outcome:
-                          type: string
+                          type:
+                          - string
+                          - 'null'
                         occurred_at:
                           type: string
                         due_at:
-                          type: 'null'
+                          type:
+                          - string
+                          - 'null'
                         completed_at:
                           type: 'null'
                         lead_id:

@@ -83,3 +83,23 @@ Consequências: a documentação não diverge da API testada. Descrições ricas
 
 Decisão: configurar pipeline e tags exige `crm.configure` (administrador e gestor comercial; migration de dados adiciona às funções existentes). Gems novas: `roo` (XLSX), `csv` (saiu da biblioteca padrão no Ruby 3.4) e `rspec-openapi` (só teste). Active Storage (disco local em desenvolvimento) guarda os arquivos de importação e exportação.
 Consequências: produção precisa de um serviço de armazenamento (S3 ou compatível) configurado antes do uso real (Sprint 6).
+
+## ADR-017 — Distribuição automática por rodízio com trava de linha
+
+Decisão: a distribuição automática é um rodízio por equipe (a equipe padrão da organização), não um motor de regras. `Distribution::RoundRobin` trava a linha da equipe (`SELECT … FOR UPDATE`), lista os membros que recebem leads e estão ativos, em ordem fixa, escolhe o seguinte ao ponteiro `last_assigned_user_id` e grava o ponteiro na mesma transação do lead. A importação chama o rodízio linha a linha, cada uma na sua transação. A distribuição em lote usa o mesmo rodízio.
+Consequências: justo e previsível com uma configuração simples; regras por critério (origem, segmento) podem vir por cima depois. A trava serializa só as atribuições da mesma equipe e dura pouco. Testado com duas threads simultâneas.
+
+## ADR-018 — Indicadores calculados ao vivo
+
+Decisão: relatórios, produtividade e progresso de metas são consultas agrupadas direto nas tabelas (atividades, reuniões, histórico, leads), no fuso da organização, sem totais pré-calculados. Conversões vêm de eventos imutáveis `stage_changed` (com `to_kind` e `owner_id` no metadata), não do estado atual do lead. O escopo (só os próprios números ou a equipe) é aplicado no servidor antes de qualquer filtro.
+Consequências: os números sempre batem com as listas e nada precisa ser sincronizado. Se o volume pedir, totais diários por job entram na Sprint 6 (os índices atuais foram escolhidos pelo `EXPLAIN`).
+
+## ADR-019 — Reunião como cadastro próprio e leitura do lead pelo executivo
+
+Decisão: reunião é uma tabela própria (`meetings`) com ciclo de vida (agendada → realizada, não compareceu ou cancelada) e dois donos (quem agendou e o executivo), separada da atividade `meeting`, que continua como anotação. O `LeadPolicy` passa a deixar o executivo de uma reunião **ver** o lead dela (sem editar), enquanto a reunião for dele; a API indica isso com `can_edit`. Agendar não move a etapa do lead.
+Consequências: a passagem SDR → executivo funciona sem dar ao executivo a carteira do SDR. Reatribuir a reunião tira o acesso do executivo anterior. Integração com calendário externo fica para depois.
+
+## ADR-020 — Uma equipe por pessoa e metas com a composição atual
+
+Decisão: `team_memberships` é único por pessoa na organização, para os totais por equipe não contarem ninguém duas vezes. Não guardamos o histórico de composição: progresso de meta de equipe e filtros por equipe usam quem está na equipe hoje, também para períodos passados. O gestor da equipe é informativo e não dá permissão.
+Consequências: modelo e telas simples. Trocar alguém de equipe muda os números passados da equipe; está documentado como limitação.
