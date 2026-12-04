@@ -71,17 +71,20 @@ jobs:
     needs: [backend, frontend]
     steps:
       - uses: actions/checkout@v4
-      - name: Subir a stack
-        run: docker compose up -d --build --wait backend sidekiq frontend mailpit
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Playwright
+      # Antes de subir a stack: o volume de node_modules do contêiner cria a pasta como root no runner.
+      - name: Dependências do Playwright
         working-directory: frontend
         run: |
           npm ci
           npx playwright install --with-deps chromium
-          npx playwright test
+      - name: Subir a stack
+        run: docker compose up -d --build --wait backend sidekiq frontend mailpit
+      - name: Playwright
+        working-directory: frontend
+        run: npx playwright test
       - if: failure()
         uses: actions/upload-artifact@v4
         with:
