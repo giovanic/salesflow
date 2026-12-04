@@ -5,6 +5,7 @@ class Team < ApplicationRecord
 
   belongs_to :manager, class_name: "User", optional: true
   has_many :team_memberships, dependent: :delete_all
+  has_many :goals, dependent: :delete_all
   has_many :members, through: :team_memberships, source: :user
 
   normalizes :name, with: ->(name) { name.squish }

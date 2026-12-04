@@ -54,6 +54,10 @@ Rails.application.routes.draw do
       resources :meetings, only: %i[index show create update] do
         post :status, on: :member
       end
+      resources :goals, only: %i[index create update destroy] do
+        post :copy_previous, on: :collection
+      end
+      get "analytics/metrics", to: "analytics#metrics"
     end
   end
 end

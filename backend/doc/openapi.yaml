@@ -191,6 +191,33 @@ paths:
                     - message
                 required:
                 - error
+  "/api/v1/analytics/metrics":
+    get:
+      summary: metrics
+      tags:
+      - Api::V1::Analytic
+      responses:
+        '200':
+          description: devolve o catálogo de indicadores em ordem
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        key:
+                          type: string
+                        label:
+                          type: string
+                      required:
+                      - key
+                      - label
+                required:
+                - data
   "/api/v1/auth/passwords":
     post:
       summary: create
@@ -1523,6 +1550,105 @@ paths:
             schema:
               type: object
               properties: {}
+  "/api/v1/goals":
+    get:
+      summary: index
+      tags:
+      - Api::V1::Goal
+      parameters:
+      - name: period
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: starts_on
+        in: query
+        required: false
+        schema:
+          type: string
+      responses:
+        '200':
+          description: copia as metas do período anterior sem duplicar
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id:
+                          type: string
+                        metric:
+                          type: string
+                        period:
+                          type: string
+                        starts_on:
+                          type: string
+                        target:
+                          type: integer
+                        user:
+                          type:
+                          - object
+                          - 'null'
+                          properties:
+                            id:
+                              type: string
+                            name:
+                              type: string
+                          required:
+                          - id
+                          - name
+                        team:
+                          type:
+                          - object
+                          - 'null'
+                          properties:
+                            id:
+                              type: string
+                            name:
+                              type: string
+                          required:
+                          - id
+                          - name
+                        progress:
+                          type: 'null'
+                        percent:
+                          type: 'null'
+                        created_at:
+                          type: string
+                        updated_at:
+                          type: string
+                      required:
+                      - id
+                      - metric
+                      - period
+                      - starts_on
+                      - target
+                      - user
+                      - team
+                      - progress
+                      - percent
+                      - created_at
+                      - updated_at
+                required:
+                - data
+  "/api/v1/goals/{id}":
+    delete:
+      summary: destroy
+      tags:
+      - Api::V1::Goal
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '204':
+          description: altera só o alvo e exclui
   "/api/v1/invitation_tokens/{token}":
     get:
       summary: show

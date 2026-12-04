@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_05_090200) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_05_090300) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "citext"
   enable_extension "pg_catalog.plpgsql"
@@ -174,6 +174,25 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_05_090200) do
     t.index ["organization_id", "idempotency_key"], name: "index_data_imports_on_organization_id_and_idempotency_key", unique: true, where: "(idempotency_key IS NOT NULL)"
     t.check_constraint "kind::text = ANY (ARRAY['companies'::character varying, 'contacts'::character varying, 'leads'::character varying]::text[])", name: "data_imports_kind_check"
     t.check_constraint "status::text = ANY (ARRAY['pending'::character varying, 'queued'::character varying, 'processing'::character varying, 'completed'::character varying, 'failed'::character varying]::text[])", name: "data_imports_status_check"
+  end
+
+  create_table "goals", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+    t.uuid "organization_id", null: false
+    t.string "metric", null: false
+    t.string "period", null: false
+    t.date "starts_on", null: false
+    t.integer "target", null: false
+    t.uuid "user_id"
+    t.uuid "team_id"
+    t.uuid "created_by_id"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index "organization_id, COALESCE(user_id, team_id), metric, period, starts_on", name: "index_goals_unique_target_metric_period", unique: true
+    t.index ["organization_id", "id"], name: "index_goals_on_organization_id_and_id", unique: true
+    t.index ["organization_id", "period", "starts_on"], name: "index_goals_on_organization_id_and_period_and_starts_on"
+    t.check_constraint "(user_id IS NULL) <> (team_id IS NULL)", name: "goals_single_target_check"
+    t.check_constraint "period::text = ANY (ARRAY['week'::character varying, 'month'::character varying]::text[])", name: "goals_period_check"
+    t.check_constraint "target > 0", name: "goals_target_check"
   end
 
   create_table "history_events", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
@@ -408,6 +427,10 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_05_090200) do
   add_foreign_key "data_exports", "users", on_delete: :nullify
   add_foreign_key "data_imports", "organizations", on_delete: :cascade
   add_foreign_key "data_imports", "users", on_delete: :nullify
+  add_foreign_key "goals", "organizations", on_delete: :cascade
+  add_foreign_key "goals", "teams", column: ["organization_id", "team_id"], primary_key: ["organization_id", "id"], on_delete: :cascade
+  add_foreign_key "goals", "users", column: "created_by_id", on_delete: :nullify
+  add_foreign_key "goals", "users", on_delete: :cascade
   add_foreign_key "history_events", "organizations", on_delete: :cascade
   add_foreign_key "history_events", "users", column: "actor_id", on_delete: :nullify
   add_foreign_key "invitations", "organizations", on_delete: :cascade
