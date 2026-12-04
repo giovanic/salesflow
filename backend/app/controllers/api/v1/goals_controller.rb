@@ -8,7 +8,8 @@ module Api
         authorize Goal
         goals = policy_scope(Goal).where(period: period, starts_on: starts_on).includes(:user, :team)
           .order(:created_at, :id)
-        render_data(GoalSerializer.many(goals))
+        progress = Analytics::GoalProgress.call(goals, time_zone: Current.organization.timezone)
+        render_data(GoalSerializer.many(goals, progress: progress))
       end
 
       def create

@@ -58,6 +58,8 @@ Rails.application.routes.draw do
         post :copy_previous, on: :collection
       end
       get "analytics/metrics", to: "analytics#metrics"
+      get "analytics/summary", to: "analytics#summary"
+      get "analytics/productivity", to: "analytics#productivity"
     end
   end
 end

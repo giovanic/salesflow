@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_05_090300) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_05_090400) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "citext"
   enable_extension "pg_catalog.plpgsql"
@@ -61,8 +61,10 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_05_090300) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.index ["organization_id", "company_id", "occurred_at"], name: "idx_on_organization_id_company_id_occurred_at_fe7081076f"
+    t.index ["organization_id", "completed_at", "user_id"], name: "index_activities_on_org_completed_tasks", where: "(((kind)::text = 'task'::text) AND (completed_at IS NOT NULL))"
     t.index ["organization_id", "contact_id", "occurred_at"], name: "idx_on_organization_id_contact_id_occurred_at_9d2c51cc47"
     t.index ["organization_id", "lead_id", "occurred_at"], name: "idx_on_organization_id_lead_id_occurred_at_e8f03d13bf"
+    t.index ["organization_id", "occurred_at", "user_id"], name: "index_activities_on_org_occurred_user"
     t.index ["organization_id", "user_id", "due_at"], name: "index_activities_on_open_tasks", where: "(((kind)::text = 'task'::text) AND (completed_at IS NULL))"
     t.check_constraint "kind::text = ANY (ARRAY['note'::character varying, 'call'::character varying, 'email'::character varying, 'meeting'::character varying, 'whatsapp'::character varying, 'task'::character varying]::text[])", name: "activities_kind_check"
     t.check_constraint "lead_id IS NOT NULL OR contact_id IS NOT NULL OR company_id IS NOT NULL", name: "activities_subject_check"
@@ -204,6 +206,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_05_090300) do
     t.jsonb "metadata", default: {}, null: false
     t.uuid "actor_id"
     t.datetime "created_at", null: false
+    t.index ["organization_id", "action", "created_at"], name: "index_history_events_on_lead_action_created", where: "((subject_type)::text = 'Lead'::text)"
     t.index ["organization_id", "subject_type", "subject_id", "created_at"], name: "index_history_events_on_subject"
   end
 

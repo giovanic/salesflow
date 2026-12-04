@@ -218,6 +218,261 @@ paths:
                       - label
                 required:
                 - data
+  "/api/v1/analytics/productivity":
+    get:
+      summary: productivity
+      tags:
+      - Api::V1::Analytic
+      parameters:
+      - name: from
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: team_id
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: to
+        in: query
+        required: false
+        schema:
+          type: string
+      responses:
+        '200':
+          description: lista produtividade por pessoa, com quem está em equipe ou
+            tem números
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        user:
+                          type: object
+                          properties:
+                            id:
+                              type: string
+                            name:
+                              type: string
+                          required:
+                          - id
+                          - name
+                        team:
+                          type:
+                          - object
+                          - 'null'
+                          properties:
+                            id:
+                              type: string
+                            name:
+                              type: string
+                          required:
+                          - id
+                          - name
+                        metrics:
+                          type: object
+                          properties:
+                            activities:
+                              type: integer
+                            calls:
+                              type: integer
+                            meetings_booked:
+                              type: integer
+                            meetings_held:
+                              type: integer
+                            leads_converted:
+                              type: integer
+                            meetings_received:
+                              type: integer
+                            meetings_attended:
+                              type: integer
+                            open_leads:
+                              type: integer
+                            leads_received:
+                              type: integer
+                            stale_leads:
+                              type: integer
+                          required:
+                          - activities
+                          - calls
+                          - meetings_booked
+                          - meetings_held
+                          - leads_converted
+                          - meetings_received
+                          - meetings_attended
+                          - open_leads
+                          - leads_received
+                          - stale_leads
+                        goals:
+                          type: array
+                          items: {}
+                      required:
+                      - user
+                      - team
+                      - metrics
+                      - goals
+                  meta:
+                    type: object
+                    properties:
+                      ignored_filters:
+                        type: boolean
+                    required:
+                    - ignored_filters
+                required:
+                - data
+                - meta
+  "/api/v1/analytics/summary":
+    get:
+      summary: summary
+      tags:
+      - Api::V1::Analytic
+      parameters:
+      - name: from
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: to
+        in: query
+        required: false
+        schema:
+          type: string
+      responses:
+        '200':
+          description: resume a organização no período
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      period:
+                        type: object
+                        properties:
+                          from:
+                            type: string
+                          to:
+                            type: string
+                        required:
+                        - from
+                        - to
+                      totals:
+                        type: object
+                        properties:
+                          activities:
+                            type: integer
+                          calls:
+                            type: integer
+                          meetings_booked:
+                            type: integer
+                          meetings_held:
+                            type: integer
+                          leads_converted:
+                            type: integer
+                          meetings_received:
+                            type: integer
+                          meetings_attended:
+                            type: integer
+                        required:
+                        - activities
+                        - calls
+                        - meetings_booked
+                        - meetings_held
+                        - leads_converted
+                        - meetings_received
+                        - meetings_attended
+                      funnel:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            stage:
+                              type: object
+                              properties:
+                                id:
+                                  type: string
+                                name:
+                                  type: string
+                                kind:
+                                  type: string
+                                color:
+                                  type: string
+                              required:
+                              - id
+                              - name
+                              - kind
+                              - color
+                            count:
+                              type: integer
+                            value:
+                              type: number
+                              format: float
+                          required:
+                          - stage
+                          - count
+                          - value
+                      converted:
+                        type: integer
+                      lost:
+                        type: integer
+                      lost_reasons:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            reason:
+                              type: string
+                            count:
+                              type: integer
+                          required:
+                          - reason
+                          - count
+                      meetings:
+                        type: object
+                        properties:
+                          scheduled:
+                            type: integer
+                          held:
+                            type: integer
+                          no_show:
+                            type: integer
+                          canceled:
+                            type: integer
+                          attendance_rate:
+                            type: number
+                            format: float
+                        required:
+                        - scheduled
+                        - held
+                        - no_show
+                        - canceled
+                        - attendance_rate
+                    required:
+                    - period
+                    - totals
+                    - funnel
+                    - converted
+                    - lost
+                    - lost_reasons
+                    - meetings
+                  meta:
+                    type: object
+                    properties:
+                      ignored_filters:
+                        type: boolean
+                    required:
+                    - ignored_filters
+                required:
+                - data
+                - meta
   "/api/v1/auth/passwords":
     post:
       summary: create
@@ -1614,9 +1869,13 @@ paths:
                           - id
                           - name
                         progress:
-                          type: 'null'
+                          type:
+                          - integer
+                          - 'null'
                         percent:
-                          type: 'null'
+                          type:
+                          - integer
+                          - 'null'
                         created_at:
                           type: string
                         updated_at:
