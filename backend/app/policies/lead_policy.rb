@@ -7,6 +7,7 @@ class LeadPolicy < ApplicationPolicy
   def update? = show? && can?("leads.manage")
   def destroy? = update?
   def history? = show?
+  def assign? = can?("leads.assign")
 
   private
 

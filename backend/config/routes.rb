@@ -35,6 +35,7 @@ Rails.application.routes.draw do
       end
       resources :companies, concerns: :with_history
       resources :contacts, concerns: :with_history
+      post "leads/assignments", to: "leads#assign", as: :lead_assignments
       resources :leads, concerns: :with_history
       resources :activities, only: %i[index create update destroy]
       resources :pipeline_stages, only: %i[index create update destroy] do

@@ -2235,6 +2235,61 @@ paths:
                   type: boolean
                 owner_id:
                   type: string
+  "/api/v1/leads/assignments":
+    post:
+      summary: assign
+      tags:
+      - Api::V1::Lead
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                lead_ids:
+                  type: array
+                  items:
+                    type: string
+                team_id:
+                  type: string
+                owner_id:
+                  type: string
+              required:
+              - lead_ids
+      responses:
+        '200':
+          description: atribui a uma pessoa, com histórico por lead e um registro
+            de auditoria
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      assigned:
+                        type: integer
+                      by_owner:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            user_id:
+                              type: string
+                            name:
+                              type: string
+                            count:
+                              type: integer
+                          required:
+                          - user_id
+                          - name
+                          - count
+                    required:
+                    - assigned
+                    - by_owner
+                required:
+                - data
   "/api/v1/leads/{id}":
     delete:
       summary: destroy
