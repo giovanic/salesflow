@@ -9,6 +9,9 @@ class ChannelAccount < ApplicationRecord
   acts_as_tenant :organization
 
   belongs_to :user, optional: true
+  # Excluir a conta mantém o histórico (as mensagens ficam sem conta).
+  has_many :conversations, dependent: :nullify
+  has_many :messages, dependent: :nullify
 
   encrypts :credentials
   serialize :credentials, coder: JSON

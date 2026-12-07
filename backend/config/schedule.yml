@@ -1,0 +1,6 @@
+# Tarefas periódicas (sidekiq-cron carrega este arquivo ao subir o Sidekiq).
+communications_sweep:
+  cron: "* * * * *"
+  class: "Communications::SweepJob"
+  queue: low
+  description: "Outbox: reenfileira mensagens vencidas e libera as presas em envio"

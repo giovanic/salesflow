@@ -14,6 +14,31 @@ RSpec.describe Channels::SmtpImap do
     allow(Net::IMAP).to receive(:new).with("imap.empresa.com.br", port: 993, ssl: true, open_timeout: 10).and_return(imap)
   end
 
+  describe "#deliver" do
+    let(:contact) { within_tenant(org) { create(:contact, email: "ana@cliente.com.br") } }
+    let(:message) do
+      within_tenant(org) do
+        Messaging::Enqueue.call(contact: contact, lead: nil, channel: "email", account: account, subject: "Oi",
+          body: "Olá", idempotency_key: "k")
+      end
+    end
+
+    it "envia pela sessão SMTP da caixa com o Message-ID da mensagem" do
+      allow(smtp).to receive(:send_message)
+      result = within_tenant(org) { described_class.new(account).deliver(message) }
+
+      expect(smtp).to have_received(:send_message)
+        .with(a_string_including("Message-ID: #{message.email_message_id}"), "sdr@empresa.com.br", "ana@cliente.com.br")
+      expect(result.provider_message_id).to eq(message.email_message_id)
+    end
+
+    it "trata destinatário recusado (550) como falha permanente" do
+      allow(smtp).to receive(:send_message).and_raise(Net::SMTPFatalError.new("550 5.1.1 caixa inexistente"))
+      expect { within_tenant(org) { described_class.new(account).deliver(message) } }
+        .to raise_error(Channels::Errors::Permanent) { |error| expect(error.code).to eq("550") }
+    end
+  end
+
   describe "#test_connection" do
     it "autentica no SMTP e abre a caixa de entrada no IMAP" do
       expect(described_class.new(account).test_connection).to be(true)

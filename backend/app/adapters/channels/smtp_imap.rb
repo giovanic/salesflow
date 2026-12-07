@@ -16,6 +16,12 @@ module Channels
       true
     end
 
+    def deliver(message)
+      mail = Messaging::EmailBuilder.build(message)
+      with_smtp { |session| session.send_message(mail.encoded, setting(:from_address), message.to_address) }
+      Result.new(provider_message_id: message.email_message_id, email_message_id: message.email_message_id)
+    end
+
     private
 
     def with_smtp(&)

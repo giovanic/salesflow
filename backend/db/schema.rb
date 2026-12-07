@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_07_100100) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_07_100200) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "citext"
   enable_extension "pg_catalog.plpgsql"
@@ -152,8 +152,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_07_100100) do
     t.datetime "updated_at", null: false
     t.index ["organization_id", "contact_id", "channel"], name: "idx_on_organization_id_contact_id_channel_8b72ecff2a", unique: true
     t.index ["organization_id", "id"], name: "index_contact_consents_on_organization_id_and_id", unique: true
-    t.check_constraint "channel::text = ANY (ARRAY['email'::character varying, 'whatsapp'::character varying, 'phone'::character varying]::text[])", name: "contact_consents_channel_check"
-    t.check_constraint "status::text = ANY (ARRAY['opted_in'::character varying, 'opted_out'::character varying]::text[])", name: "contact_consents_status_check"
+    t.check_constraint "channel::text = ANY (ARRAY['email'::character varying::text, 'whatsapp'::character varying::text, 'phone'::character varying::text])", name: "contact_consents_channel_check"
+    t.check_constraint "status::text = ANY (ARRAY['opted_in'::character varying::text, 'opted_out'::character varying::text])", name: "contact_consents_status_check"
   end
 
   create_table "contacts", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
@@ -178,6 +178,27 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_07_100100) do
     t.index ["organization_id", "id"], name: "index_contacts_on_organization_id_and_id", unique: true
     t.index ["organization_id", "phone_e164"], name: "index_contacts_on_organization_id_and_phone_e164", where: "(phone_e164 IS NOT NULL)"
     t.check_constraint "legal_basis::text = ANY (ARRAY['legitimate_interest'::character varying::text, 'consent'::character varying::text, 'contract'::character varying::text, 'legal_obligation'::character varying::text])", name: "contacts_legal_basis_check"
+  end
+
+  create_table "conversations", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+    t.uuid "organization_id", null: false
+    t.uuid "contact_id", null: false
+    t.uuid "lead_id"
+    t.string "channel", null: false
+    t.uuid "channel_account_id"
+    t.string "status", default: "open", null: false
+    t.string "subject"
+    t.integer "unread_count", default: 0, null: false
+    t.datetime "last_message_at"
+    t.datetime "last_inbound_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["organization_id", "contact_id", "channel", "channel_account_id"], name: "index_conversations_one_per_contact_channel_account", unique: true
+    t.index ["organization_id", "id"], name: "index_conversations_on_organization_id_and_id", unique: true
+    t.index ["organization_id", "lead_id"], name: "index_conversations_on_organization_id_and_lead_id"
+    t.index ["organization_id", "status", "last_message_at"], name: "idx_on_organization_id_status_last_message_at_c1925846ad"
+    t.check_constraint "channel::text = ANY (ARRAY['email'::character varying, 'whatsapp'::character varying]::text[])", name: "conversations_channel_check"
+    t.check_constraint "status::text = ANY (ARRAY['open'::character varying, 'closed'::character varying]::text[])", name: "conversations_status_check"
   end
 
   create_table "data_exports", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
@@ -343,6 +364,52 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_07_100100) do
     t.check_constraint "status::text = ANY (ARRAY['active'::character varying::text, 'suspended'::character varying::text])", name: "memberships_status_check"
   end
 
+  create_table "messages", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+    t.uuid "organization_id", null: false
+    t.uuid "conversation_id", null: false
+    t.uuid "contact_id", null: false
+    t.uuid "lead_id"
+    t.uuid "channel_account_id"
+    t.uuid "step_run_id"
+    t.uuid "sent_by_id"
+    t.string "direction", null: false
+    t.string "channel", null: false
+    t.string "status", null: false
+    t.string "idempotency_key"
+    t.string "provider_message_id"
+    t.string "email_message_id"
+    t.string "in_reply_to"
+    t.string "subject"
+    t.text "body"
+    t.string "template_name"
+    t.string "template_language"
+    t.jsonb "template_params", default: [], null: false
+    t.string "to_address"
+    t.string "from_address"
+    t.integer "attempts", default: 0, null: false
+    t.datetime "next_attempt_at"
+    t.string "error_code"
+    t.string "error_message", limit: 500
+    t.datetime "sent_at"
+    t.datetime "delivered_at"
+    t.datetime "read_at"
+    t.datetime "received_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["channel_account_id", "provider_message_id"], name: "index_messages_on_channel_account_id_and_provider_message_id", unique: true, where: "(provider_message_id IS NOT NULL)"
+    t.index ["channel_account_id", "sent_at"], name: "index_messages_on_channel_account_id_and_sent_at", where: "((direction)::text = 'outbound'::text)"
+    t.index ["organization_id", "contact_id", "created_at"], name: "idx_on_organization_id_contact_id_created_at_97439576dc"
+    t.index ["organization_id", "conversation_id", "created_at"], name: "idx_on_organization_id_conversation_id_created_at_cd36fa1d0a"
+    t.index ["organization_id", "email_message_id"], name: "index_messages_on_organization_id_and_email_message_id", where: "(email_message_id IS NOT NULL)"
+    t.index ["organization_id", "id"], name: "index_messages_on_organization_id_and_id", unique: true
+    t.index ["organization_id", "idempotency_key"], name: "index_messages_on_organization_id_and_idempotency_key", unique: true, where: "(idempotency_key IS NOT NULL)"
+    t.index ["organization_id", "step_run_id"], name: "index_messages_on_organization_id_and_step_run_id", where: "(step_run_id IS NOT NULL)"
+    t.index ["status", "next_attempt_at"], name: "index_messages_pending_delivery", where: "((status)::text = ANY ((ARRAY['queued'::character varying, 'sending'::character varying])::text[]))"
+    t.check_constraint "channel::text = ANY (ARRAY['email'::character varying, 'whatsapp'::character varying]::text[])", name: "messages_channel_check"
+    t.check_constraint "direction::text = ANY (ARRAY['outbound'::character varying, 'inbound'::character varying]::text[])", name: "messages_direction_check"
+    t.check_constraint "status::text = ANY (ARRAY['queued'::character varying, 'sending'::character varying, 'sent'::character varying, 'delivered'::character varying, 'read'::character varying, 'failed'::character varying, 'bounced'::character varying, 'canceled'::character varying, 'received'::character varying]::text[])", name: "messages_status_check"
+  end
+
   create_table "organizations", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
     t.string "name", null: false
     t.string "slug", null: false
@@ -415,8 +482,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_07_100100) do
     t.index ["organization_id", "channel", "address"], name: "index_suppressions_on_organization_id_and_channel_and_address", unique: true
     t.index ["organization_id", "created_at"], name: "index_suppressions_on_organization_id_and_created_at"
     t.index ["organization_id", "id"], name: "index_suppressions_on_organization_id_and_id", unique: true
-    t.check_constraint "channel::text = ANY (ARRAY['email'::character varying, 'whatsapp'::character varying, 'phone'::character varying]::text[])", name: "suppressions_channel_check"
-    t.check_constraint "reason::text = ANY (ARRAY['unsubscribed'::character varying, 'bounced'::character varying, 'complained'::character varying, 'manual'::character varying, 'whatsapp_opt_out'::character varying]::text[])", name: "suppressions_reason_check"
+    t.check_constraint "channel::text = ANY (ARRAY['email'::character varying::text, 'whatsapp'::character varying::text, 'phone'::character varying::text])", name: "suppressions_channel_check"
+    t.check_constraint "reason::text = ANY (ARRAY['unsubscribed'::character varying::text, 'bounced'::character varying::text, 'complained'::character varying::text, 'manual'::character varying::text, 'whatsapp_opt_out'::character varying::text])", name: "suppressions_reason_check"
   end
 
   create_table "taggings", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
@@ -495,6 +562,10 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_07_100100) do
   add_foreign_key "contacts", "companies", column: ["organization_id", "company_id"], primary_key: ["organization_id", "id"]
   add_foreign_key "contacts", "organizations", on_delete: :cascade
   add_foreign_key "contacts", "users", column: "created_by_id", on_delete: :nullify
+  add_foreign_key "conversations", "channel_accounts", column: ["organization_id", "channel_account_id"], primary_key: ["organization_id", "id"]
+  add_foreign_key "conversations", "contacts", column: ["organization_id", "contact_id"], primary_key: ["organization_id", "id"], on_delete: :cascade
+  add_foreign_key "conversations", "leads", column: ["organization_id", "lead_id"], primary_key: ["organization_id", "id"]
+  add_foreign_key "conversations", "organizations", on_delete: :cascade
   add_foreign_key "data_exports", "organizations", on_delete: :cascade
   add_foreign_key "data_exports", "users", on_delete: :nullify
   add_foreign_key "data_imports", "organizations", on_delete: :cascade
@@ -524,6 +595,12 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_07_100100) do
   add_foreign_key "memberships", "roles", column: ["organization_id", "role_id"], primary_key: ["organization_id", "id"]
   add_foreign_key "memberships", "users", column: "invited_by_id", on_delete: :nullify
   add_foreign_key "memberships", "users", on_delete: :cascade
+  add_foreign_key "messages", "channel_accounts", column: ["organization_id", "channel_account_id"], primary_key: ["organization_id", "id"]
+  add_foreign_key "messages", "contacts", column: ["organization_id", "contact_id"], primary_key: ["organization_id", "id"], on_delete: :cascade
+  add_foreign_key "messages", "conversations", column: ["organization_id", "conversation_id"], primary_key: ["organization_id", "id"], on_delete: :cascade
+  add_foreign_key "messages", "leads", column: ["organization_id", "lead_id"], primary_key: ["organization_id", "id"]
+  add_foreign_key "messages", "organizations", on_delete: :cascade
+  add_foreign_key "messages", "users", column: "sent_by_id", on_delete: :nullify
   add_foreign_key "organizations", "teams", column: "default_team_id", on_delete: :nullify
   add_foreign_key "pipeline_stages", "organizations", on_delete: :cascade
   add_foreign_key "roles", "organizations", on_delete: :cascade
