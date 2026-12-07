@@ -757,6 +757,483 @@ paths:
                     - details
                 required:
                 - error
+  "/api/v1/channel_accounts":
+    get:
+      summary: index
+      tags:
+      - Api::V1::ChannelAccount
+      responses:
+        '200':
+          description: lista as contas
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id:
+                          type: string
+                        channel:
+                          type: string
+                        provider:
+                          type: string
+                        name:
+                          type: string
+                        user:
+                          type: 'null'
+                        default:
+                          type: boolean
+                        status:
+                          type: string
+                        status_message:
+                          type: 'null'
+                        daily_limit:
+                          type: integer
+                        settings:
+                          type: object
+                          properties:
+                            from_name:
+                              type: string
+                            from_address:
+                              type: string
+                            templates_count:
+                              type: integer
+                          required:
+                          - from_name
+                          - from_address
+                          - templates_count
+                        has_credentials:
+                          type: boolean
+                        webhook_url:
+                          type: 'null'
+                        verify_token:
+                          type: 'null'
+                        last_checked_at:
+                          type: 'null'
+                        created_at:
+                          type: string
+                        updated_at:
+                          type: string
+                      required:
+                      - id
+                      - channel
+                      - provider
+                      - name
+                      - user
+                      - default
+                      - status
+                      - status_message
+                      - daily_limit
+                      - settings
+                      - has_credentials
+                      - webhook_url
+                      - verify_token
+                      - last_checked_at
+                      - created_at
+                      - updated_at
+                required:
+                - data
+    post:
+      summary: create
+      tags:
+      - Api::V1::ChannelAccount
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                channel:
+                  type: string
+                provider:
+                  type: string
+                name:
+                  type: string
+                user_id:
+                  type: string
+                daily_limit:
+                  type: integer
+                settings:
+                  type: object
+                  properties:
+                    from_address:
+                      type: string
+                    from_name:
+                      type: string
+                    smtp_host:
+                      type: string
+                    smtp_port:
+                      type: integer
+                    smtp_username:
+                      type: string
+                    imap_host:
+                      type: string
+                    imap_port:
+                      type: integer
+                    imap_username:
+                      type: string
+                    phone_number_id:
+                      type: string
+                    waba_id:
+                      type: string
+                smtp_password:
+                  type: string
+                imap_password:
+                  type: string
+                access_token:
+                  type: string
+                app_secret:
+                  type: string
+              required:
+              - channel
+              - provider
+              - name
+              - settings
+      responses:
+        '201':
+          description: mostra a URL do webhook e o token de verificação do WhatsApp
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      id:
+                        type: string
+                      channel:
+                        type: string
+                      provider:
+                        type: string
+                      name:
+                        type: string
+                      user:
+                        type:
+                        - object
+                        - 'null'
+                        properties:
+                          id:
+                            type: string
+                          name:
+                            type: string
+                        required:
+                        - id
+                        - name
+                      default:
+                        type: boolean
+                      status:
+                        type: string
+                      status_message:
+                        type: 'null'
+                      daily_limit:
+                        type: integer
+                      settings:
+                        type: object
+                        properties:
+                          from_address:
+                            type: string
+                          from_name:
+                            type: string
+                          smtp_host:
+                            type: string
+                          smtp_port:
+                            type: integer
+                          smtp_username:
+                            type: string
+                          imap_host:
+                            type: string
+                          imap_port:
+                            type: integer
+                          imap_username:
+                            type: string
+                          templates_count:
+                            type: integer
+                          phone_number_id:
+                            type: string
+                          waba_id:
+                            type: string
+                        required:
+                        - templates_count
+                      has_credentials:
+                        type: boolean
+                      webhook_url:
+                        type:
+                        - string
+                        - 'null'
+                      verify_token:
+                        type:
+                        - string
+                        - 'null'
+                      last_checked_at:
+                        type: 'null'
+                      created_at:
+                        type: string
+                      updated_at:
+                        type: string
+                    required:
+                    - id
+                    - channel
+                    - provider
+                    - name
+                    - user
+                    - default
+                    - status
+                    - status_message
+                    - daily_limit
+                    - settings
+                    - has_credentials
+                    - webhook_url
+                    - verify_token
+                    - last_checked_at
+                    - created_at
+                    - updated_at
+                required:
+                - data
+  "/api/v1/channel_accounts/{id}":
+    delete:
+      summary: destroy
+      tags:
+      - Api::V1::ChannelAccount
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '204':
+          description: exclui uma conta
+    patch:
+      summary: update
+      tags:
+      - Api::V1::ChannelAccount
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name:
+                  type: string
+                smtp_password:
+                  type: string
+              required:
+              - name
+              - smtp_password
+      responses:
+        '200':
+          description: edita sem mandar a senha e mantém a anterior
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      id:
+                        type: string
+                      channel:
+                        type: string
+                      provider:
+                        type: string
+                      name:
+                        type: string
+                      user:
+                        type: object
+                        properties:
+                          id:
+                            type: string
+                          name:
+                            type: string
+                        required:
+                        - id
+                        - name
+                      default:
+                        type: boolean
+                      status:
+                        type: string
+                      status_message:
+                        type: 'null'
+                      daily_limit:
+                        type: integer
+                      settings:
+                        type: object
+                        properties:
+                          from_name:
+                            type: string
+                          imap_host:
+                            type: string
+                          imap_port:
+                            type: integer
+                          smtp_host:
+                            type: string
+                          smtp_port:
+                            type: integer
+                          from_address:
+                            type: string
+                          imap_username:
+                            type: string
+                          smtp_username:
+                            type: string
+                          templates_count:
+                            type: integer
+                        required:
+                        - from_name
+                        - imap_host
+                        - imap_port
+                        - smtp_host
+                        - smtp_port
+                        - from_address
+                        - imap_username
+                        - smtp_username
+                        - templates_count
+                      has_credentials:
+                        type: boolean
+                      webhook_url:
+                        type: 'null'
+                      verify_token:
+                        type: 'null'
+                      last_checked_at:
+                        type: 'null'
+                      created_at:
+                        type: string
+                      updated_at:
+                        type: string
+                    required:
+                    - id
+                    - channel
+                    - provider
+                    - name
+                    - user
+                    - default
+                    - status
+                    - status_message
+                    - daily_limit
+                    - settings
+                    - has_credentials
+                    - webhook_url
+                    - verify_token
+                    - last_checked_at
+                    - created_at
+                    - updated_at
+                required:
+                - data
+  "/api/v1/channel_accounts/{id}/test":
+    post:
+      summary: test
+      tags:
+      - Api::V1::ChannelAccount
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              properties: {}
+      responses:
+        '200':
+          description: testa a conexão com sucesso e reativa a conta
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      id:
+                        type: string
+                      channel:
+                        type: string
+                      provider:
+                        type: string
+                      name:
+                        type: string
+                      user:
+                        type: 'null'
+                      default:
+                        type: boolean
+                      status:
+                        type: string
+                      status_message:
+                        type:
+                        - string
+                        - 'null'
+                      daily_limit:
+                        type: integer
+                      settings:
+                        type: object
+                        properties:
+                          from_name:
+                            type: string
+                          imap_host:
+                            type: string
+                          imap_port:
+                            type: integer
+                          smtp_host:
+                            type: string
+                          smtp_port:
+                            type: integer
+                          from_address:
+                            type: string
+                          imap_username:
+                            type: string
+                          smtp_username:
+                            type: string
+                          templates_count:
+                            type: integer
+                        required:
+                        - from_name
+                        - from_address
+                        - templates_count
+                      has_credentials:
+                        type: boolean
+                      webhook_url:
+                        type: 'null'
+                      verify_token:
+                        type: 'null'
+                      last_checked_at:
+                        type: string
+                      created_at:
+                        type: string
+                      updated_at:
+                        type: string
+                    required:
+                    - id
+                    - channel
+                    - provider
+                    - name
+                    - user
+                    - default
+                    - status
+                    - status_message
+                    - daily_limit
+                    - settings
+                    - has_credentials
+                    - webhook_url
+                    - verify_token
+                    - last_checked_at
+                    - created_at
+                    - updated_at
+                required:
+                - data
   "/api/v1/companies":
     get:
       summary: index

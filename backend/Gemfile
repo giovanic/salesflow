@@ -17,6 +17,7 @@ gem "acts_as_tenant", "~> 1.0"
 # Filas assíncronas e cache/rate limit
 gem "redis", ">= 5.0"
 gem "sidekiq", "~> 8.0"
+gem "sidekiq-cron", "~> 2.4"
 # CORS somente quando front e API estiverem em origens diferentes
 gem "rack-cors"
 # Traduções pt-BR das mensagens do Rails (validações, datas)

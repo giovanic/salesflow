@@ -60,6 +60,11 @@ Rails.application.routes.draw do
       get "analytics/metrics", to: "analytics#metrics"
       get "analytics/summary", to: "analytics#summary"
       get "analytics/productivity", to: "analytics#productivity"
+
+      # Comunicações (Sprint 4)
+      resources :channel_accounts, only: %i[index show create update destroy] do
+        post :test, on: :member
+      end
     end
   end
 end

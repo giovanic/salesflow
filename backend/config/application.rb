@@ -36,8 +36,18 @@ module SalesFlow
     config.active_record.encryption.primary_key = ENV["AR_ENCRYPTION_PRIMARY_KEY"]
     config.active_record.encryption.deterministic_key = ENV["AR_ENCRYPTION_DETERMINISTIC_KEY"]
     config.active_record.encryption.key_derivation_salt = ENV["AR_ENCRYPTION_KEY_DERIVATION_SALT"]
+    # Desenvolvimento e teste: chaves fixas de exemplo para as credenciais de integração funcionarem sem
+    # configuração. Staging e produção exigem as variáveis (sem elas, gravar credencial falha).
+    if Rails.env.local?
+      config.active_record.encryption.primary_key ||= "dev-only-primary-key-not-for-production"
+      config.active_record.encryption.deterministic_key ||= "dev-only-deterministic-key-not-for-production"
+      config.active_record.encryption.key_derivation_salt ||= "dev-only-key-derivation-salt-not-for-production"
+    end
 
     config.x.app_url = ENV.fetch("APP_URL", "http://localhost:5173")
+    # Endereço público da API (webhooks e descadastro em um clique). SPA e API ficam na mesma origem.
+    config.x.api_url = ENV.fetch("API_URL") { config.x.app_url }
+    config.x.whatsapp_api_url = ENV.fetch("WHATSAPP_API_URL", "https://graph.facebook.com/v21.0")
     config.x.mail_from = ENV.fetch("MAIL_FROM", "SalesFlow <nao-responda@salesflow.local>")
   end
 end
