@@ -149,11 +149,22 @@ module Imports
     end
 
     def create_lead(contact, company, attributes, tags)
+      attributes = attributes.merge(auto_assigned_owner) if attributes[:owner_id].nil? && @import.option(:auto_assign)
       lead = Lead.new(contact: contact, company: company, pipeline_stage: entry_stage, source: @source,
         created_by: Current.user, **attributes)
       lead.save!
       lead.replace_tags!(tags, track: false) if tags.any?
       :created
+    end
+
+    # Linha sem responsável numa importação com distribuição automática: rodízio da equipe padrão
+    # (na transação da linha; na pré-visualização o ponteiro volta junto com o resto).
+    def auto_assigned_owner
+      organization = @import.organization
+      return {} unless organization.auto_assign_available?
+
+      owner_id = Distribution::RoundRobin.next_owner(organization.default_team)
+      owner_id ? { owner_id: owner_id, assignment_via: "auto_assign" } : {}
     end
 
     def entry_stage

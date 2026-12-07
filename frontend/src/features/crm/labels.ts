@@ -34,6 +34,12 @@ export const historyLabels: Record<string, string> = {
   stage_changed: 'Mudou de etapa',
   owner_changed: 'Responsável alterado',
   tags_changed: 'Tags alteradas',
+  meeting_scheduled: 'Reunião agendada',
+  meeting_rescheduled: 'Reunião reagendada',
+  meeting_reassigned: 'Reunião passada para outro executivo',
+  meeting_held: 'Reunião realizada',
+  meeting_no_show: 'Lead não compareceu à reunião',
+  meeting_canceled: 'Reunião cancelada',
 }
 
 export const fieldLabels: Record<string, string> = {
@@ -41,5 +47,6 @@ export const fieldLabels: Record<string, string> = {
   segment: 'Segmento', size: 'Porte', city: 'Cidade', state: 'UF', linkedin_url: 'LinkedIn', description: 'Descrição',
   source: 'Origem', email: 'E-mail', job_title: 'Cargo', notes: 'Observações', legal_basis: 'Base legal',
   company: 'Empresa', contact: 'Contato', estimated_value: 'Valor estimado', stage: 'Etapa', owner: 'Responsável',
-  tags: 'Tags', lost_reason: 'Motivo',
+  tags: 'Tags', lost_reason: 'Motivo', scheduled_at: 'Data e hora', assigned_to: 'Executivo', outcome: 'Resultado',
+  canceled_reason: 'Motivo do cancelamento',
 }

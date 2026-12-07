@@ -2,7 +2,7 @@
 
 Plataforma SaaS B2B de gestão de pré-vendas, operações SDR, prospecção multicanal e inteligência comercial com IA. Mercado inicial: Brasil.
 
-**Estado atual:** Sprint 2 (CRM) — além da fundação multiempresa (autenticação, organizações, convites, membros, funções/permissões, auditoria), há empresas, contatos, leads com quadro de pipeline configurável, atividades, histórico, tags, importação CSV/XLSX e exportação CSV. Os demais módulos aparecem no menu como "em breve" e serão entregues conforme o [roteiro](docs/ROADMAP.md).
+**Estado atual:** Sprint 3 (Operação SDR) — além da fundação multiempresa (autenticação, organizações, convites, membros, funções/permissões, auditoria) e do CRM (empresas, contatos, leads com quadro de pipeline configurável, atividades, histórico, tags, importação CSV/XLSX e exportação CSV), há equipes, distribuição de leads manual e automática, reuniões, metas, relatórios e dashboard com indicadores. Os demais módulos aparecem no menu como "em breve" e serão entregues conforme o [roteiro](docs/ROADMAP.md).
 
 ## Stack
 
@@ -38,7 +38,7 @@ cd frontend && npm run dev                  # SPA
 | Prontidão | http://localhost:3100/health/ready |
 | E-mails (Mailpit) | http://localhost:8026 |
 
-Usuários do seed (senha `salesflow-dev-123`): `owner@`, `admin@`, `gestor@`, `sdr@`, `ae@`, `leitor@salesflow.dev` — um para cada função padrão da organização "Demo Vendas". `owner@outra.dev` pertence a outra organização, útil para conferir o isolamento.
+Usuários do seed (senha `salesflow-dev-123`): `owner@`, `admin@`, `gestor@`, `sdr@`, `ae@`, `leitor@salesflow.dev` — um para cada função padrão da organização "Demo Vendas". `owner@outra.dev` pertence a outra organização, útil para conferir o isolamento. O seed também cria 3 equipes, mais 11 SDRs e 2 executivos (`bruno.sdr@`, `marina.ae@`… `salesflow.dev`), 200 leads, 60 reuniões e metas do mês, para ver relatórios e listas no volume real.
 
 Portas no host foram escolhidas para não colidir com serviços comuns: Postgres `5434`, Redis `6380`, API `3100`, Mailpit `8026`/`1026`.
 

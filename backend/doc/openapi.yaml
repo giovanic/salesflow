@@ -26,10 +26,15 @@ paths:
         required: false
         schema:
           type: string
+      - name: mine
+        in: query
+        required: false
+        schema:
+          type: boolean
       responses:
         '200':
-          description: registra ligação no lead, que aparece também no contato e na
-            empresa e atualiza a última atividade
+          description: lista as minhas tarefas abertas, da que vence antes para a
+            que vence depois
           content:
             application/json:
               schema:
@@ -47,13 +52,19 @@ paths:
                         subject:
                           type: string
                         body:
-                          type: string
+                          type:
+                          - string
+                          - 'null'
                         outcome:
-                          type: string
+                          type:
+                          - string
+                          - 'null'
                         occurred_at:
                           type: string
                         due_at:
-                          type: 'null'
+                          type:
+                          - string
+                          - 'null'
                         completed_at:
                           type: 'null'
                         lead_id:
@@ -191,6 +202,288 @@ paths:
                     - message
                 required:
                 - error
+  "/api/v1/analytics/metrics":
+    get:
+      summary: metrics
+      tags:
+      - Api::V1::Analytic
+      responses:
+        '200':
+          description: devolve o catálogo de indicadores em ordem
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        key:
+                          type: string
+                        label:
+                          type: string
+                      required:
+                      - key
+                      - label
+                required:
+                - data
+  "/api/v1/analytics/productivity":
+    get:
+      summary: productivity
+      tags:
+      - Api::V1::Analytic
+      parameters:
+      - name: from
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: team_id
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: to
+        in: query
+        required: false
+        schema:
+          type: string
+      responses:
+        '200':
+          description: lista produtividade por pessoa, com quem está em equipe ou
+            tem números
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        user:
+                          type: object
+                          properties:
+                            id:
+                              type: string
+                            name:
+                              type: string
+                          required:
+                          - id
+                          - name
+                        team:
+                          type:
+                          - object
+                          - 'null'
+                          properties:
+                            id:
+                              type: string
+                            name:
+                              type: string
+                          required:
+                          - id
+                          - name
+                        metrics:
+                          type: object
+                          properties:
+                            activities:
+                              type: integer
+                            calls:
+                              type: integer
+                            meetings_booked:
+                              type: integer
+                            meetings_held:
+                              type: integer
+                            leads_converted:
+                              type: integer
+                            meetings_received:
+                              type: integer
+                            meetings_attended:
+                              type: integer
+                            open_leads:
+                              type: integer
+                            leads_received:
+                              type: integer
+                            stale_leads:
+                              type: integer
+                          required:
+                          - activities
+                          - calls
+                          - meetings_booked
+                          - meetings_held
+                          - leads_converted
+                          - meetings_received
+                          - meetings_attended
+                          - open_leads
+                          - leads_received
+                          - stale_leads
+                        goals:
+                          type: array
+                          items: {}
+                      required:
+                      - user
+                      - team
+                      - metrics
+                      - goals
+                  meta:
+                    type: object
+                    properties:
+                      ignored_filters:
+                        type: boolean
+                    required:
+                    - ignored_filters
+                required:
+                - data
+                - meta
+  "/api/v1/analytics/summary":
+    get:
+      summary: summary
+      tags:
+      - Api::V1::Analytic
+      parameters:
+      - name: from
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: to
+        in: query
+        required: false
+        schema:
+          type: string
+      responses:
+        '200':
+          description: resume a organização no período
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      period:
+                        type: object
+                        properties:
+                          from:
+                            type: string
+                          to:
+                            type: string
+                        required:
+                        - from
+                        - to
+                      totals:
+                        type: object
+                        properties:
+                          activities:
+                            type: integer
+                          calls:
+                            type: integer
+                          meetings_booked:
+                            type: integer
+                          meetings_held:
+                            type: integer
+                          leads_converted:
+                            type: integer
+                          meetings_received:
+                            type: integer
+                          meetings_attended:
+                            type: integer
+                        required:
+                        - activities
+                        - calls
+                        - meetings_booked
+                        - meetings_held
+                        - leads_converted
+                        - meetings_received
+                        - meetings_attended
+                      funnel:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            stage:
+                              type: object
+                              properties:
+                                id:
+                                  type: string
+                                name:
+                                  type: string
+                                kind:
+                                  type: string
+                                color:
+                                  type: string
+                              required:
+                              - id
+                              - name
+                              - kind
+                              - color
+                            count:
+                              type: integer
+                            value:
+                              type: number
+                              format: float
+                          required:
+                          - stage
+                          - count
+                          - value
+                      converted:
+                        type: integer
+                      lost:
+                        type: integer
+                      lost_reasons:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            reason:
+                              type: string
+                            count:
+                              type: integer
+                          required:
+                          - reason
+                          - count
+                      meetings:
+                        type: object
+                        properties:
+                          scheduled:
+                            type: integer
+                          held:
+                            type: integer
+                          no_show:
+                            type: integer
+                          canceled:
+                            type: integer
+                          attendance_rate:
+                            type: number
+                            format: float
+                        required:
+                        - scheduled
+                        - held
+                        - no_show
+                        - canceled
+                        - attendance_rate
+                    required:
+                    - period
+                    - totals
+                    - funnel
+                    - converted
+                    - lost
+                    - lost_reasons
+                    - meetings
+                  meta:
+                    type: object
+                    properties:
+                      ignored_filters:
+                        type: boolean
+                    required:
+                    - ignored_filters
+                required:
+                - data
+                - meta
   "/api/v1/auth/passwords":
     post:
       summary: create
@@ -339,6 +632,8 @@ paths:
                             type: boolean
                           created_at:
                             type: string
+                          auto_assign_available:
+                            type: boolean
                         required:
                         - id
                         - name
@@ -1396,7 +1691,7 @@ paths:
           type: string
       responses:
         '202':
-          description: o job falha sem gravar se quem iniciou perdeu a permissão
+          description: reparte as linhas sem responsável entre os elegíveis
           content:
             application/json:
               schema:
@@ -1428,6 +1723,10 @@ paths:
                             type: array
                             items: {}
                           duplicate_strategy:
+                            type: string
+                          auto_assign:
+                            type: boolean
+                          legal_basis:
                             type: string
                         required:
                         - tags
@@ -1517,6 +1816,109 @@ paths:
             schema:
               type: object
               properties: {}
+  "/api/v1/goals":
+    get:
+      summary: index
+      tags:
+      - Api::V1::Goal
+      parameters:
+      - name: period
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: starts_on
+        in: query
+        required: false
+        schema:
+          type: string
+      responses:
+        '200':
+          description: copia as metas do período anterior sem duplicar
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id:
+                          type: string
+                        metric:
+                          type: string
+                        period:
+                          type: string
+                        starts_on:
+                          type: string
+                        target:
+                          type: integer
+                        user:
+                          type:
+                          - object
+                          - 'null'
+                          properties:
+                            id:
+                              type: string
+                            name:
+                              type: string
+                          required:
+                          - id
+                          - name
+                        team:
+                          type:
+                          - object
+                          - 'null'
+                          properties:
+                            id:
+                              type: string
+                            name:
+                              type: string
+                          required:
+                          - id
+                          - name
+                        progress:
+                          type:
+                          - integer
+                          - 'null'
+                        percent:
+                          type:
+                          - integer
+                          - 'null'
+                        created_at:
+                          type: string
+                        updated_at:
+                          type: string
+                      required:
+                      - id
+                      - metric
+                      - period
+                      - starts_on
+                      - target
+                      - user
+                      - team
+                      - progress
+                      - percent
+                      - created_at
+                      - updated_at
+                required:
+                - data
+  "/api/v1/goals/{id}":
+    delete:
+      summary: destroy
+      tags:
+      - Api::V1::Goal
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '204':
+          description: altera só o alvo e exclui
   "/api/v1/invitation_tokens/{token}":
     get:
       summary: show
@@ -1847,7 +2249,7 @@ paths:
           type: string
       responses:
         '200':
-          description: vê todos, atribui responsável (histórico) e filtra
+          description: vê o lead da reunião, mas não o edita
           content:
             application/json:
               schema:
@@ -1930,6 +2332,8 @@ paths:
                           type: string
                         updated_at:
                           type: string
+                        can_edit:
+                          type: boolean
                       required:
                       - id
                       - name
@@ -2013,7 +2417,9 @@ paths:
                         - phone
                         - job_title
                       company:
-                        type: object
+                        type:
+                        - object
+                        - 'null'
                         properties:
                           id:
                             type: string
@@ -2052,9 +2458,13 @@ paths:
                         - id
                         - name
                       source:
-                        type: string
+                        type:
+                        - string
+                        - 'null'
                       estimated_value:
-                        type: number
+                        type:
+                        - number
+                        - 'null'
                         format: float
                       lost_reason:
                         type: 'null'
@@ -2083,6 +2493,8 @@ paths:
                         type: string
                       updated_at:
                         type: string
+                      can_edit:
+                        type: boolean
                     required:
                     - id
                     - name
@@ -2100,6 +2512,13 @@ paths:
                     - last_activity_at
                     - created_at
                     - updated_at
+                  meta:
+                    type: object
+                    properties:
+                      auto_assign:
+                        type: string
+                    required:
+                    - auto_assign
                 required:
                 - data
         '403':
@@ -2210,12 +2629,67 @@ paths:
                   type: array
                   items:
                     type: string
+                contact_id:
+                  type: string
+                auto_assign:
+                  type: boolean
+                owner_id:
+                  type: string
+  "/api/v1/leads/assignments":
+    post:
+      summary: assign
+      tags:
+      - Api::V1::Lead
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                lead_ids:
+                  type: array
+                  items:
+                    type: string
+                team_id:
+                  type: string
+                owner_id:
+                  type: string
               required:
-              - contact
-              - company
-              - source
-              - estimated_value
-              - tags
+              - lead_ids
+      responses:
+        '200':
+          description: atribui a uma pessoa, com histórico por lead e um registro
+            de auditoria
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      assigned:
+                        type: integer
+                      by_owner:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            user_id:
+                              type: string
+                            name:
+                              type: string
+                            count:
+                              type: integer
+                          required:
+                          - user_id
+                          - name
+                          - count
+                    required:
+                    - assigned
+                    - by_owner
+                required:
+                - data
   "/api/v1/leads/{id}":
     delete:
       summary: destroy
@@ -2241,6 +2715,109 @@ paths:
         schema:
           type: string
       responses:
+        '200':
+          description: grava o novo dono e a origem manual ao trocar o responsável
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      id:
+                        type: string
+                      name:
+                        type: string
+                      status:
+                        type: string
+                      contact:
+                        type: object
+                        properties:
+                          id:
+                            type: string
+                          name:
+                            type: string
+                          email:
+                            type: string
+                          phone:
+                            type: 'null'
+                          job_title:
+                            type: 'null'
+                        required:
+                        - id
+                        - name
+                        - email
+                        - phone
+                        - job_title
+                      company:
+                        type: 'null'
+                      stage:
+                        type: object
+                        properties:
+                          id:
+                            type: string
+                          name:
+                            type: string
+                          kind:
+                            type: string
+                          color:
+                            type: string
+                        required:
+                        - id
+                        - name
+                        - kind
+                        - color
+                      owner:
+                        type: object
+                        properties:
+                          id:
+                            type: string
+                          name:
+                            type: string
+                        required:
+                        - id
+                        - name
+                      source:
+                        type: 'null'
+                      estimated_value:
+                        type: 'null'
+                      lost_reason:
+                        type: 'null'
+                      notes:
+                        type: 'null'
+                      tags:
+                        type: array
+                        items: {}
+                      stage_changed_at:
+                        type: string
+                      last_activity_at:
+                        type: 'null'
+                      created_at:
+                        type: string
+                      updated_at:
+                        type: string
+                      can_edit:
+                        type: boolean
+                    required:
+                    - id
+                    - name
+                    - status
+                    - contact
+                    - company
+                    - stage
+                    - owner
+                    - source
+                    - estimated_value
+                    - lost_reason
+                    - notes
+                    - tags
+                    - stage_changed_at
+                    - last_activity_at
+                    - created_at
+                    - updated_at
+                required:
+                - data
         '403':
           description: não define nem troca o responsável sem leads.assign
           content:
@@ -2270,6 +2847,16 @@ paths:
                     - details
                 required:
                 - error
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                pipeline_stage_id:
+                  type: string
+                owner_id:
+                  type: string
   "/api/v1/leads/{id}/history":
     get:
       summary: history
@@ -2314,7 +2901,15 @@ paths:
                               - 'null'
                         metadata:
                           type: object
-                          properties: {}
+                          properties:
+                            to_kind:
+                              type:
+                              - string
+                              - 'null'
+                            owner_id:
+                              type: string
+                          required:
+                          - owner_id
                         actor:
                           type:
                           - object
@@ -2428,6 +3023,462 @@ paths:
                     - message
                 required:
                 - error
+  "/api/v1/meetings":
+    get:
+      summary: index
+      tags:
+      - Api::V1::Meeting
+      parameters:
+      - name: assigned_to_id
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: lead_id
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: upcoming
+        in: query
+        required: false
+        schema:
+          type: integer
+      responses:
+        '200':
+          description: lista as próximas em ordem crescente
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id:
+                          type: string
+                        lead:
+                          type: object
+                          properties:
+                            id:
+                              type: string
+                            name:
+                              type: string
+                          required:
+                          - id
+                          - name
+                        booked_by:
+                          type: object
+                          properties:
+                            id:
+                              type: string
+                            name:
+                              type: string
+                          required:
+                          - id
+                          - name
+                        assigned_to:
+                          type: object
+                          properties:
+                            id:
+                              type: string
+                            name:
+                              type: string
+                          required:
+                          - id
+                          - name
+                        scheduled_at:
+                          type: string
+                        duration_minutes:
+                          type: integer
+                        location:
+                          type: 'null'
+                        notes:
+                          type: 'null'
+                        status:
+                          type: string
+                        outcome:
+                          type: 'null'
+                        canceled_reason:
+                          type: 'null'
+                        status_changed_at:
+                          type: string
+                        created_at:
+                          type: string
+                        updated_at:
+                          type: string
+                        can_edit:
+                          type: boolean
+                      required:
+                      - id
+                      - lead
+                      - booked_by
+                      - assigned_to
+                      - scheduled_at
+                      - duration_minutes
+                      - location
+                      - notes
+                      - status
+                      - outcome
+                      - canceled_reason
+                      - status_changed_at
+                      - created_at
+                      - updated_at
+                      - can_edit
+                  meta:
+                    type: object
+                    properties:
+                      pagination:
+                        type: object
+                        properties:
+                          page:
+                            type: integer
+                          per_page:
+                            type: integer
+                          total:
+                            type: integer
+                          total_pages:
+                            type: integer
+                        required:
+                        - page
+                        - per_page
+                        - total
+                        - total_pages
+                    required:
+                    - pagination
+                required:
+                - data
+                - meta
+    post:
+      summary: create
+      tags:
+      - Api::V1::Meeting
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                lead_id:
+                  type: string
+                assigned_to_id:
+                  type: string
+                scheduled_at:
+                  type: string
+                duration_minutes:
+                  type: integer
+                location:
+                  type: string
+                notes:
+                  type: string
+              required:
+              - lead_id
+              - assigned_to_id
+              - scheduled_at
+              - duration_minutes
+              - location
+              - notes
+      responses:
+        '201':
+          description: agenda para o executivo e registra no histórico do lead
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      id:
+                        type: string
+                      lead:
+                        type: object
+                        properties:
+                          id:
+                            type: string
+                          name:
+                            type: string
+                        required:
+                        - id
+                        - name
+                      booked_by:
+                        type: object
+                        properties:
+                          id:
+                            type: string
+                          name:
+                            type: string
+                        required:
+                        - id
+                        - name
+                      assigned_to:
+                        type: object
+                        properties:
+                          id:
+                            type: string
+                          name:
+                            type: string
+                        required:
+                        - id
+                        - name
+                      scheduled_at:
+                        type: string
+                      duration_minutes:
+                        type: integer
+                      location:
+                        type: string
+                      notes:
+                        type: string
+                      status:
+                        type: string
+                      outcome:
+                        type: 'null'
+                      canceled_reason:
+                        type: 'null'
+                      status_changed_at:
+                        type: string
+                      created_at:
+                        type: string
+                      updated_at:
+                        type: string
+                      can_edit:
+                        type: boolean
+                    required:
+                    - id
+                    - lead
+                    - booked_by
+                    - assigned_to
+                    - scheduled_at
+                    - duration_minutes
+                    - location
+                    - notes
+                    - status
+                    - outcome
+                    - canceled_reason
+                    - status_changed_at
+                    - created_at
+                    - updated_at
+                    - can_edit
+                required:
+                - data
+  "/api/v1/meetings/{id}":
+    patch:
+      summary: update
+      tags:
+      - Api::V1::Meeting
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                scheduled_at:
+                  type: string
+              required:
+              - scheduled_at
+      responses:
+        '200':
+          description: reagenda com registro no histórico
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      id:
+                        type: string
+                      lead:
+                        type: object
+                        properties:
+                          id:
+                            type: string
+                          name:
+                            type: string
+                        required:
+                        - id
+                        - name
+                      booked_by:
+                        type: object
+                        properties:
+                          id:
+                            type: string
+                          name:
+                            type: string
+                        required:
+                        - id
+                        - name
+                      assigned_to:
+                        type: object
+                        properties:
+                          id:
+                            type: string
+                          name:
+                            type: string
+                        required:
+                        - id
+                        - name
+                      scheduled_at:
+                        type: string
+                      duration_minutes:
+                        type: integer
+                      location:
+                        type: 'null'
+                      notes:
+                        type: 'null'
+                      status:
+                        type: string
+                      outcome:
+                        type: 'null'
+                      canceled_reason:
+                        type: 'null'
+                      status_changed_at:
+                        type: string
+                      created_at:
+                        type: string
+                      updated_at:
+                        type: string
+                      can_edit:
+                        type: boolean
+                    required:
+                    - id
+                    - lead
+                    - booked_by
+                    - assigned_to
+                    - scheduled_at
+                    - duration_minutes
+                    - location
+                    - notes
+                    - status
+                    - outcome
+                    - canceled_reason
+                    - status_changed_at
+                    - created_at
+                    - updated_at
+                    - can_edit
+                required:
+                - data
+  "/api/v1/meetings/{id}/status":
+    post:
+      summary: status
+      tags:
+      - Api::V1::Meeting
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                status:
+                  type: string
+                canceled_reason:
+                  type: string
+                outcome:
+                  type: string
+              required:
+              - status
+      responses:
+        '200':
+          description: marca como realizada e atualiza a última atividade do lead
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      id:
+                        type: string
+                      lead:
+                        type: object
+                        properties:
+                          id:
+                            type: string
+                          name:
+                            type: string
+                        required:
+                        - id
+                        - name
+                      booked_by:
+                        type: object
+                        properties:
+                          id:
+                            type: string
+                          name:
+                            type: string
+                        required:
+                        - id
+                        - name
+                      assigned_to:
+                        type: object
+                        properties:
+                          id:
+                            type: string
+                          name:
+                            type: string
+                        required:
+                        - id
+                        - name
+                      scheduled_at:
+                        type: string
+                      duration_minutes:
+                        type: integer
+                      location:
+                        type: 'null'
+                      notes:
+                        type: 'null'
+                      status:
+                        type: string
+                      outcome:
+                        type:
+                        - string
+                        - 'null'
+                      canceled_reason:
+                        type:
+                        - string
+                        - 'null'
+                      status_changed_at:
+                        type: string
+                      created_at:
+                        type: string
+                      updated_at:
+                        type: string
+                      can_edit:
+                        type: boolean
+                    required:
+                    - id
+                    - lead
+                    - booked_by
+                    - assigned_to
+                    - scheduled_at
+                    - duration_minutes
+                    - location
+                    - notes
+                    - status
+                    - outcome
+                    - canceled_reason
+                    - status_changed_at
+                    - created_at
+                    - updated_at
+                    - can_edit
+                required:
+                - data
   "/api/v1/memberships":
     get:
       summary: index
@@ -2626,6 +3677,60 @@ paths:
                 required:
                 - error
   "/api/v1/organization":
+    get:
+      summary: show
+      tags:
+      - Api::V1::CurrentOrganization
+      responses:
+        '200':
+          description: excluir a equipe padrão desliga a distribuição automática
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      id:
+                        type: string
+                      name:
+                        type: string
+                      slug:
+                        type: string
+                      status:
+                        type: string
+                      document:
+                        type: 'null'
+                      segment:
+                        type: 'null'
+                      company_size:
+                        type: 'null'
+                      timezone:
+                        type: string
+                      locale:
+                        type: string
+                      onboarding_completed:
+                        type: boolean
+                      auto_assign_available:
+                        type: boolean
+                      created_at:
+                        type: string
+                    required:
+                    - id
+                    - name
+                    - slug
+                    - status
+                    - document
+                    - segment
+                    - company_size
+                    - timezone
+                    - locale
+                    - onboarding_completed
+                    - auto_assign_available
+                    - created_at
+                required:
+                - data
     patch:
       summary: update
       tags:
@@ -2676,6 +3781,8 @@ paths:
                         type: boolean
                       created_at:
                         type: string
+                      auto_assign_available:
+                        type: boolean
                     required:
                     - id
                     - name
@@ -2793,6 +3900,8 @@ paths:
                             type: boolean
                           created_at:
                             type: string
+                          auto_assign_available:
+                            type: boolean
                         required:
                         - id
                         - name
@@ -3188,6 +4297,8 @@ paths:
                             type: boolean
                           created_at:
                             type: string
+                          auto_assign_available:
+                            type: boolean
                         required:
                         - id
                         - name
@@ -3291,6 +4402,166 @@ paths:
       responses:
         '204':
           description: gerencia tags com contagem de uso
+  "/api/v1/teams":
+    get:
+      summary: index
+      tags:
+      - Api::V1::Team
+      responses:
+        '200':
+          description: cria equipe padrão com distribuição automática e membros, com
+            auditoria
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id:
+                          type: string
+                        name:
+                          type: string
+                        description:
+                          type: string
+                        manager:
+                          type: object
+                          properties:
+                            id:
+                              type: string
+                            name:
+                              type: string
+                          required:
+                          - id
+                          - name
+                        auto_assign:
+                          type: boolean
+                        default:
+                          type: boolean
+                        members:
+                          type: array
+                          items:
+                            type: object
+                            properties:
+                              user_id:
+                                type: string
+                              name:
+                                type: string
+                              receives_leads:
+                                type: boolean
+                              status:
+                                type: string
+                            required:
+                            - user_id
+                            - name
+                            - receives_leads
+                            - status
+                        created_at:
+                          type: string
+                        updated_at:
+                          type: string
+                      required:
+                      - id
+                      - name
+                      - description
+                      - manager
+                      - auto_assign
+                      - default
+                      - members
+                      - created_at
+                      - updated_at
+                required:
+                - data
+  "/api/v1/teams/{id}":
+    patch:
+      summary: update
+      tags:
+      - Api::V1::Team
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name:
+                  type: string
+                members:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      user_id:
+                        type: string
+                    required:
+                    - user_id
+                default:
+                  type: boolean
+      responses:
+        '200':
+          description: desmarca a equipe padrão
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      id:
+                        type: string
+                      name:
+                        type: string
+                      description:
+                        type: 'null'
+                      manager:
+                        type: 'null'
+                      auto_assign:
+                        type: boolean
+                      default:
+                        type: boolean
+                      members:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            user_id:
+                              type: string
+                            name:
+                              type: string
+                            receives_leads:
+                              type: boolean
+                            status:
+                              type: string
+                          required:
+                          - user_id
+                          - name
+                          - receives_leads
+                          - status
+                      created_at:
+                        type: string
+                      updated_at:
+                        type: string
+                    required:
+                    - id
+                    - name
+                    - description
+                    - manager
+                    - auto_assign
+                    - default
+                    - members
+                    - created_at
+                    - updated_at
+                required:
+                - data
 components:
   securitySchemes:
     cookieSession:

@@ -97,6 +97,28 @@ Fora do prefixo: `GET /up` e `GET /health/ready`.
 | `GET /data_exports` · `GET /data_exports/:id` | `data.export` | Só as exportações do próprio usuário |
 | `GET /data_exports/:id/download` | quem pediu | CSV (UTF-8 com BOM, `;`); 410 após 24 h |
 
+## Endpoints (Sprint 3 — Operação SDR)
+
+| Método e caminho | Permissão | Descrição |
+|---|---|---|
+| `GET /teams` · `GET /teams/:id` | `teams.read` | Equipes com membros (`receives_leads`, situação), gestor, `auto_assign` e `default` |
+| `POST /teams` · `PATCH /teams/:id` · `DELETE /teams/:id` | `teams.manage` | `{name, description, manager_id, auto_assign, default, members: [{user_id, receives_leads}]}`; `members` substitui a lista |
+| `POST /leads/assignments` | `leads.assign` | `{lead_ids[] (até 500), owner_id \| team_id}` → `{assigned, by_owner: [{user_id, name, count}]}` (`assigned` conta só as trocas de fato); 422 se a equipe não tem ninguém recebendo leads |
+| `POST /leads` | (como antes) | `auto_assign: true` distribui pela equipe padrão; `meta.auto_assign` = `assigned` \| `no_eligible_member` |
+| `PATCH /data_imports/:id` | (como antes) | `options.auto_assign: true` (sem `owner_id`) distribui as linhas sem responsável |
+| `GET /activities?mine=true` | `leads.read` ou `leads.read_all` | Tarefas abertas de quem pede, da que vence antes para a que vence depois |
+| `GET /meetings` · `GET /meetings/:id` | `meetings.read` | Filtros `from`, `to` (datas no fuso da organização), `status`, `booked_by_id`, `assigned_to_id`, `lead_id`, `upcoming=1` (agendadas desde o início de hoje, em ordem crescente). Cada reunião traz `can_edit` |
+| `POST /meetings` · `PATCH /meetings/:id` | `meetings.manage` | `{lead_id, assigned_to_id, scheduled_at, duration_minutes, location, notes}`; editar só reunião agendada |
+| `POST /meetings/:id/status` | `meetings.manage` | `{status: held\|no_show\|canceled, outcome?, canceled_reason?}` |
+| `GET /goals` | `teams.read` ou `analytics.read` | `?period=week\|month&starts_on=` (padrão: mês atual); cada meta com `progress` e `percent` |
+| `POST /goals` · `PATCH /goals/:id` · `DELETE /goals/:id` | `teams.manage` | `{metric, period, starts_on, target, user_id \| team_id}`; editar muda só `target` |
+| `POST /goals/copy_previous` | `teams.manage` | `{period, starts_on}` → `{copied}` |
+| `GET /analytics/metrics` | `analytics.read` ou `teams.read` | Catálogo de indicadores `[{key, label}]` |
+| `GET /analytics/summary` | `analytics.read` | `?from=&to=&team_id=&user_id=` → totais, funil, convertidos, descartados, motivos, reuniões por situação e comparecimento; `meta.ignored_filters` |
+| `GET /analytics/productivity` | `analytics.read` | Mesmos filtros → uma linha por pessoa com indicadores, carteira e metas do período |
+
+`GET /leads/:id` passa a trazer `can_edit` (falso para o executivo que vê o lead só pela reunião).
+
 ## Pendente
 
 - `Idempotency-Key` em operações de envio (Sprint 4); na importação já existe.

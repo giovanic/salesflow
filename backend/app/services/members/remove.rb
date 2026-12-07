@@ -14,6 +14,7 @@ module Members
       transaction do
         LastOwnerGuard.check!(@membership, removing: true)
         @membership.destroy!
+        TeamMembership.where(user_id: @membership.user_id).delete_all
         AuditLog.record!("membership.removed", auditable: @membership,
           changeset: { user_id: @membership.user_id, role: @membership.role.key })
       end

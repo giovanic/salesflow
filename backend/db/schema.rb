@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_04_171000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_05_090400) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "citext"
   enable_extension "pg_catalog.plpgsql"
@@ -61,8 +61,10 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_04_171000) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.index ["organization_id", "company_id", "occurred_at"], name: "idx_on_organization_id_company_id_occurred_at_fe7081076f"
+    t.index ["organization_id", "completed_at", "user_id"], name: "index_activities_on_org_completed_tasks", where: "(((kind)::text = 'task'::text) AND (completed_at IS NOT NULL))"
     t.index ["organization_id", "contact_id", "occurred_at"], name: "idx_on_organization_id_contact_id_occurred_at_9d2c51cc47"
     t.index ["organization_id", "lead_id", "occurred_at"], name: "idx_on_organization_id_lead_id_occurred_at_e8f03d13bf"
+    t.index ["organization_id", "occurred_at", "user_id"], name: "index_activities_on_org_occurred_user"
     t.index ["organization_id", "user_id", "due_at"], name: "index_activities_on_open_tasks", where: "(((kind)::text = 'task'::text) AND (completed_at IS NULL))"
     t.check_constraint "kind::text = ANY (ARRAY['note'::character varying, 'call'::character varying, 'email'::character varying, 'meeting'::character varying, 'whatsapp'::character varying, 'task'::character varying]::text[])", name: "activities_kind_check"
     t.check_constraint "lead_id IS NOT NULL OR contact_id IS NOT NULL OR company_id IS NOT NULL", name: "activities_subject_check"
@@ -176,6 +178,25 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_04_171000) do
     t.check_constraint "status::text = ANY (ARRAY['pending'::character varying, 'queued'::character varying, 'processing'::character varying, 'completed'::character varying, 'failed'::character varying]::text[])", name: "data_imports_status_check"
   end
 
+  create_table "goals", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+    t.uuid "organization_id", null: false
+    t.string "metric", null: false
+    t.string "period", null: false
+    t.date "starts_on", null: false
+    t.integer "target", null: false
+    t.uuid "user_id"
+    t.uuid "team_id"
+    t.uuid "created_by_id"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index "organization_id, COALESCE(user_id, team_id), metric, period, starts_on", name: "index_goals_unique_target_metric_period", unique: true
+    t.index ["organization_id", "id"], name: "index_goals_on_organization_id_and_id", unique: true
+    t.index ["organization_id", "period", "starts_on"], name: "index_goals_on_organization_id_and_period_and_starts_on"
+    t.check_constraint "(user_id IS NULL) <> (team_id IS NULL)", name: "goals_single_target_check"
+    t.check_constraint "period::text = ANY (ARRAY['week'::character varying, 'month'::character varying]::text[])", name: "goals_period_check"
+    t.check_constraint "target > 0", name: "goals_target_check"
+  end
+
   create_table "history_events", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
     t.uuid "organization_id", null: false
     t.string "subject_type", null: false
@@ -185,6 +206,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_04_171000) do
     t.jsonb "metadata", default: {}, null: false
     t.uuid "actor_id"
     t.datetime "created_at", null: false
+    t.index ["organization_id", "action", "created_at"], name: "index_history_events_on_lead_action_created", where: "((subject_type)::text = 'Lead'::text)"
     t.index ["organization_id", "subject_type", "subject_id", "created_at"], name: "index_history_events_on_subject"
   end
 
@@ -232,6 +254,33 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_04_171000) do
     t.check_constraint "estimated_value IS NULL OR estimated_value >= 0::numeric", name: "leads_estimated_value_check"
   end
 
+  create_table "meetings", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+    t.uuid "organization_id", null: false
+    t.uuid "lead_id", null: false
+    t.uuid "booked_by_id"
+    t.uuid "assigned_to_id"
+    t.datetime "scheduled_at", null: false
+    t.integer "duration_minutes", default: 30, null: false
+    t.string "location", limit: 500
+    t.text "notes"
+    t.string "status", default: "scheduled", null: false
+    t.string "outcome"
+    t.string "canceled_reason"
+    t.datetime "status_changed_at"
+    t.uuid "created_by_id"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["lead_id"], name: "index_meetings_one_scheduled_per_lead", unique: true, where: "((status)::text = 'scheduled'::text)"
+    t.index ["organization_id", "assigned_to_id", "scheduled_at"], name: "idx_on_organization_id_assigned_to_id_scheduled_at_871a334601"
+    t.index ["organization_id", "booked_by_id", "scheduled_at"], name: "idx_on_organization_id_booked_by_id_scheduled_at_8ea9e410b1"
+    t.index ["organization_id", "created_at"], name: "index_meetings_on_organization_id_and_created_at"
+    t.index ["organization_id", "id"], name: "index_meetings_on_organization_id_and_id", unique: true
+    t.index ["organization_id", "lead_id"], name: "index_meetings_on_organization_id_and_lead_id"
+    t.index ["organization_id", "scheduled_at"], name: "index_meetings_on_organization_id_and_scheduled_at"
+    t.check_constraint "duration_minutes >= 5 AND duration_minutes <= 480", name: "meetings_duration_check"
+    t.check_constraint "status::text = ANY (ARRAY['scheduled'::character varying, 'held'::character varying, 'no_show'::character varying, 'canceled'::character varying]::text[])", name: "meetings_status_check"
+  end
+
   create_table "memberships", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
     t.uuid "organization_id", null: false
     t.uuid "user_id", null: false
@@ -244,7 +293,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_04_171000) do
     t.index ["organization_id", "role_id"], name: "index_memberships_on_organization_id_and_role_id"
     t.index ["organization_id", "user_id"], name: "index_memberships_on_organization_id_and_user_id", unique: true
     t.index ["user_id"], name: "index_memberships_on_user_id"
-    t.check_constraint "status::text = ANY (ARRAY['active'::character varying::text, 'suspended'::character varying::text])", name: "memberships_status_check"
+    t.check_constraint "status::text = ANY (ARRAY['active'::character varying, 'suspended'::character varying]::text[])", name: "memberships_status_check"
   end
 
   create_table "organizations", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
@@ -260,8 +309,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_04_171000) do
     t.datetime "onboarding_completed_at"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.uuid "default_team_id"
     t.index ["slug"], name: "index_organizations_on_slug", unique: true
-    t.check_constraint "status::text = ANY (ARRAY['active'::character varying::text, 'suspended'::character varying::text])", name: "organizations_status_check"
+    t.check_constraint "status::text = ANY (ARRAY['active'::character varying, 'suspended'::character varying]::text[])", name: "organizations_status_check"
   end
 
   create_table "pipeline_stages", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
@@ -325,6 +375,31 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_04_171000) do
     t.index ["organization_id", "id"], name: "index_tags_on_organization_id_and_id", unique: true
   end
 
+  create_table "team_memberships", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+    t.uuid "organization_id", null: false
+    t.uuid "team_id", null: false
+    t.uuid "user_id", null: false
+    t.boolean "receives_leads", default: true, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["organization_id", "id"], name: "index_team_memberships_on_organization_id_and_id", unique: true
+    t.index ["organization_id", "team_id"], name: "index_team_memberships_on_organization_id_and_team_id"
+    t.index ["organization_id", "user_id"], name: "index_team_memberships_on_organization_id_and_user_id", unique: true
+  end
+
+  create_table "teams", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+    t.uuid "organization_id", null: false
+    t.string "name", null: false
+    t.text "description"
+    t.uuid "manager_id"
+    t.boolean "auto_assign", default: false, null: false
+    t.uuid "last_assigned_user_id"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index "organization_id, lower((name)::text)", name: "index_teams_on_org_and_name", unique: true
+    t.index ["organization_id", "id"], name: "index_teams_on_organization_id_and_id", unique: true
+  end
+
   create_table "users", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
     t.string "name", null: false
     t.citext "email", null: false
@@ -355,6 +430,10 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_04_171000) do
   add_foreign_key "data_exports", "users", on_delete: :nullify
   add_foreign_key "data_imports", "organizations", on_delete: :cascade
   add_foreign_key "data_imports", "users", on_delete: :nullify
+  add_foreign_key "goals", "organizations", on_delete: :cascade
+  add_foreign_key "goals", "teams", column: ["organization_id", "team_id"], primary_key: ["organization_id", "id"], on_delete: :cascade
+  add_foreign_key "goals", "users", column: "created_by_id", on_delete: :nullify
+  add_foreign_key "goals", "users", on_delete: :cascade
   add_foreign_key "history_events", "organizations", on_delete: :cascade
   add_foreign_key "history_events", "users", column: "actor_id", on_delete: :nullify
   add_foreign_key "invitations", "organizations", on_delete: :cascade
@@ -367,10 +446,16 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_04_171000) do
   add_foreign_key "leads", "pipeline_stages", column: ["organization_id", "pipeline_stage_id"], primary_key: ["organization_id", "id"]
   add_foreign_key "leads", "users", column: "created_by_id", on_delete: :nullify
   add_foreign_key "leads", "users", column: "owner_id", on_delete: :nullify
+  add_foreign_key "meetings", "leads", column: ["organization_id", "lead_id"], primary_key: ["organization_id", "id"], on_delete: :cascade
+  add_foreign_key "meetings", "organizations", on_delete: :cascade
+  add_foreign_key "meetings", "users", column: "assigned_to_id", on_delete: :nullify
+  add_foreign_key "meetings", "users", column: "booked_by_id", on_delete: :nullify
+  add_foreign_key "meetings", "users", column: "created_by_id", on_delete: :nullify
   add_foreign_key "memberships", "organizations", on_delete: :cascade
   add_foreign_key "memberships", "roles", column: ["organization_id", "role_id"], primary_key: ["organization_id", "id"]
   add_foreign_key "memberships", "users", column: "invited_by_id", on_delete: :nullify
   add_foreign_key "memberships", "users", on_delete: :cascade
+  add_foreign_key "organizations", "teams", column: "default_team_id", on_delete: :nullify
   add_foreign_key "pipeline_stages", "organizations", on_delete: :cascade
   add_foreign_key "roles", "organizations", on_delete: :cascade
   add_foreign_key "sessions", "organizations", column: "current_organization_id", on_delete: :nullify
@@ -378,4 +463,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_04_171000) do
   add_foreign_key "taggings", "organizations", on_delete: :cascade
   add_foreign_key "taggings", "tags", column: ["organization_id", "tag_id"], primary_key: ["organization_id", "id"], on_delete: :cascade
   add_foreign_key "tags", "organizations", on_delete: :cascade
+  add_foreign_key "team_memberships", "organizations", on_delete: :cascade
+  add_foreign_key "team_memberships", "teams", column: ["organization_id", "team_id"], primary_key: ["organization_id", "id"], on_delete: :cascade
+  add_foreign_key "team_memberships", "users", on_delete: :cascade
+  add_foreign_key "teams", "organizations", on_delete: :cascade
+  add_foreign_key "teams", "users", column: "manager_id", on_delete: :nullify
 end

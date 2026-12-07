@@ -55,6 +55,31 @@ describe('ImportPage', () => {
     await waitFor(() => expect(calls.some((call) => call.method === 'POST' && call.url.endsWith('/start'))).toBe(true))
   })
 
+  it('pede distribuição automática sem responsável padrão', async () => {
+    const leads: DataImport = { ...pending, kind: 'leads', headers: ['Nome'], mapping: ['name'], sample: [['Ana']] }
+    const { calls } = mockFetch({
+      'GET /api/v1/data_imports/i1': { status: 200, body: { data: leads } },
+      'GET /api/v1/tags': { status: 200, body: { data: [] } },
+      'GET /api/v1/pipeline_stages': { status: 200, body: { data: [] } },
+      'GET /api/v1/memberships?status=active&per_page=100': { status: 200, body: { data: [], meta: { pagination: { page: 1, per_page: 100, total: 0, total_pages: 1 } } } },
+      'PATCH /api/v1/data_imports/i1': { status: 200, body: { data: { ...leads, preview: [] } } },
+    })
+    const me = buildMe({}, ['leads.import', 'leads.assign', 'contacts.manage', 'companies.manage'])
+    me.current_organization!.auto_assign_available = true
+    const user = userEvent.setup()
+    renderWithApp([{ path: '/dados/importacoes/:id', element: <ImportPage /> }], { me, path: '/dados/importacoes/i1' })
+
+    await user.selectOptions(await screen.findByLabelText('Base legal dos contatos (LGPD)'), 'consent')
+    await user.selectOptions(screen.getByLabelText('Responsável padrão'), 'auto')
+    await user.click(screen.getByRole('button', { name: 'Pré-visualizar' }))
+
+    await waitFor(() => expect(calls.some((call) => call.method === 'PATCH')).toBe(true))
+    const patch = calls.find((call) => call.method === 'PATCH')!
+    const options = (patch.body as { options: Record<string, unknown> }).options
+    expect(options.auto_assign).toBe(true)
+    expect(options).not.toHaveProperty('owner_id')
+  })
+
   it('mostra o resultado e as linhas com erro de uma importação concluída', async () => {
     mockFetch({
       'GET /api/v1/data_imports/i1': {

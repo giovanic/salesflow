@@ -4,6 +4,8 @@ class ActivityPolicy < ApplicationPolicy
   def create? = target_policy&.update? || false
   def update? = same_organization? && record.user_id.present? && record.user_id == context.user&.id && create?
   def destroy? = update?
+  # As próprias tarefas abertas (dashboard): o escopo já limita a leads visíveis.
+  def mine? = can?("leads.read") || can?("leads.read_all")
 
   private
 

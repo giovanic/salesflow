@@ -8,6 +8,7 @@ import { cn } from '@/lib/cn'
 import { formatCurrency, formatRelative, initials } from '@/lib/format'
 import type { Lead, PipelineStage } from '@/lib/types'
 import { useActiveMembers, useLeads, usePipelineStages, useTags, type Filters } from '../api'
+import { AssignLeadsDialog } from '../components/AssignLeadsDialog'
 import { ExportButton } from '../components/ExportButton'
 import { ImportButton } from '../components/ImportButton'
 import { LostReasonDialog } from '../components/LostReasonDialog'
@@ -21,7 +22,7 @@ import { useSearchText, useUrlFilters } from '../useUrlFilters'
 export function LeadsPage() {
   const { can } = useSession()
   const seesAll = can('leads.read_all')
-  const [filters, setFilter] = useUrlFilters(['q', 'owner_id', 'tag_id', 'status', 'view'] as const)
+  const [filters, setFilter] = useUrlFilters(['q', 'owner_id', 'tag_id', 'status', 'pipeline_stage_id', 'view'] as const)
   const [search, setSearch] = useSearchText(filters.q, (value) => setFilter('q', value))
   const view = filters.view === 'lista' ? 'list' : 'board'
   const shared: Filters = { q: filters.q, owner_id: filters.owner_id, tag_id: filters.tag_id }
@@ -44,7 +45,7 @@ export function LeadsPage() {
         description={seesAll ? 'Todos os leads da organização, por etapa do pipeline.' : 'Os leads sob sua responsabilidade.'}
         actions={<>
           <ImportButton kind="leads" />
-          <ExportButton resource="leads" filters={{ ...shared, status: view === 'list' ? filters.status : undefined }} />
+          <ExportButton resource="leads" filters={{ ...shared, ...(view === 'list' ? { status: filters.status, pipeline_stage_id: filters.pipeline_stage_id } : {}) }} />
           {can('leads.manage') && <Button size="sm" onClick={() => setCreating(true)}><Plus className="size-4" aria-hidden="true" />Novo lead</Button>}
         </>}
       />
@@ -56,6 +57,10 @@ export function LeadsPage() {
         {view === 'list' && (
           <FilterSelect label="Situação" value={filters.status} onChange={(value) => setFilter('status', value)}
             options={[{ value: '', label: 'Todas as situações' }, ...Object.entries(stageKindLabels).map(([value, label]) => ({ value, label }))]} />
+        )}
+        {view === 'list' && (
+          <FilterSelect label="Etapa" value={filters.pipeline_stage_id} onChange={(value) => setFilter('pipeline_stage_id', value)}
+            options={[{ value: '', label: 'Todas as etapas' }, ...(stages.data ?? []).map((stage) => ({ value: stage.id, label: stage.name }))]} />
         )}
         <div role="group" aria-label="Visualização" className="ml-auto inline-flex rounded-lg bg-white p-0.5 ring-1 ring-slate-300 ring-inset">
           {([['board', 'Quadro', Kanban], ['list', 'Lista', List]] as const).map(([value, label, Icon]) => (
@@ -78,7 +83,8 @@ export function LeadsPage() {
           ))}
         </div>
       ) : (
-        <LeadList filters={{ ...shared, status: filters.status, page: filters.page }} onPage={(page) => setFilter('page', String(page))} />
+        <LeadList filters={{ ...shared, status: filters.status, pipeline_stage_id: filters.pipeline_stage_id, page: filters.page }} onPage={(page) => setFilter('page', String(page))}
+          canAssign={can('leads.assign')} />
       )}
 
       {creating && <LeadFormDialog onClose={() => setCreating(false)} />}
@@ -168,21 +174,52 @@ function LeadCard({ lead, draggable }: { lead: Lead; draggable: boolean }) {
   )
 }
 
-function LeadList({ filters, onPage }: { filters: Filters; onPage: (page: number) => void }) {
-  const leads = useLeads({ ...filters, sort: 'recent' })
+/** Lista paginada. Com `leads.assign`, permite selecionar leads (a página inteira de uma vez) e distribuí-los. */
+function LeadList({ filters, onPage, canAssign }: { filters: Filters; onPage: (page: number) => void; canAssign: boolean }) {
+  const leads = useLeads({ ...filters, per_page: canAssign ? 50 : undefined, sort: 'recent' })
+  const [selected, setSelected] = useState<Set<string>>(() => new Set())
+  const [assigning, setAssigning] = useState(false)
   if (leads.isPending) return <PageLoader />
   if (leads.isError) return <Alert tone="error">Não foi possível carregar os leads.</Alert>
+
+  const pageIds = leads.data.data.map((lead) => lead.id)
+  const allOnPage = pageIds.length > 0 && pageIds.every((id) => selected.has(id))
+  const toggle = (id: string) => setSelected((current) => {
+    const next = new Set(current)
+    if (next.has(id)) next.delete(id)
+    else next.add(id)
+    return next
+  })
+  const togglePage = () => setSelected((current) => {
+    const next = new Set(current)
+    pageIds.forEach((id) => (allOnPage ? next.delete(id) : next.add(id)))
+    return next
+  })
+
   return (
     <Card>
+      {canAssign && selected.size > 0 && (
+        <div className="flex flex-wrap items-center gap-3 border-b border-slate-200 bg-brand-50 px-5 py-2.5 text-sm">
+          <span className="font-medium text-brand-900">{selected.size} {selected.size === 1 ? 'lead selecionado' : 'leads selecionados'}</span>
+          <Button size="sm" onClick={() => setAssigning(true)}>Distribuir</Button>
+          <Button size="sm" variant="ghost" onClick={() => setSelected(new Set())}>Limpar seleção</Button>
+        </div>
+      )}
       {leads.data.data.length === 0 ? (
         <EmptyState icon={Kanban} title="Nenhum lead encontrado" description="Ajuste os filtros, crie um lead ou importe uma planilha." />
       ) : (
         <>
           <Table>
-            <thead className="bg-slate-50"><tr><Th>Lead</Th><Th>Etapa</Th><Th>Responsável</Th><Th className="text-right">Valor</Th><Th>Última atividade</Th><Th>Tags</Th></tr></thead>
+            <thead className="bg-slate-50"><tr>
+              {canAssign && <Th className="w-10"><input type="checkbox" aria-label="Selecionar todos desta página" checked={allOnPage} onChange={togglePage} /></Th>}
+              <Th>Lead</Th><Th>Etapa</Th><Th>Responsável</Th><Th className="text-right">Valor</Th><Th>Última atividade</Th><Th>Tags</Th>
+            </tr></thead>
             <tbody className="divide-y divide-slate-100">
               {leads.data.data.map((lead) => (
-                <tr key={lead.id} className="hover:bg-slate-50">
+                <tr key={lead.id} className={cn('hover:bg-slate-50', selected.has(lead.id) && 'bg-brand-50/40')}>
+                  {canAssign && (
+                    <Td><input type="checkbox" aria-label={`Selecionar ${lead.name}`} checked={selected.has(lead.id)} onChange={() => toggle(lead.id)} /></Td>
+                  )}
                   <Td>
                     <Link to={`/leads/${lead.id}`} className="font-medium text-slate-900 hover:text-brand-700">{lead.contact?.name ?? lead.company?.name}</Link>
                     {lead.contact && lead.company && <p className="text-xs text-slate-500">{lead.company.name}</p>}
@@ -199,6 +236,7 @@ function LeadList({ filters, onPage }: { filters: Filters; onPage: (page: number
           <Pagination meta={leads.data.meta.pagination} noun="leads" onPage={onPage} />
         </>
       )}
+      {assigning && <AssignLeadsDialog leadIds={[...selected]} onClose={() => setAssigning(false)} onDone={() => setSelected(new Set())} />}
     </Card>
   )
 }

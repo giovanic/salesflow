@@ -155,11 +155,15 @@ function ActivityItem({ activity }: { activity: Activity }) {
   )
 }
 
-function display(value: unknown): string {
+function display(value: unknown, field?: string): string {
   if (value === null || value === undefined || value === '') return '—'
+  if (field === 'scheduled_at' && typeof value === 'string') return formatDateTime(value)
   if (Array.isArray(value)) return value.length ? value.join(', ') : '—'
   return String(value)
 }
+
+// Como o lead chegou ao responsável; a troca manual não ganha complemento.
+const assignmentVia: Record<string, string> = { auto_assign: 'por distribuição automática', bulk_assign: 'em lote' }
 
 function HistoryItem({ event }: { event: HistoryEvent }) {
   const changes = Object.entries(event.changeset).filter(([field]) => field !== 'lost_reason')
@@ -169,6 +173,7 @@ function HistoryItem({ event }: { event: HistoryEvent }) {
       <p className="text-slate-900">
         <span className="font-medium">{historyLabels[event.action] ?? event.action}</span>
         {event.metadata.import_id ? <span className="text-slate-500"> via importação</span> : null}
+        {assignmentVia[String(event.metadata.via)] && <span className="text-slate-500"> {assignmentVia[String(event.metadata.via)]}</span>}
       </p>
       {event.action !== 'created' && changes.length > 0 && (
         <ul className="mt-1 space-y-0.5 text-slate-600">
@@ -176,7 +181,7 @@ function HistoryItem({ event }: { event: HistoryEvent }) {
             const [before, after] = Array.isArray(value) && value.length === 2 ? value : [undefined, value]
             return (
               <li key={field}>
-                <span className="text-slate-500">{fieldLabels[field] ?? field}:</span> {display(before)} → <span className="font-medium">{display(after)}</span>
+                <span className="text-slate-500">{fieldLabels[field] ?? field}:</span> {display(before, field)} → <span className="font-medium">{display(after, field)}</span>
               </li>
             )
           })}

@@ -44,6 +44,7 @@ export type LeadInput = {
   company?: CompanyInput
   pipeline_stage_id?: string
   owner_id?: string | null
+  auto_assign?: boolean
   source?: string | null
   estimated_value?: number | null
   lost_reason?: string | null
@@ -76,6 +77,10 @@ export type ActivityInput = {
   due_at?: string | null
   completed?: boolean
 }
+/** Minhas tarefas abertas, das atrasadas para as que vencem depois (dashboard). */
+export const useMyOpenTasks = (enabled = true) =>
+  useQuery({ queryKey: ['activities', 'mine'], queryFn: () => api.list<Activity>('/activities?mine=true&per_page=6'), enabled })
+
 export const useCreateActivity = () => useInvalidating((input: ActivityInput & Target) => api.post<Activity>('/activities', input))
 export const useUpdateActivity = () =>
   useInvalidating(({ id, ...input }: ActivityInput & { id: string }) => api.patch<Activity>(`/activities/${id}`, input))
@@ -101,6 +106,15 @@ export const useSaveTag = () =>
   useInvalidating(({ id, ...input }: { id?: string; name?: string; color?: string }) =>
     id ? api.patch<Tag>(`/tags/${id}`, input) : api.post<Tag>('/tags', input))
 export const useDeleteTag = () => useInvalidating((id: string) => api.delete(`/tags/${id}`))
+
+export type AssignResult = { assigned: number; by_owner: Array<{ user_id: string; name: string; count: number }> }
+
+/** Distribuição em lote: a uma pessoa (`owner_id`) ou repartida numa equipe (`team_id`). */
+export const useAssignLeads = () =>
+  useInvalidating(
+    (input: { lead_ids: string[]; owner_id?: string; team_id?: string }) => api.post<AssignResult>('/leads/assignments', input),
+    [...CRM_KEYS, 'analytics', 'teams'],
+  )
 
 /** Membros ativos, para escolher o responsável de um lead. */
 export const useActiveMembers = (enabled = true) =>

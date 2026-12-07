@@ -34,6 +34,20 @@ Todas com `organization_id NOT NULL` e **FK composta** `(organization_id, x_id)`
 
 Também: tabelas do Active Storage (UUID), extensão `pg_trgm` e uma migration de dados que cria as etapas padrão nas organizações existentes e adiciona `crm.configure` às funções de administrador e gestor comercial. As 12 migrations foram verificadas com rollback e nova execução (schema idêntico).
 
+## Sprint 3 — Operação SDR
+
+Mesmas regras: `organization_id NOT NULL`, FK composta e índices iniciados por `organization_id`.
+
+| Tabela | Principais colunas | Índices / restrições |
+|---|---|---|
+| `teams` | `name`, `description`, `manager_id`, `auto_assign`, `last_assigned_user_id` (ponteiro do rodízio) | nome único por organização (sem diferenciar maiúsculas) |
+| `team_memberships` | `team_id`, `user_id`, `receives_leads` | único `(organization_id, user_id)`: uma equipe por pessoa; cascade a partir da equipe |
+| `organizations.default_team_id` | equipe padrão da distribuição automática | FK com `ON DELETE SET NULL` |
+| `meetings` | `lead_id`, `booked_by_id`, `assigned_to_id`, `scheduled_at`, `duration_minutes` (5–480), `location`, `notes`, `status` (scheduled/held/no_show/canceled), `outcome`, `canceled_reason`, `status_changed_at`, `created_by_id` | único parcial: uma reunião `scheduled` por lead; checks de situação e duração; índices por `scheduled_at`, `assigned_to_id`, `booked_by_id` e `lead_id` |
+| `goals` | `metric`, `period` (week/month), `starts_on`, `target`, `user_id` **ou** `team_id`, `created_by_id` | check de exatamente um alvo e `target > 0`; único por (organização, alvo, indicador, período, início) |
+
+Histórico: `history_events.metadata` passa a guardar `owner_id` e `via` (`auto_assign`/`bulk_assign`) em `created` e `owner_changed`, e `to_kind` e `owner_id` em `stage_changed`. Uma migration de dados preenche `to_kind` dos eventos antigos quando o nome da etapa é único. Índices para os relatórios (atividades por autor e data, eventos de histórico por ação e data) foram escolhidos olhando o `EXPLAIN` com milhares de linhas. As 5 migrations foram verificadas com rollback e nova execução.
+
 ## Próximas sprints
 
 O modelo completo da especificação (CRM, campanhas, comunicação, IA, billing) entra por sprint, sempre com `organization_id NOT NULL`, índices iniciados por `organization_id` e FKs compostas quando uma linha referencia outra da mesma organização.

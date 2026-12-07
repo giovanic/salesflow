@@ -5,6 +5,7 @@ import { Alert, Badge, Button, Card, CardHeader, InputField, PageHeader, PageLoa
 import { useSession } from '@/features/auth/session'
 import { useActiveMembers, useConfigureImport, useImport, usePipelineStages, useStartImport } from '@/features/crm/api'
 import { TagInput } from '@/features/crm/components/TagInput'
+import { AUTO_ASSIGN, autoAssignOption } from '@/features/crm/distribution'
 import { importKindLabels, legalBasisOptions } from '@/features/crm/labels'
 import { ApiError } from '@/lib/api'
 import type { DataImport, ImportOptions, ImportPreviewRow } from '@/lib/types'
@@ -34,7 +35,8 @@ export function ImportPage() {
 }
 
 function MappingStep({ item }: { item: DataImport }) {
-  const { can, user } = useSession()
+  const { can, user, organization } = useSession()
+  const autoAssignAvailable = Boolean(organization?.auto_assign_available)
   const configure = useConfigureImport()
   const start = useStartImport()
   const stages = usePipelineStages()
@@ -49,6 +51,12 @@ function MappingStep({ item }: { item: DataImport }) {
 
   const change = <K extends keyof ImportOptions>(key: K, value: ImportOptions[K]) => {
     setOptions({ ...options, [key]: value })
+    setPreview(null)
+  }
+  // Distribuição automática e responsável padrão se excluem: a API recusa os dois juntos.
+  const chooseOwner = (value: string) => {
+    const { owner_id: _owner, auto_assign: _auto, ...rest } = options
+    setOptions(value === AUTO_ASSIGN ? { ...rest, auto_assign: true } : { ...rest, ...(value ? { owner_id: value } : {}) })
     setPreview(null)
   }
   const mapColumn = (index: number, field: string) => {
@@ -123,9 +131,9 @@ function MappingStep({ item }: { item: DataImport }) {
                 onChange={(event) => change('pipeline_stage_id', event.target.value || undefined)}
                 options={(stages.data ?? []).filter((stage) => stage.kind === 'open').map((stage) => ({ value: stage.id, label: stage.name }))} />
               {canAssign ? (
-                <SelectField label="Responsável padrão" placeholder="Sem responsável" value={options.owner_id ?? ''}
-                  onChange={(event) => change('owner_id', event.target.value || undefined)}
-                  options={(members.data ?? []).map((member) => ({ value: member.id, label: member.name }))}
+                <SelectField label="Responsável padrão" placeholder="Sem responsável" value={options.auto_assign ? AUTO_ASSIGN : options.owner_id ?? ''}
+                  onChange={(event) => chooseOwner(event.target.value)}
+                  options={[...(autoAssignAvailable ? [autoAssignOption] : []), ...(members.data ?? []).map((member) => ({ value: member.id, label: member.name }))]}
                   hint="Usado quando a linha não tem o e-mail do responsável." />
               ) : (
                 <SelectField label="Responsável" value={options.owner_id ?? ''} onChange={(event) => change('owner_id', event.target.value || undefined)}

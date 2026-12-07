@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Link, useParams } from 'react-router'
 import { Alert, Button, Card, CardHeader, ColorBadge, PageHeader, PageLoader, SelectField } from '@/components/ui'
 import { useSession } from '@/features/auth/session'
+import { LeadMeetingsCard } from '@/features/meetings/LeadMeetingsCard'
 import { ApiError } from '@/lib/api'
 import { formatCurrency, formatDate, formatRelative } from '@/lib/format'
 import { toast } from '@/stores/toast'
@@ -20,8 +21,7 @@ export function LeadDetailPage() {
   const { can } = useSession()
   const lead = useLead(id)
   const stages = usePipelineStages()
-  const canAssign = can('leads.assign')
-  const members = useActiveMembers(canAssign)
+  const members = useActiveMembers(can('leads.assign'))
   const save = useSaveLead()
   const mover = useMoveLead()
   const [editing, setEditing] = useState(false)
@@ -29,7 +29,10 @@ export function LeadDetailPage() {
   if (lead.isPending) return <PageLoader />
   if (lead.isError) return <Alert tone="error">Lead não encontrado ou fora da sua carteira.</Alert>
   const l = lead.data
-  const manage = can('leads.manage')
+  // Executivo vê o lead pela reunião, mas não o edita (`can_edit` vem da API).
+  const editable = l.can_edit !== false
+  const manage = can('leads.manage') && editable
+  const canAssign = can('leads.assign') && editable
 
   const assign = async (ownerId: string) => {
     try {
@@ -79,6 +82,8 @@ export function LeadDetailPage() {
               {l.notes && <div className="col-span-2"><DetailField label="Observações"><span className="whitespace-pre-line">{l.notes}</span></DetailField></div>}
             </dl>
           </Card>
+
+          <LeadMeetingsCard lead={{ id: l.id, name: l.name }} />
 
           {l.contact && (
             <Card>

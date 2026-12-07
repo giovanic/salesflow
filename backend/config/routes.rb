@@ -35,6 +35,7 @@ Rails.application.routes.draw do
       end
       resources :companies, concerns: :with_history
       resources :contacts, concerns: :with_history
+      post "leads/assignments", to: "leads#assign", as: :lead_assignments
       resources :leads, concerns: :with_history
       resources :activities, only: %i[index create update destroy]
       resources :pipeline_stages, only: %i[index create update destroy] do
@@ -47,6 +48,18 @@ Rails.application.routes.draw do
       resources :data_exports, only: %i[index show create] do
         get :download, on: :member
       end
+
+      # Operação SDR (Sprint 3)
+      resources :teams, only: %i[index show create update destroy]
+      resources :meetings, only: %i[index show create update] do
+        post :status, on: :member
+      end
+      resources :goals, only: %i[index create update destroy] do
+        post :copy_previous, on: :collection
+      end
+      get "analytics/metrics", to: "analytics#metrics"
+      get "analytics/summary", to: "analytics#summary"
+      get "analytics/productivity", to: "analytics#productivity"
     end
   end
 end

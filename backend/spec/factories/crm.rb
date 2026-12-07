@@ -20,3 +20,9 @@ FactoryBot.define do
     subject { "Anotação" }
   end
 end
+
+FactoryBot.define do
+  factory :meeting do
+    scheduled_at { 1.day.from_now.change(hour: 10) }
+  end
+end

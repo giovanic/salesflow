@@ -8,6 +8,7 @@ class Organization < ApplicationRecord
   has_many :invitations, dependent: :destroy
   has_many :roles, dependent: :destroy
   has_many :audit_logs, dependent: :destroy
+  belongs_to :default_team, class_name: "Team", optional: true
 
   enum :status, STATUSES.index_by(&:itself), default: "active", validate: true
 
@@ -24,6 +25,14 @@ class Organization < ApplicationRecord
   before_validation :assign_slug, on: :create
 
   def onboarding_completed? = onboarding_completed_at.present?
+
+  # Leads sem responsável podem ser distribuídos pelo rodízio da equipe padrão.
+  # Funciona também fora do tenant (o serializer da organização aparece na lista de organizações do usuário).
+  def auto_assign_available?
+    return false unless default_team_id
+
+    ActsAsTenant.without_tenant { Team.exists?(id: default_team_id, organization_id: id, auto_assign: true) }
+  end
 
   private
 

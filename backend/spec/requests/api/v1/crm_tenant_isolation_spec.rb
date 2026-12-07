@@ -15,6 +15,8 @@ RSpec.describe "Isolamento do CRM entre organizações", type: :request, openapi
       activity = create(:activity, lead: lead, user: bob, subject: "Ligação B")
       import = DataImport.create!(kind: "companies", filename: "b.csv", user: bob)
       export = DataExport.create!(resource: "leads", user: bob)
+      create(:team, name: "Equipe B")
+      create(:meeting, lead: lead, booked_by: bob, assigned_to: bob)
       { company: company, contact: contact, lead: lead, activity: activity, tag: Tag.sole,
         stage: PipelineStage.entry, import: import, export: export }
     end
@@ -23,7 +25,7 @@ RSpec.describe "Isolamento do CRM entre organizações", type: :request, openapi
   before { sign_in_to(org_a, alice) }
 
   it "listagens trazem só dados da própria organização" do
-    %w[companies contacts leads tags data_imports data_exports].each do |resource|
+    %w[companies contacts leads tags data_imports data_exports teams meetings].each do |resource|
       get "/api/v1/#{resource}"
       expect(response).to have_http_status(:ok), resource
       expect(data).to eq([]), resource

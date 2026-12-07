@@ -13,6 +13,8 @@ export type Organization = {
   timezone: string
   locale: string
   onboarding_completed: boolean
+  /** Há equipe padrão com distribuição automática ligada. */
+  auto_assign_available: boolean
   created_at: string
 }
 
@@ -132,6 +134,8 @@ export type Lead = {
   tags: TagRef[]
   stage_changed_at: string
   last_activity_at: string | null
+  /** Quem consulta pode editar (falso para o executivo que só vê o lead pela reunião). */
+  can_edit?: boolean
   created_at: string
   updated_at: string
 }
@@ -177,6 +181,7 @@ export type ImportOptions = {
   tags?: string[]
   legal_basis?: LegalBasis
   owner_id?: string
+  auto_assign?: boolean
   pipeline_stage_id?: string
 }
 export type DataImport = {
@@ -215,4 +220,82 @@ export type DataExport = {
   expires_at: string | null
   finished_at: string | null
   created_at: string
+}
+
+// --- Operação SDR (Sprint 3) ----------------------------------------------------------------
+
+export type PersonRef = { id: string; name: string }
+
+export type TeamMember = {
+  user_id: string
+  name: string
+  receives_leads: boolean
+  status: 'active' | 'suspended' | 'removed'
+}
+
+export type Team = {
+  id: string
+  name: string
+  description: string | null
+  manager: PersonRef | null
+  auto_assign: boolean
+  default: boolean
+  members: TeamMember[]
+  created_at: string
+  updated_at: string
+}
+
+export type MetricKey =
+  | 'activities' | 'calls' | 'meetings_booked' | 'meetings_held' | 'leads_converted' | 'meetings_received' | 'meetings_attended'
+export type PortfolioKey = 'open_leads' | 'leads_received' | 'stale_leads'
+export type Metric = { key: MetricKey; label: string }
+
+export type Goal = {
+  id: string
+  metric: MetricKey
+  period: 'week' | 'month'
+  starts_on: string
+  target: number
+  user: PersonRef | null
+  team: PersonRef | null
+  progress: number | null
+  percent: number | null
+  created_at: string
+  updated_at: string
+}
+
+export type MeetingStatus = 'scheduled' | 'held' | 'no_show' | 'canceled'
+export type Meeting = {
+  id: string
+  lead: PersonRef
+  booked_by: PersonRef | null
+  assigned_to: PersonRef | null
+  scheduled_at: string
+  duration_minutes: number
+  location: string | null
+  notes: string | null
+  status: MeetingStatus
+  outcome: string | null
+  canceled_reason: string | null
+  status_changed_at: string | null
+  can_edit?: boolean
+  created_at: string
+  updated_at: string
+}
+
+export type AnalyticsSummary = {
+  period: { from: string; to: string }
+  totals: Record<MetricKey, number>
+  funnel: Array<{ stage: { id: string; name: string; kind: StageKind; color: ColorToken }; count: number; value: number }>
+  converted: number
+  lost: number
+  lost_reasons: Array<{ reason: string; count: number }>
+  meetings: Record<MeetingStatus, number> & { attendance_rate: number | null }
+}
+
+export type ProductivityRow = {
+  user: PersonRef
+  team: PersonRef | null
+  metrics: Record<MetricKey | PortfolioKey, number>
+  goals: Array<{ metric: MetricKey; target: number; progress: number; percent: number }>
 }

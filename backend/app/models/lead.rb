@@ -12,6 +12,11 @@ class Lead < ApplicationRecord
   belongs_to :owner, class_name: "User", optional: true
   belongs_to :created_by, class_name: "User", optional: true
   has_many :activities, dependent: :delete_all
+  has_many :meetings, dependent: :delete_all
+
+  # Como o responsável foi definido nesta gravação: "auto_assign" (rodízio) ou "bulk_assign" (lote).
+  # Vai para os metadados do histórico; sem valor, a troca de responsável é "manual".
+  attr_accessor :assignment_via
 
   # Etapa e responsável têm eventos próprios (stage_changed, owner_changed).
   tracks_history :source, :estimated_value, :notes, :contact_id, :company_id
@@ -44,6 +49,16 @@ class Lead < ApplicationRecord
   end
 
   def status = pipeline_stage&.kind
+
+  # Metadados lidos pelos indicadores (Analytics): o dono depois do evento e, na etapa, o tipo de destino.
+  def history_metadata_for(action)
+    case action
+    when "created" then { "owner_id" => owner_id, "via" => assignment_via }.reject { |key, value| key == "via" && value.nil? }
+    when "owner_changed" then { "owner_id" => owner_id, "via" => assignment_via || "manual" }
+    when "stage_changed" then { "to_kind" => pipeline_stage.kind, "owner_id" => owner_id }
+    else {}
+    end
+  end
 
   private
 
@@ -85,11 +100,12 @@ class Lead < ApplicationRecord
     before = PipelineStage.find_by(id: pipeline_stage_id_before_last_save)
     changeset = { "stage" => [ before&.name, pipeline_stage.name ] }
     changeset["lost_reason"] = lost_reason if lost_reason
-    record_history!("stage_changed", changeset)
+    record_history!("stage_changed", changeset, metadata: history_metadata_for("stage_changed"))
   end
 
   def record_owner_change
     before = User.find_by(id: owner_id_before_last_save)
-    record_history!("owner_changed", { "owner" => [ before&.name, owner&.name ] })
+    record_history!("owner_changed", { "owner" => [ before&.name, owner&.name ] },
+      metadata: history_metadata_for("owner_changed"))
   end
 end

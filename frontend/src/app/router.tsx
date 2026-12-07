@@ -25,6 +25,9 @@ import { PipelineSettingsPage } from '@/features/pipeline/PipelineSettingsPage'
 import { SettingsLayout } from '@/features/organization/SettingsLayout'
 import { ComingSoonPage } from '@/features/placeholder/ComingSoonPage'
 import { RolesPage } from '@/features/roles/RolesPage'
+import { MeetingsPage } from '@/features/meetings/MeetingsPage'
+import { ReportsPage } from '@/features/analytics/ReportsPage'
+import { TeamsPage } from '@/features/teams/TeamsPage'
 import { RequireAuth, RequireGuest, RequireOrganization, RequirePermission } from './guards'
 import { navigation } from './navigation'
 import { NotFoundPage } from './NotFoundPage'
@@ -64,6 +67,9 @@ export const routes = [
               { path: '/dados', element: <RequirePermission permission={['leads.import', 'data.export']}><DataPage /></RequirePermission> },
               { path: '/dados/importar', element: <RequirePermission permission="leads.import"><ImportUploadPage /></RequirePermission> },
               { path: '/dados/importacoes/:id', element: <RequirePermission permission="leads.import"><ImportPage /></RequirePermission> },
+              { path: '/equipe', element: <RequirePermission permission="teams.read"><TeamsPage /></RequirePermission> },
+              { path: '/reunioes', element: <RequirePermission permission="meetings.read"><MeetingsPage /></RequirePermission> },
+              { path: '/relatorios', element: <RequirePermission permission="analytics.read"><ReportsPage /></RequirePermission> },
               ...navigation
                 .filter((item) => item.sprint)
                 .map((item) => ({
