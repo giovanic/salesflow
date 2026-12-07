@@ -65,6 +65,10 @@ Rails.application.routes.draw do
       resources :channel_accounts, only: %i[index show create update destroy] do
         post :test, on: :member
       end
+      put "contacts/:contact_id/consents/:channel", to: "contact_consents#update", as: :contact_consent
+      resources :suppressions, only: %i[index create destroy]
+      get "unsubscribe/:token", to: "unsubscribes#show", as: :unsubscribe
+      post "unsubscribe/:token", to: "unsubscribes#create"
     end
   end
 end

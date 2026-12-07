@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_07_100000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_07_100100) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "citext"
   enable_extension "pg_catalog.plpgsql"
@@ -109,10 +109,10 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_07_100000) do
     t.index ["organization_id", "channel"], name: "index_channel_accounts_one_default_per_channel", unique: true, where: "\"default\""
     t.index ["organization_id", "id"], name: "index_channel_accounts_on_organization_id_and_id", unique: true
     t.index ["webhook_token"], name: "index_channel_accounts_on_webhook_token", unique: true
-    t.check_constraint "channel::text = ANY (ARRAY['email'::character varying, 'whatsapp'::character varying]::text[])", name: "channel_accounts_channel_check"
+    t.check_constraint "channel::text = ANY (ARRAY['email'::character varying::text, 'whatsapp'::character varying::text])", name: "channel_accounts_channel_check"
     t.check_constraint "daily_limit >= 1 AND daily_limit <= 10000", name: "channel_accounts_daily_limit_check"
-    t.check_constraint "provider::text = ANY (ARRAY['smtp_imap'::character varying, 'whatsapp_cloud'::character varying, 'sandbox'::character varying]::text[])", name: "channel_accounts_provider_check"
-    t.check_constraint "status::text = ANY (ARRAY['active'::character varying, 'error'::character varying, 'disabled'::character varying]::text[])", name: "channel_accounts_status_check"
+    t.check_constraint "provider::text = ANY (ARRAY['smtp_imap'::character varying::text, 'whatsapp_cloud'::character varying::text, 'sandbox'::character varying::text])", name: "channel_accounts_provider_check"
+    t.check_constraint "status::text = ANY (ARRAY['active'::character varying::text, 'error'::character varying::text, 'disabled'::character varying::text])", name: "channel_accounts_status_check"
   end
 
   create_table "companies", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
@@ -140,6 +140,22 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_07_100000) do
     t.index ["organization_id", "id"], name: "index_companies_on_organization_id_and_id", unique: true
   end
 
+  create_table "contact_consents", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+    t.uuid "organization_id", null: false
+    t.uuid "contact_id", null: false
+    t.string "channel", null: false
+    t.string "status", null: false
+    t.string "source", null: false
+    t.datetime "recorded_at", null: false
+    t.uuid "recorded_by_id"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["organization_id", "contact_id", "channel"], name: "idx_on_organization_id_contact_id_channel_8b72ecff2a", unique: true
+    t.index ["organization_id", "id"], name: "index_contact_consents_on_organization_id_and_id", unique: true
+    t.check_constraint "channel::text = ANY (ARRAY['email'::character varying, 'whatsapp'::character varying, 'phone'::character varying]::text[])", name: "contact_consents_channel_check"
+    t.check_constraint "status::text = ANY (ARRAY['opted_in'::character varying, 'opted_out'::character varying]::text[])", name: "contact_consents_status_check"
+  end
+
   create_table "contacts", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
     t.uuid "organization_id", null: false
     t.uuid "company_id"
@@ -154,11 +170,13 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_07_100000) do
     t.uuid "created_by_id"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.string "phone_e164"
     t.index ["name"], name: "index_contacts_on_name_trgm", opclass: :gin_trgm_ops, using: :gin
     t.index ["organization_id", "company_id"], name: "index_contacts_on_organization_id_and_company_id"
     t.index ["organization_id", "created_at"], name: "index_contacts_on_organization_id_and_created_at"
     t.index ["organization_id", "email"], name: "index_contacts_on_organization_id_and_email", unique: true, where: "(email IS NOT NULL)"
     t.index ["organization_id", "id"], name: "index_contacts_on_organization_id_and_id", unique: true
+    t.index ["organization_id", "phone_e164"], name: "index_contacts_on_organization_id_and_phone_e164", where: "(phone_e164 IS NOT NULL)"
     t.check_constraint "legal_basis::text = ANY (ARRAY['legitimate_interest'::character varying::text, 'consent'::character varying::text, 'contract'::character varying::text, 'legal_obligation'::character varying::text])", name: "contacts_legal_basis_check"
   end
 
@@ -384,6 +402,23 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_07_100000) do
     t.index ["user_id"], name: "index_sessions_on_user_id"
   end
 
+  create_table "suppressions", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+    t.uuid "organization_id", null: false
+    t.string "channel", null: false
+    t.string "address", null: false
+    t.string "reason", null: false
+    t.uuid "source_message_id"
+    t.uuid "created_by_id"
+    t.string "notes", limit: 500
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["organization_id", "channel", "address"], name: "index_suppressions_on_organization_id_and_channel_and_address", unique: true
+    t.index ["organization_id", "created_at"], name: "index_suppressions_on_organization_id_and_created_at"
+    t.index ["organization_id", "id"], name: "index_suppressions_on_organization_id_and_id", unique: true
+    t.check_constraint "channel::text = ANY (ARRAY['email'::character varying, 'whatsapp'::character varying, 'phone'::character varying]::text[])", name: "suppressions_channel_check"
+    t.check_constraint "reason::text = ANY (ARRAY['unsubscribed'::character varying, 'bounced'::character varying, 'complained'::character varying, 'manual'::character varying, 'whatsapp_opt_out'::character varying]::text[])", name: "suppressions_reason_check"
+  end
+
   create_table "taggings", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
     t.uuid "organization_id", null: false
     t.uuid "tag_id", null: false
@@ -454,6 +489,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_07_100000) do
   add_foreign_key "channel_accounts", "users", on_delete: :nullify
   add_foreign_key "companies", "organizations", on_delete: :cascade
   add_foreign_key "companies", "users", column: "created_by_id", on_delete: :nullify
+  add_foreign_key "contact_consents", "contacts", column: ["organization_id", "contact_id"], primary_key: ["organization_id", "id"], on_delete: :cascade
+  add_foreign_key "contact_consents", "organizations", on_delete: :cascade
+  add_foreign_key "contact_consents", "users", column: "recorded_by_id", on_delete: :nullify
   add_foreign_key "contacts", "companies", column: ["organization_id", "company_id"], primary_key: ["organization_id", "id"]
   add_foreign_key "contacts", "organizations", on_delete: :cascade
   add_foreign_key "contacts", "users", column: "created_by_id", on_delete: :nullify
@@ -491,6 +529,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_07_100000) do
   add_foreign_key "roles", "organizations", on_delete: :cascade
   add_foreign_key "sessions", "organizations", column: "current_organization_id", on_delete: :nullify
   add_foreign_key "sessions", "users", on_delete: :cascade
+  add_foreign_key "suppressions", "organizations", on_delete: :cascade
+  add_foreign_key "suppressions", "users", column: "created_by_id", on_delete: :nullify
   add_foreign_key "taggings", "organizations", on_delete: :cascade
   add_foreign_key "taggings", "tags", column: ["organization_id", "tag_id"], primary_key: ["organization_id", "id"], on_delete: :cascade
   add_foreign_key "tags", "organizations", on_delete: :cascade

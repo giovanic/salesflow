@@ -11,6 +11,7 @@ class Contact < ApplicationRecord
   belongs_to :created_by, class_name: "User", optional: true
   has_many :leads, dependent: :restrict_with_error
   has_many :activities
+  has_many :consents, class_name: "ContactConsent", dependent: :delete_all
 
   tracks_history :name, :email, :phone, :job_title, :linkedin_url, :notes, :source, :legal_basis, :company_id
 
@@ -30,12 +31,15 @@ class Contact < ApplicationRecord
   validates :legal_basis, inclusion: { in: LEGAL_BASES, message: "deve ser uma base legal válida" }
   validate :company_in_same_organization
 
+  before_validation { self.phone_e164 = Privacy::Phone.e164(phone) }
   before_destroy :detach_activities, prepend: false
 
   scope :search, ->(term) {
     pattern = "%#{sanitize_sql_like(term.to_s.squish)}%"
     where("contacts.name ILIKE :p OR contacts.email ILIKE :p OR contacts.phone ILIKE :p", p: pattern)
   }
+
+  def consent_for(channel) = consents.find { |consent| consent.channel == channel }
 
   private
 
