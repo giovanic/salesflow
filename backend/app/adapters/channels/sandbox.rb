@@ -6,7 +6,17 @@ module Channels
       @account = account
     end
 
+    # Modelos de exemplo para montar cadências sem uma conta real da Meta.
+    TEMPLATES = [
+      { "name" => "primeiro_contato", "language" => "pt_BR",
+        "body" => "Olá {{1}}, tudo bem? Aqui é {{2}}. Posso te mandar uma ideia rápida sobre como ganhar tempo na prospecção?",
+        "params_count" => 2 },
+      { "name" => "retomar_contato", "language" => "pt_BR",
+        "body" => "Oi {{1}}, voltando ao assunto: faz sentido conversarmos 15 minutos esta semana?", "params_count" => 1 }
+    ].freeze
+
     def test_connection = true
+    def sync_templates = TEMPLATES.map(&:dup)
 
     def deliver(message)
       return Result.new(provider_message_id: "sandbox.#{SecureRandom.uuid}") if message.channel == "whatsapp"

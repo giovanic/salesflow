@@ -1130,6 +1130,96 @@ paths:
                     - updated_at
                 required:
                 - data
+  "/api/v1/channel_accounts/{id}/sync_templates":
+    post:
+      summary: sync_templates
+      tags:
+      - Api::V1::ChannelAccount
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              properties: {}
+      responses:
+        '200':
+          description: o administrador sincroniza os modelos da conta
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      id:
+                        type: string
+                      channel:
+                        type: string
+                      provider:
+                        type: string
+                      name:
+                        type: string
+                      user:
+                        type: 'null'
+                      default:
+                        type: boolean
+                      status:
+                        type: string
+                      status_message:
+                        type: 'null'
+                      daily_limit:
+                        type: integer
+                      settings:
+                        type: object
+                        properties:
+                          display_phone:
+                            type: string
+                          templates_synced_at:
+                            type: string
+                          templates_count:
+                            type: integer
+                        required:
+                        - display_phone
+                        - templates_synced_at
+                        - templates_count
+                      has_credentials:
+                        type: boolean
+                      webhook_url:
+                        type: 'null'
+                      verify_token:
+                        type: 'null'
+                      last_checked_at:
+                        type: 'null'
+                      created_at:
+                        type: string
+                      updated_at:
+                        type: string
+                    required:
+                    - id
+                    - channel
+                    - provider
+                    - name
+                    - user
+                    - default
+                    - status
+                    - status_message
+                    - daily_limit
+                    - settings
+                    - has_credentials
+                    - webhook_url
+                    - verify_token
+                    - last_checked_at
+                    - created_at
+                    - updated_at
+                required:
+                - data
   "/api/v1/channel_accounts/{id}/test":
     post:
       summary: test
@@ -5387,6 +5477,184 @@ paths:
                     - already
                 required:
                 - data
+  "/api/v1/whatsapp_templates":
+    get:
+      summary: index
+      tags:
+      - Api::V1::WhatsappTemplate
+      responses:
+        '200':
+          description: quem monta cadências lê os modelos da conta padrão
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        body:
+                          type: string
+                        name:
+                          type: string
+                        language:
+                          type: string
+                        params_count:
+                          type: integer
+                      required:
+                      - body
+                      - name
+                      - language
+                      - params_count
+                required:
+                - data
+  "/webhooks/whatsapp/{token}":
+    get:
+      summary: verify
+      tags:
+      - Webhooks::Whatsapp
+      parameters:
+      - name: token
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: hub.mode
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: hub.verify_token
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: hub.challenge
+        in: query
+        required: false
+        schema:
+          type: integer
+      responses:
+        '200':
+          description: devolve o desafio com o token de verificação certo
+          content:
+            text/plain:
+              schema:
+                type: string
+    post:
+      summary: receive
+      tags:
+      - Webhooks::Whatsapp
+      parameters:
+      - name: token
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                object:
+                  type: string
+                entry:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      id:
+                        type: string
+                      changes:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            value:
+                              type: object
+                              properties:
+                                messaging_product:
+                                  type: string
+                                metadata:
+                                  type: object
+                                  properties:
+                                    display_phone_number:
+                                      type: string
+                                    phone_number_id:
+                                      type: string
+                                  required:
+                                  - display_phone_number
+                                  - phone_number_id
+                                messages:
+                                  type: array
+                                  items:
+                                    type: object
+                                    properties:
+                                      from:
+                                        type: string
+                                      id:
+                                        type: string
+                                      timestamp:
+                                        type: string
+                                      type:
+                                        type: string
+                                      text:
+                                        type: object
+                                        properties:
+                                          body:
+                                            type: string
+                                        required:
+                                        - body
+                                    required:
+                                    - from
+                                    - id
+                                    - timestamp
+                                    - type
+                                    - text
+                                contacts:
+                                  type: array
+                                  items:
+                                    type: object
+                                    properties:
+                                      profile:
+                                        type: object
+                                        properties:
+                                          name:
+                                            type: string
+                                        required:
+                                        - name
+                                      wa_id:
+                                        type: string
+                                    required:
+                                    - profile
+                                    - wa_id
+                              required:
+                              - messaging_product
+                              - metadata
+                              - messages
+                              - contacts
+                            field:
+                              type: string
+                          required:
+                          - value
+                          - field
+                    required:
+                    - id
+                    - changes
+              required:
+              - object
+              - entry
+      responses:
+        '200':
+          description: o mesmo webhook duas vezes grava cada evento uma vez (teste
+            crítico 5)
+          content:
+            text/html:
+              schema:
+                type: string
 components:
   securitySchemes:
     cookieSession:

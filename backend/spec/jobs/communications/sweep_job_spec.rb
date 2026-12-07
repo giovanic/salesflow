@@ -45,6 +45,28 @@ RSpec.describe Communications::SweepJob do
     expect(ActionMailer::Base.deliveries.size).to eq(1)
   end
 
+  it "reprocessa eventos de webhook pendentes há mais de 2 minutos e os presos em processamento" do
+    whatsapp = within_tenant(org) { create(:channel_account, :whatsapp_sandbox) }
+    pending, recent, stuck = within_tenant(org) do
+      %w[a b c].map do |id|
+        WebhookEvent.create!(channel_account: whatsapp, provider: "whatsapp_cloud", external_id: id, event_type: "status",
+          payload: { "id" => id, "status" => "delivered" }, received_at: Time.current)
+      end
+    end
+    within_tenant(org) do
+      WebhookEvent.where(id: pending.id).update_all(updated_at: 3.minutes.ago)
+      WebhookEvent.where(id: stuck.id).update_all(status: "processing", updated_at: 11.minutes.ago)
+    end
+    clear_enqueued_jobs
+
+    described_class.perform_now
+
+    ids = enqueued_jobs.select { |job| job["job_class"] == "ProcessWebhookEventJob" }.map { |job| job["arguments"].last }
+    expect(ids).to contain_exactly(pending.id, stuck.id)
+    expect(stuck.reload.status).to eq("pending")
+    expect(recent.reload.status).to eq("pending")
+  end
+
   it "está agendado a cada minuto no sidekiq-cron" do
     schedule = YAML.load_file(Rails.root.join("config/schedule.yml"))
     entry = schedule.values.find { |job| job["class"] == "Communications::SweepJob" }

@@ -2,6 +2,10 @@ Rails.application.routes.draw do
   get "up" => "rails/health#show", as: :rails_health_check
   get "health/ready" => "health#show"
 
+  # Webhooks de provedores (sem sessão; a conta vem do token da URL).
+  get "webhooks/whatsapp/:token", to: "webhooks/whatsapp#verify", as: :whatsapp_webhook
+  post "webhooks/whatsapp/:token", to: "webhooks/whatsapp#receive"
+
   namespace :api, defaults: { format: :json } do
     namespace :v1 do
       scope :auth, module: :auth do
@@ -64,7 +68,9 @@ Rails.application.routes.draw do
       # Comunicações (Sprint 4)
       resources :channel_accounts, only: %i[index show create update destroy] do
         post :test, on: :member
+        post :sync_templates, on: :member
       end
+      resources :whatsapp_templates, only: :index
       put "contacts/:contact_id/consents/:channel", to: "contact_consents#update", as: :contact_consent
       resources :suppressions, only: %i[index create destroy]
       get "unsubscribe/:token", to: "unsubscribes#show", as: :unsubscribe

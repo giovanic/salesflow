@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_07_100200) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_07_100300) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "citext"
   enable_extension "pg_catalog.plpgsql"
@@ -197,8 +197,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_07_100200) do
     t.index ["organization_id", "id"], name: "index_conversations_on_organization_id_and_id", unique: true
     t.index ["organization_id", "lead_id"], name: "index_conversations_on_organization_id_and_lead_id"
     t.index ["organization_id", "status", "last_message_at"], name: "idx_on_organization_id_status_last_message_at_c1925846ad"
-    t.check_constraint "channel::text = ANY (ARRAY['email'::character varying, 'whatsapp'::character varying]::text[])", name: "conversations_channel_check"
-    t.check_constraint "status::text = ANY (ARRAY['open'::character varying, 'closed'::character varying]::text[])", name: "conversations_status_check"
+    t.check_constraint "channel::text = ANY (ARRAY['email'::character varying::text, 'whatsapp'::character varying::text])", name: "conversations_channel_check"
+    t.check_constraint "status::text = ANY (ARRAY['open'::character varying::text, 'closed'::character varying::text])", name: "conversations_status_check"
   end
 
   create_table "data_exports", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
@@ -396,6 +396,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_07_100200) do
     t.datetime "received_at"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.boolean "compliance_notice", default: false, null: false
     t.index ["channel_account_id", "provider_message_id"], name: "index_messages_on_channel_account_id_and_provider_message_id", unique: true, where: "(provider_message_id IS NOT NULL)"
     t.index ["channel_account_id", "sent_at"], name: "index_messages_on_channel_account_id_and_sent_at", where: "((direction)::text = 'outbound'::text)"
     t.index ["organization_id", "contact_id", "created_at"], name: "idx_on_organization_id_contact_id_created_at_97439576dc"
@@ -404,10 +405,10 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_07_100200) do
     t.index ["organization_id", "id"], name: "index_messages_on_organization_id_and_id", unique: true
     t.index ["organization_id", "idempotency_key"], name: "index_messages_on_organization_id_and_idempotency_key", unique: true, where: "(idempotency_key IS NOT NULL)"
     t.index ["organization_id", "step_run_id"], name: "index_messages_on_organization_id_and_step_run_id", where: "(step_run_id IS NOT NULL)"
-    t.index ["status", "next_attempt_at"], name: "index_messages_pending_delivery", where: "((status)::text = ANY ((ARRAY['queued'::character varying, 'sending'::character varying])::text[]))"
-    t.check_constraint "channel::text = ANY (ARRAY['email'::character varying, 'whatsapp'::character varying]::text[])", name: "messages_channel_check"
-    t.check_constraint "direction::text = ANY (ARRAY['outbound'::character varying, 'inbound'::character varying]::text[])", name: "messages_direction_check"
-    t.check_constraint "status::text = ANY (ARRAY['queued'::character varying, 'sending'::character varying, 'sent'::character varying, 'delivered'::character varying, 'read'::character varying, 'failed'::character varying, 'bounced'::character varying, 'canceled'::character varying, 'received'::character varying]::text[])", name: "messages_status_check"
+    t.index ["status", "next_attempt_at"], name: "index_messages_pending_delivery", where: "((status)::text = ANY (ARRAY[('queued'::character varying)::text, ('sending'::character varying)::text]))"
+    t.check_constraint "channel::text = ANY (ARRAY['email'::character varying::text, 'whatsapp'::character varying::text])", name: "messages_channel_check"
+    t.check_constraint "direction::text = ANY (ARRAY['outbound'::character varying::text, 'inbound'::character varying::text])", name: "messages_direction_check"
+    t.check_constraint "status::text = ANY (ARRAY['queued'::character varying::text, 'sending'::character varying::text, 'sent'::character varying::text, 'delivered'::character varying::text, 'read'::character varying::text, 'failed'::character varying::text, 'bounced'::character varying::text, 'canceled'::character varying::text, 'received'::character varying::text])", name: "messages_status_check"
   end
 
   create_table "organizations", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
@@ -543,6 +544,26 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_07_100200) do
     t.index ["email"], name: "index_users_on_email", unique: true
   end
 
+  create_table "webhook_events", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+    t.uuid "organization_id", null: false
+    t.uuid "channel_account_id", null: false
+    t.string "provider", null: false
+    t.string "external_id", null: false
+    t.string "event_type", null: false
+    t.jsonb "payload", default: {}, null: false
+    t.string "status", default: "pending", null: false
+    t.integer "attempts", default: 0, null: false
+    t.string "error_message", limit: 500
+    t.datetime "received_at", null: false
+    t.datetime "processed_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["channel_account_id", "external_id"], name: "index_webhook_events_on_channel_account_id_and_external_id", unique: true
+    t.index ["organization_id", "id"], name: "index_webhook_events_on_organization_id_and_id", unique: true
+    t.index ["status", "updated_at"], name: "index_webhook_events_pending", where: "((status)::text = ANY ((ARRAY['pending'::character varying, 'processing'::character varying])::text[]))"
+    t.check_constraint "status::text = ANY (ARRAY['pending'::character varying, 'processing'::character varying, 'processed'::character varying, 'failed'::character varying, 'ignored'::character varying]::text[])", name: "webhook_events_status_check"
+  end
+
   add_foreign_key "active_storage_attachments", "active_storage_blobs", column: "blob_id"
   add_foreign_key "active_storage_variant_records", "active_storage_blobs", column: "blob_id"
   add_foreign_key "activities", "companies", column: ["organization_id", "company_id"], primary_key: ["organization_id", "id"], on_delete: :cascade
@@ -616,4 +637,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_07_100200) do
   add_foreign_key "team_memberships", "users", on_delete: :cascade
   add_foreign_key "teams", "organizations", on_delete: :cascade
   add_foreign_key "teams", "users", column: "manager_id", on_delete: :nullify
+  add_foreign_key "webhook_events", "channel_accounts", column: ["organization_id", "channel_account_id"], primary_key: ["organization_id", "id"], on_delete: :cascade
+  add_foreign_key "webhook_events", "organizations", on_delete: :cascade
 end

@@ -7,6 +7,7 @@ module Messaging
   class Deliver < ApplicationService
     RETRY_DELAYS = [ 1, 5, 15, 60, 180 ].map(&:minutes).freeze
     MAX_ATTEMPTS = RETRY_DELAYS.size + 1
+    OUTSIDE_WINDOW = "Mais de 24 h desde a última mensagem do contato: use um modelo aprovado".freeze
 
     def initialize(message:)
       @message = message
@@ -19,8 +20,11 @@ module Messaging
       return finish(status: "failed", error_code: "no_channel_account", error_message: "Conta excluída") if account.nil?
       return release if !account.active?
 
-      verdict = Privacy::Eligibility.check(contact: @message.contact, channel: @message.channel)
-      return finish(status: "canceled", error_code: verdict.reason, error_message: NotEligible::REASONS[verdict.reason]) unless verdict.ok
+      unless @message.compliance_notice
+        verdict = Privacy::Eligibility.check(contact: @message.contact, channel: @message.channel)
+        return finish(status: "canceled", error_code: verdict.reason, error_message: NotEligible::REASONS[verdict.reason]) unless verdict.ok
+      end
+      return finish(status: "failed", error_code: "outside_window", error_message: OUTSIDE_WINDOW) if outside_window?
       return release(next_attempt_at: next_day_start) if daily_limit_reached?(account)
 
       with_enrollment_lock do |stopped_reason|
@@ -85,6 +89,11 @@ module Messaging
     # do passo. Sem cadência, envia direto.
     def with_enrollment_lock = yield(nil)
     def after_final_failure = nil
+
+    # Texto livre no WhatsApp só até 24 h depois da última mensagem do contato (regra da Meta).
+    def outside_window?
+      @message.channel == "whatsapp" && @message.template_name.blank? && !@message.conversation.whatsapp_window_open?
+    end
 
     def daily_limit_reached?(account)
       return false unless @message.channel == "email"

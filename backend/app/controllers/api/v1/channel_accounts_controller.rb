@@ -46,6 +46,13 @@ module Api
         render_data(ChannelAccountSerializer.one(account.reload))
       end
 
+      def sync_templates
+        account = find_account
+        authorize account
+        Channels::SyncTemplates.call(account: account)
+        render_data(ChannelAccountSerializer.one(account.reload))
+      end
+
       private
 
       def find_account = policy_scope(ChannelAccount).includes(:user).find(params[:id])

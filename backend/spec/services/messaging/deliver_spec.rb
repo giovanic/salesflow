@@ -127,6 +127,33 @@ RSpec.describe Messaging::Deliver do
     end
   end
 
+  describe "WhatsApp em texto livre" do
+    let(:whatsapp) { within_tenant(org) { create(:channel_account, :whatsapp_sandbox, default: true) } }
+
+    def whatsapp_text
+      within_tenant(org) do
+        contact.update!(phone: "(11) 98888-7777")
+        Privacy::RecordConsent.call(contact: contact, channel: "whatsapp", status: "opted_in", source: "Site")
+        Messaging::Enqueue.call(contact: contact, lead: lead, channel: "whatsapp", account: whatsapp, body: "Oi",
+          idempotency_key: SecureRandom.hex)
+      end
+    end
+
+    it "falha fora da janela de 24 h da última mensagem do contato" do
+      message = whatsapp_text
+      message.conversation.update!(last_inbound_at: 25.hours.ago)
+      deliver(message)
+      expect(message.reload).to have_attributes(status: "failed", error_code: "outside_window")
+    end
+
+    it "sai dentro da janela" do
+      message = whatsapp_text
+      message.conversation.update!(last_inbound_at: 2.hours.ago)
+      deliver(message)
+      expect(message.reload.status).to eq("sent")
+    end
+  end
+
   it "o job enfileirado após o commit entrega a mensagem" do
     perform_enqueued_jobs { enqueue }
     expect(within_tenant(org) { Message.last.status }).to eq("sent")
