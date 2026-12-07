@@ -24,6 +24,17 @@ class LeadPolicy < ApplicationPolicy
     Meeting.exists?(lead_id: record.id, assigned_to_id: context.user&.id)
   end
 
+  # Leads que a pessoa pode alterar (o executivo que só vê o lead pela reunião fica de fora).
+  class EditableScope < ApplicationPolicy::Scope
+    def resolve
+      base = super
+      return base if context.can?("leads.read_all")
+      return base.where(owner_id: context.user.id) if context.can?("leads.read")
+
+      base.none
+    end
+  end
+
   class Scope < ApplicationPolicy::Scope
     def resolve
       base = super

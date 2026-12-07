@@ -38,7 +38,8 @@ module Api
       # POST /leads/assignments — distribuição em lote (a uma pessoa ou repartida numa equipe).
       def assign
         authorize Lead
-        result = Distribution::BulkAssign.call(leads: policy_scope(Lead), lead_ids: params.require(:lead_ids),
+        leads = policy_scope(Lead, policy_scope_class: LeadPolicy::EditableScope)
+        result = Distribution::BulkAssign.call(leads: leads, lead_ids: params.require(:lead_ids),
           owner_id: params[:owner_id], team_id: params[:team_id])
         render_data(result)
       end

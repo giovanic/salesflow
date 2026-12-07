@@ -7,6 +7,8 @@ module Meetings
     def initialize(meeting:, attributes:)
       @meeting = meeting
       @attributes = attributes.to_h.symbolize_keys.slice(*ATTRIBUTES)
+      # Quem agendou recebe o crédito nos indicadores e metas: definido só na criação.
+      @attributes.delete(:booked_by_id) if meeting.persisted?
     end
 
     def call

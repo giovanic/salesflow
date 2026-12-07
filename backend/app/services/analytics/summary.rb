@@ -20,7 +20,7 @@ module Analytics
     private
 
     def totals
-      counts = Counter.call(period: @period, user_ids: @audience.user_ids).values
+      counts = Counter.call(period: @period, user_ids: @audience.user_ids, keep_unowned: @audience.all?).values
       METRIC_KEYS.index_with { |metric| counts.sum { _1[metric].to_i } }
     end
 

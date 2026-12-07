@@ -194,6 +194,21 @@ RSpec.describe "Reuniões", type: :request do
     end
   end
 
+  it "quem agendou só é definido na criação e precisa ser membro ativo", openapi: false do
+    sign_in_to(org, manager)
+    outsider = create(:user)
+    book(booked_by_id: outsider.id)
+    expect(response).to have_http_status(:unprocessable_content)
+
+    book(booked_by_id: sdr.id)
+    expect(response).to have_http_status(:created)
+    expect(data["booked_by"]["id"]).to eq(sdr.id)
+
+    patch "/api/v1/meetings/#{data["id"]}", params: { booked_by_id: other_sdr.id }, as: :json
+    expect(response).to have_http_status(:ok)
+    expect(data["booked_by"]["id"]).to eq(sdr.id)
+  end
+
   it "reunião de outra organização não existe", openapi: false do
     other_org = create_organization
     foreign = within_tenant(other_org) do

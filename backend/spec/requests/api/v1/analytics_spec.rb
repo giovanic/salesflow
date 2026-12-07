@@ -121,6 +121,28 @@ RSpec.describe "Indicadores", type: :request do
       expect(data.map { _1["user"]["name"] }).to include("Zeca Antigo")
     end
 
+    it "o total de convertidos da organização inclui conversões sem dono registrado", openapi: false do
+      within_tenant(org) do
+        lead = create(:lead, owner: nil)
+        lead.update!(pipeline_stage: PipelineStage.find_by!(kind: "won"))
+        # Evento anterior à Sprint 3: sem owner_id no metadata.
+        HistoryEvent.where(subject: lead, action: "stage_changed").update_all("metadata = metadata - 'owner_id'")
+      end
+
+      get "/api/v1/analytics/summary", params: december
+      expect(data["converted"]).to eq(2)
+      expect(data["totals"]["leads_converted"]).to eq(data["converted"])
+    end
+
+    it "pessoa de outra organização não existe no filtro", openapi: false do
+      stranger = create(:user, name: "Nome Alheio")
+      within_tenant(create_organization) { Membership.create!(user: stranger, role: Role.find_by!(key: "sdr")) }
+
+      get "/api/v1/analytics/productivity", params: { **december, user_id: stranger.id }
+      expect(response).to have_http_status(:not_found)
+      expect(response.body).not_to include("Nome Alheio")
+    end
+
     it "recusa período inválido", openapi: false do
       get "/api/v1/analytics/summary", params: { from: "2026-12-10", to: "2026-12-01" }
       expect(response).to have_http_status(:unprocessable_content)

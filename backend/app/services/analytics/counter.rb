@@ -7,16 +7,19 @@ module Analytics
     KEYS = (METRIC_KEYS + PORTFOLIO).freeze
     STALE_AFTER = 7.days
 
-    def initialize(period:, user_ids:)
+    # `keep_unowned`: guarda sob a chave nil o que não tem pessoa (eventos anteriores à Sprint 3, lead
+    # sem dono, reunião sem quem agendou), para o total da organização bater com as contagens diretas.
+    def initialize(period:, user_ids:, keep_unowned: false)
       @range = period.range
       @user_ids = user_ids
+      @keep_unowned = keep_unowned
     end
 
     def call
       result = Hash.new { |hash, key| hash[key] = {} }
       counts.each do |metric, by_user|
         by_user.each do |user_id, value|
-          next if user_id.nil? || value.zero?
+          next if (user_id.nil? && !@keep_unowned) || value.zero?
 
           result[user_id][metric] = (result[user_id][metric] || 0) + value
         end

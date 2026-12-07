@@ -23,6 +23,7 @@ class Meeting < ApplicationRecord
   validates :notes, length: { maximum: 10_000 }
   validates :canceled_reason, presence: true, if: :canceled?
   validate :assigned_to_is_active_member, if: -> { assigned_to_id.present? && will_save_change_to_assigned_to_id? }
+  validate :booked_by_is_active_member, if: -> { booked_by_id.present? && will_save_change_to_booked_by_id? }
   validate :lead_in_same_organization
   validate :single_scheduled_per_lead, if: :scheduled?
   validate :concluded_after_start, if: -> { will_save_change_to_status? && CONCLUDED.include?(status) }
@@ -42,6 +43,12 @@ class Meeting < ApplicationRecord
     return if Membership.active.exists?(user_id: assigned_to_id)
 
     errors.add(:assigned_to, "precisa ser um membro ativo da organização")
+  end
+
+  def booked_by_is_active_member
+    return if Membership.active.exists?(user_id: booked_by_id)
+
+    errors.add(:booked_by, "precisa ser um membro ativo da organização")
   end
 
   def lead_in_same_organization

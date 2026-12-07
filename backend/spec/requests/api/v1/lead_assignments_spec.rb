@@ -81,6 +81,23 @@ RSpec.describe "Distribuição de leads em lote", type: :request do
     end
   end
 
+  it "quem só vê o lead pela reunião não o distribui", openapi: false do
+    leader = create(:user)
+    within_tenant(org) do
+      Membership.create!(user: leader,
+        role: Role.create!(name: "SDR líder", permissions: %w[leads.read leads.manage leads.assign meetings.read meetings.manage]))
+    end
+    lead = leads(1, owner: sdrs[0]).first
+    within_tenant(org) { create(:meeting, lead: lead, booked_by: sdrs[0], assigned_to: leader, scheduled_at: 1.day.from_now) }
+    sign_in_to(org, leader)
+
+    get "/api/v1/leads/#{lead.id}"
+    expect(response).to have_http_status(:ok)
+    assign(lead_ids: [ lead.id ], owner_id: leader.id)
+    expect(response).to have_http_status(:not_found)
+    expect(within_tenant(org) { lead.reload.owner_id }).to eq(sdrs[0].id)
+  end
+
   it "SDR não distribui", openapi: false do
     sign_in_to(org, sdrs[0])
     assign(lead_ids: leads(1, owner: sdrs[0]).map(&:id), owner_id: sdrs[1].id)

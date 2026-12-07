@@ -35,7 +35,9 @@ export function ReportsPage() {
   const person = seesTeam ? query.user_id : user?.id
   const stageLink = (stageId: string) =>
     linkable && canAny(['leads.read', 'leads.read_all'])
-      ? `/leads${toQuery({ view: 'lista', pipeline_stage_id: stageId, owner_id: seesTeam ? query.user_id : undefined })}`
+      // O funil de quem não vê a equipe conta só os leads de que é dono; /leads também traz os leads
+      // vistos pela reunião, então o link fixa o responsável.
+      ? `/leads${toQuery({ view: 'lista', pipeline_stage_id: stageId, owner_id: seesTeam ? query.user_id : 'me' })}`
       : null
   const meetingLink = (status: MeetingStatus) =>
     linkable && can('meetings.read') ? `/reunioes${toQuery({ status, from: range.from, to: range.to, booked_by_id: person })}` : null

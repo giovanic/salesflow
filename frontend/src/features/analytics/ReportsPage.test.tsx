@@ -65,6 +65,12 @@ describe('ReportsPage', () => {
     expect(router.state.location.pathname + router.state.location.search).toBe('/reunioes?status=held&from=2026-12-01&to=2026-12-31')
   })
 
+  it('para quem vê só os próprios números, a etapa leva aos próprios leads', async () => {
+    mockFetch(responses)
+    renderReports(['analytics.read', 'leads.read', 'meetings.read'])
+    expect(await screen.findByRole('link', { name: /Qualificado/ })).toHaveAttribute('href', '/leads?view=lista&pipeline_stage_id=s2&owner_id=me')
+  })
+
   it('a etapa do funil leva à lista de leads da etapa', async () => {
     mockFetch(responses)
     renderReports(['analytics.read', 'analytics.read_team', 'meetings.read', 'leads.read_all'])

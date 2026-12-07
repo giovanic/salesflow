@@ -13,7 +13,7 @@ module Analytics
       user_id = user_id.presence
       if context.can?("analytics.read_team")
         @team = Team.find(team_id) if team_id
-        @user_ids = if user_id then (user_id.match?(UUID) ? [ user_id ] : [])
+        @user_ids = if user_id then [ member!(user_id) ]
         elsif @team then @team.team_memberships.pluck(:user_id)
         else :all
         end
@@ -25,6 +25,18 @@ module Analytics
     end
 
     def all? = @user_ids == :all
+
+    private
+
+    # Pessoa de outra organização (ou id inválido) não existe aqui, como a equipe: 404, sem vazar o nome.
+    def member!(user_id)
+      raise ActiveRecord::RecordNotFound unless user_id.match?(UUID) && Membership.exists?(user_id: user_id)
+
+      user_id
+    end
+
+    public
+
     def ignored_filters? = @ignored_filters
 
     def scope(relation, column) = all? ? relation : relation.where(column => @user_ids)
