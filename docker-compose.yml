@@ -1,5 +1,8 @@
 # Ambiente de desenvolvimento do SalesFlow.
-# Portas no host escolhidas para não colidir com serviços comuns (5432, 6379, 3000).
+# Portas no host escolhidas para não colidir com serviços comuns (5432, 6379, 3000). Para subir uma segunda
+# stack ao lado (outra pasta de trabalho), troque o projeto e as portas por variável, por exemplo:
+#   COMPOSE_PROJECT_NAME=salesflow_s4 SF_POSTGRES_PORT=5435 SF_REDIS_PORT=6381 SF_MAILPIT_PORT=8027 \
+#   SF_SMTP_PORT=1027 SF_BACKEND_PORT=3101 SF_FRONTEND_PORT=5174 docker compose up -d
 name: salesflow
 
 x-backend: &backend
@@ -14,7 +17,7 @@ x-backend: &backend
     REDIS_URL: redis://redis:6379/0
     SMTP_HOST: mailpit
     SMTP_PORT: "1025"
-    APP_URL: http://localhost:5173
+    APP_URL: http://localhost:${SF_FRONTEND_PORT:-5173}
   volumes:
     - ./backend:/app
   depends_on:
@@ -30,7 +33,7 @@ services:
       POSTGRES_USER: salesflow
       POSTGRES_PASSWORD: salesflow
     ports:
-      - "5434:5432"
+      - "${SF_POSTGRES_PORT:-5434}:5432"
     volumes:
       - postgres:/var/lib/postgresql/data
     healthcheck:
@@ -42,7 +45,7 @@ services:
   redis:
     image: redis:7-alpine
     ports:
-      - "6380:6379"
+      - "${SF_REDIS_PORT:-6380}:6379"
     volumes:
       - redis:/data
     healthcheck:
@@ -54,14 +57,14 @@ services:
   mailpit:
     image: axllent/mailpit:latest
     ports:
-      - "8026:8025"
-      - "1026:1025"
+      - "${SF_MAILPIT_PORT:-8026}:8025"
+      - "${SF_SMTP_PORT:-1026}:1025"
 
   backend:
     <<: *backend
     command: bash -c "rm -f tmp/pids/server.pid && bin/rails db:prepare && bin/rails server -b 0.0.0.0 -p 3000"
     ports:
-      - "3100:3000"
+      - "${SF_BACKEND_PORT:-3100}:3000"
     healthcheck:
       test: ["CMD", "curl", "-fsS", "http://localhost:3000/up"]
       interval: 10s
@@ -79,7 +82,7 @@ services:
     environment:
       API_PROXY_TARGET: http://backend:3000
     ports:
-      - "5173:5173"
+      - "${SF_FRONTEND_PORT:-5173}:5173"
     volumes:
       - ./frontend:/app
       - frontend_node_modules:/app/node_modules

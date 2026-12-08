@@ -1,3 +1,5 @@
+require "net/smtp"
+
 module Channels
   # Provedor simulado (desenvolvimento, demonstração e testes): e-mail sai pelo SMTP da aplicação
   # (Mailpit em desenvolvimento, ActionMailer::Base.deliveries nos testes); WhatsApp só é registrado.

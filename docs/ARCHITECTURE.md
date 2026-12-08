@@ -11,7 +11,10 @@ Navegador ──► SPA React (Vite em dev / nginx em produção)
                  ▼                     │
             Redis 7 ◄──── Sidekiq 8 (filas: critical, communications, webhooks, imports, ai, analytics, default, mailers, low)
                                    │
-                                   └──► SMTP (Mailpit em dev; provedor transacional em produção)
+                                   ├──► SMTP (Mailpit em dev; provedor transacional em produção) — e-mails do sistema
+                                   └──► adaptadores de canal (Sprint 4): SMTP/IMAP da caixa do cliente,
+                                        WhatsApp Cloud API (Meta), sandbox
+Meta ──► POST /webhooks/whatsapp/:token (fora de /api/v1, assinatura HMAC) ──► webhook_events ──► Sidekiq
 ```
 
 Monólito modular: um deploy, módulos separados por pasta/namespace (ADR-001).
@@ -35,7 +38,17 @@ Fluxo de uma requisição:
 | `app/queries` | Consultas complexas (a partir da Sprint 2) |
 | `app/jobs` | Assíncrono. `TenantJob` para tudo que toca dados de organização |
 | `app/errors` | `ApplicationError` e subclasses com código estável para a API |
-| `adapters/` (futuro) | Integrações externas (e-mail, WhatsApp, LLM), Sprints 4–5 |
+| `app/adapters/channels` | Provedores de canal (Sprint 4): `SmtpImap`, `WhatsappCloud`, `Sandbox`, escolhidos pelo `Registry`; erros classificados em temporário, permanente e credencial recusada. LLM na Sprint 5 |
+
+### Comunicações (Sprint 4)
+
+- **Outbox**: `messages` é a fila. A mensagem nasce `queued` na transação de quem a pediu; `DeliverMessageJob` (fila `communications`) a reivindica com `UPDATE` condicional, revalida supressão, consentimento e a inscrição (travada) e chama o adaptador (ADR-022).
+- **Jobs periódicos** (sidekiq-cron, `config/schedule.yml`, a cada minuto, fila `low`):
+  - `Communications::SweepJob`: reenfileira mensagens vencidas e as presas em `sending`, eventos de webhook pendentes e uma leitura IMAP (`Communications::ImapPollJob`) por caixa `smtp_imap` ativa;
+  - `Cadences::TickJob`: pega as inscrições vencidas com `FOR UPDATE SKIP LOCKED` e enfileira um `RunEnrollmentJob` por inscrição (ADR-023).
+  Os dois varrem todas as organizações (`ActsAsTenant.without_tenant` só na seleção); cada item roda num `TenantJob` com a organização dele.
+- **Webhooks**: o controller valida a assinatura, grava cada evento uma vez (`webhook_events` único por conta e `external_id`) e responde 200; `ProcessWebhookEventJob` (fila `webhooks`) aplica status e mensagens recebidas.
+- **Interrupções**: `Cadences::Interrupt` é chamado por quem detecta o fato (mensagem recebida, reunião criada, etapa ganho/perdido, descadastro, bounce), sempre com a inscrição travada.
 
 ### Multi-tenancy em camadas
 

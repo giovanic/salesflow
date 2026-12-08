@@ -19,8 +19,8 @@ async function signIn(page: Page, email: string) {
 }
 
 async function acceptInvite(page: Page, email: string, name: string) {
-  const link = await waitForLink(email, /http:\/\/localhost:5173\/convite\/[\w-]+/)
-  await page.goto(link.replace('http://localhost:5173', ''))
+  const link = await waitForLink(email, /https?:\/\/[^/\s]+\/convite\/[\w-]+/)
+  await page.goto(new URL(link).pathname)
   await page.getByRole('button', { name: 'Criar conta e aceitar' }).click()
   await page.getByLabel('Nome completo').fill(name)
   await page.getByLabel('Senha').fill(PASSWORD)

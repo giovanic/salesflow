@@ -119,7 +119,43 @@ Fora do prefixo: `GET /up` e `GET /health/ready`.
 
 `GET /leads/:id` passa a trazer `can_edit` (falso para o executivo que vê o lead só pela reunião).
 
+## Endpoints (Sprint 4 — Comunicações)
+
+| Método e caminho | Permissão | Descrição |
+|---|---|---|
+| `GET /channel_accounts` · `GET /channel_accounts/:id` | `integrations.manage` | Contas com `settings` e `has_credentials` (nunca as credenciais); WhatsApp Cloud traz `webhook_url` e `verify_token` |
+| `POST /channel_accounts` · `PATCH` · `DELETE /channel_accounts/:id` | `integrations.manage` | `{channel, provider, name, user_id, default, daily_limit, settings{…}, credentials{…}}`; credencial em branco mantém a atual |
+| `POST /channel_accounts/:id/test` · `POST /channel_accounts/:id/sync_templates` | `integrations.manage` | Testa a conexão (situação vai para a conta) · sincroniza os modelos do WhatsApp |
+| `GET /whatsapp_templates` | `campaigns.manage` ou `inbox.reply` | Modelos aprovados da conta padrão de WhatsApp |
+| `PUT /contacts/:contact_id/consents/:channel` | edição do contato | `{status: opted_in\|opted_out, source}` |
+| `GET /suppressions` · `POST /suppressions` · `DELETE /suppressions/:id?reason=` | `privacy.manage` | Busca por endereço; incluir com nota; remover exige motivo; auditado |
+| `GET /cadences` · `GET /cadences/:id` | `campaigns.read` | Com passos, `campaigns_count` e `locked` (em uso por campanha iniciada) |
+| `POST /cadences` · `PATCH` · `DELETE /cadences/:id` | `campaigns.manage` | `{name, description, status, send_days[], send_start_minute, send_end_minute, stop_on_meeting, steps: [{kind, wait_minutes, subject, body, template_name, template_language, template_params[], reply_in_thread}]}`; `steps` substitui a lista (bloqueado se `locked`) |
+| `POST /cadences/:id/duplicate` · `POST /cadences/:id/preview` | `campaigns.manage` · `campaigns.read` | Cópia em rascunho · `{lead_id}` → passos com as variáveis preenchidas e o dia de cada um |
+| `GET /campaigns` · `GET /campaigns/:id` · `GET /campaigns/:id/stats` | `campaigns.read` | Lista com `summary` (inscritos, ativos, contatados, responderam, taxa) · resultados completos |
+| `POST /campaigns` · `PATCH /campaigns/:id` | `campaigns.manage` | `{name, description, cadence_id}` (cadência só muda em rascunho) |
+| `POST /campaigns/:id/status` | `campaigns.manage` | `{status: running\|paused\|finished}` (iniciar exige cadência ativa) |
+| `POST /campaigns/:id/preview_leads` · `POST /campaigns/:id/add_leads` | `campaigns.manage` + ver os leads | `{lead_ids[] (até 500)}` → `{added, skipped: {motivo: [ids]}}`; a prévia não grava |
+| `GET /cadence_enrollments` | `campaigns.read` ou ver o lead | `?campaign_id=&lead_id=&status=`; com `next_step` e `can_change` |
+| `POST /cadence_enrollments/:id/status` | `campaigns.manage` ou editar o lead | `{status: paused\|active\|stopped}` |
+| `GET /conversations` · `GET /conversations/:id` | `inbox.read` + ver o lead | Filtros `scope=mine`, `contact_id`, `channel`, `status`, `unread=1`; lista com `preview`; abrir traz `messages` e zera as não lidas |
+| `POST /conversations/:id/reply` | `inbox.reply` + editar o lead | `{body}` ou `{template_name, template_language, template_params[]}`; 422 `outside_window` para texto livre no WhatsApp após 24 h |
+| `POST /conversations/:id/status` | `inbox.reply` | `{status: open\|closed}` |
+| `POST /conversations/:id/simulate` | como responder; só conta sandbox (senão 404) | `{event: reply\|delivered\|failed, body?}` |
+| `POST /leads/:lead_id/calls` | editar o lead | `{outcome: answered\|no_answer\|voicemail\|wrong_number\|do_not_call, notes, task_id?}` → atividade `call`; conclui a tarefa do passo |
+| `GET /activities` | (como antes) | Tarefas de passo de ligação trazem `cadence_step_run_id` e `call_phone` |
+| `GET /me` | (como antes) | `inbox_unread`: soma das não lidas das conversas abertas visíveis |
+
+**Rotas públicas (sem sessão, com limite de requisições):**
+
+| Método e caminho | Descrição |
+|---|---|
+| `GET /api/v1/unsubscribe/:token` | Para quem é o link: organização, canal, endereço mascarado e se já está descadastrado |
+| `POST /api/v1/unsubscribe/:token` | Descadastra (também o POST de um clique do `List-Unsubscribe-Post`, RFC 8058). Idempotente |
+| `GET /webhooks/whatsapp/:token` | Verificação da Meta (`hub.mode`, `hub.verify_token`, `hub.challenge`) |
+| `POST /webhooks/whatsapp/:token` | Eventos do WhatsApp; exige `X-Hub-Signature-256` válido (401 sem gravar nada); responde 200 e processa em segundo plano; evento repetido é ignorado |
+
 ## Pendente
 
-- `Idempotency-Key` em operações de envio (Sprint 4); na importação já existe.
+- `Idempotency-Key` enviado pelo cliente nas respostas da caixa de entrada (hoje cada POST é uma mensagem nova; a tela bloqueia o duplo clique).
 - Rate limit por organização/plano (Sprint 6).

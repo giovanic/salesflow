@@ -47,11 +47,11 @@ test('cadastro → organização → convite → aceite → isolamento entre org
   await expect(page.getByRole('cell', { name: sdrEmail })).toBeVisible()
 
   // 4. Link do convite chega por e-mail (Sidekiq + Mailpit)
-  const inviteLink = await waitForLink(sdrEmail, /http:\/\/localhost:5173\/convite\/[\w-]+/)
+  const inviteLink = await waitForLink(sdrEmail, /https?:\/\/[^/\s]+\/convite\/[\w-]+/)
   await signOut(page)
 
   // 5. SDR cria a conta pelo convite e entra na organização como SDR
-  await page.goto(inviteLink.replace('http://localhost:5173', ''))
+  await page.goto(new URL(inviteLink).pathname)
   await expect(page.getByRole('heading', { name: `Convite para ${orgName}` })).toBeVisible()
   await page.getByRole('button', { name: 'Criar conta e aceitar' }).click()
   await expect(page.getByLabel('E-mail de trabalho')).toHaveValue(sdrEmail)

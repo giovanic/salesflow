@@ -139,6 +139,116 @@ ActsAsTenant.with_tenant(organization) do
   end
 end
 
+# Comunicações de exemplo (Sprint 4): contas sandbox, 2 cadências, 2 campanhas com 80 inscrições em situações
+# variadas, conversas (algumas não lidas) e supressões. Gravado direto nas tabelas, sem rodar o motor: nada é
+# enviado ao subir os seeds; os passos pendentes vencem nos próximos dias.
+ActsAsTenant.with_tenant(organization) do
+  next if ChannelAccount.exists?
+
+  random = Random.new(4)
+  now = Time.current
+  manager = User.find_by!(email: "gestor@salesflow.dev")
+  email_account = ChannelAccount.create!(channel: "email", provider: "sandbox", name: "Caixa comercial (sandbox)",
+    default: true, settings: { "from_address" => "vendas@demo-vendas.dev", "from_name" => "Demo Vendas",
+                               "signature" => "Equipe Demo Vendas" })
+  whatsapp_account = ChannelAccount.create!(channel: "whatsapp", provider: "sandbox", name: "WhatsApp (sandbox)",
+    default: true, settings: { "display_phone" => "+55 11 4000-0000", "templates" => Channels::Sandbox::TEMPLATES })
+  accounts = { "email" => email_account, "whatsapp" => whatsapp_account }
+
+  outbound = Cadence.create!(name: "Outbound frio — 4 toques", status: "active", created_by: manager,
+    description: "E-mail, WhatsApp, ligação e e-mail de retomada no mesmo fio.")
+  [
+    { kind: "email", wait_minutes: 0, subject: "Uma ideia para a {{empresa.nome}}",
+      body: "Olá {{contato.primeiro_nome}},\n\nposso te mostrar em 15 minutos como reduzir o tempo de prospecção?\n\n{{remetente.assinatura}}" },
+    { kind: "whatsapp", wait_minutes: 2 * 1440, template_name: "primeiro_contato", template_language: "pt_BR",
+      template_params: [ "{{contato.primeiro_nome}}", "{{remetente.nome}}" ] },
+    { kind: "call", wait_minutes: 3 * 1440, body: "Apresentar-se, citar o e-mail e propor uma conversa de 15 minutos." },
+    { kind: "email", wait_minutes: 4 * 1440, reply_in_thread: true,
+      body: "Oi {{contato.primeiro_nome}}, voltando ao assunto: faz sentido conversarmos esta semana?" }
+  ].each.with_index(1) { |attributes, position| outbound.steps.create!(attributes.merge(position: position)) }
+
+  reengage = Cadence.create!(name: "Reengajamento de perdidos", status: "draft", created_by: manager)
+  reengage.steps.create!(position: 1, kind: "email", subject: "Muita coisa mudou por aqui",
+    body: "Olá {{contato.primeiro_nome}}, lançamos novidades que resolvem o que ficou pendente. Posso te mostrar?")
+  reengage.steps.create!(position: 2, kind: "task", wait_minutes: 5 * 1440, subject: "Revisar se houve resposta")
+
+  steps = outbound.steps.order(:position).to_a
+  leads = Lead.joins(:pipeline_stage).where(pipeline_stages: { kind: "open" }).where.not(contact_id: nil)
+    .includes(:contact).order(:created_at).limit(80).to_a
+  march = Campaign.create!(name: "Evento de março", cadence: outbound, status: "running", owner: manager,
+    created_by: manager, started_at: now - 20.days, description: "Leads que visitaram o estande.")
+  april = Campaign.create!(name: "Webinar de abril", cadence: outbound, status: "draft", owner: manager,
+    created_by: manager, description: "Começa depois da revisão do texto.")
+
+  # Situação de cada inscrição da campanha em andamento: [status, motivo, passos executados].
+  plan = Array.new(25) { [ "active", nil, random.rand(1..3) ] } + Array.new(14) { [ "stopped", "replied", random.rand(1..3) ] } +
+    Array.new(5) { [ "stopped", "meeting_booked", 2 ] } + Array.new(4) { [ "stopped", "opted_out", 1 ] } +
+    Array.new(3) { [ "stopped", "bounced", 1 ] } + Array.new(2) { [ "paused", nil, 2 ] } + Array.new(7) { [ "completed", nil, 4 ] }
+
+  leads.first(plan.size).zip(plan).each do |lead, (status, reason, ran)|
+    contact = lead.contact
+    enrolled_at = now - random.rand(10..20).days
+    if steps.first(ran).any? { _1.kind == "whatsapp" }
+      contact.update!(phone: format("+55119%08d", random.rand(10**8)))
+      ContactConsent.create!(contact: contact, channel: "whatsapp", status: "opted_in", source: "Formulário do evento",
+        recorded_at: enrolled_at)
+    end
+    enrollment = CadenceEnrollment.create!(campaign: march, cadence: outbound, lead: lead, contact: contact, status: status,
+      stop_reason: reason, current_position: ran, enrolled_by: manager, created_at: enrolled_at,
+      next_run_at: (now + random.rand(1..72).hours if status == "active"),
+      stopped_at: (now - random.rand(1..5).days if status == "stopped"),
+      completed_at: (now - random.rand(1..3).days if status == "completed"))
+
+    elapsed = 0
+    steps.first(ran).each do |step|
+      elapsed += step.wait_minutes
+      at = [ enrolled_at + elapsed.minutes, now - 1.hour ].min
+      run = CadenceStepRun.create!(enrollment: enrollment, step: step, status: "done", ran_at: at)
+      next unless step.kind.in?(CadenceStep::MESSAGE_KINDS)
+
+      channel = step.kind
+      conversation = Conversation.find_or_create_by!(contact: contact, channel: channel) do |record|
+        record.lead = lead
+        record.channel_account = accounts[channel]
+        record.subject = ("Uma ideia para a #{lead.company&.name || 'sua empresa'}" if channel == "email")
+      end
+      bounced = reason == "bounced"
+      message = Message.create!(conversation: conversation, contact: contact, lead: lead, channel_account: accounts[channel],
+        step_run_id: run.id, direction: "outbound", channel: channel, status: bounced ? "bounced" : %w[delivered read sent][random.rand(3)],
+        subject: conversation.subject, template_name: step.template_name, to_address: channel == "email" ? contact.email : contact.phone,
+        body: channel == "email" ? "Olá #{contact.name.split.first}, posso te mostrar em 15 minutos como reduzir o tempo de prospecção?" : nil,
+        error_message: ("550 5.1.1 Caixa inexistente" if bounced), sent_at: at, created_at: at)
+      run.update!(message_id: message.id)
+      conversation.update!(last_message_at: at)
+      Suppression.create!(channel: "email", address: contact.email.downcase, reason: "bounced", source_message_id: message.id) if bounced
+    end
+
+    case reason
+    when "replied"
+      conversation = Conversation.find_by!(contact: contact, channel: "email")
+      at = enrollment.stopped_at
+      Message.create!(conversation: conversation, contact: contact, lead: lead, channel_account: email_account,
+        direction: "inbound", channel: "email", status: "received", subject: "Re: #{conversation.subject}",
+        body: [ "Tenho interesse, podemos falar na quinta?", "Agora não, me procure no próximo trimestre.",
+                "Pode me mandar uma apresentação?" ][random.rand(3)],
+        from_address: contact.email, received_at: at, created_at: at)
+      conversation.update!(last_message_at: at, last_inbound_at: at, unread_count: random.rand(0..1))
+    when "opted_out"
+      Suppression.create!(channel: "email", address: contact.email.downcase, reason: "unsubscribed")
+      ContactConsent.create!(contact: contact, channel: "email", status: "opted_out", source: "Link de descadastro",
+        recorded_at: enrollment.stopped_at)
+    end
+  end
+
+  leads.drop(plan.size).each do |lead|
+    CadenceEnrollment.create!(campaign: april, cadence: outbound, lead: lead, contact: lead.contact, enrolled_by: manager)
+  end
+
+  Suppression.create!(channel: "email", address: "nao-envie@exemplo-seed.com.br", reason: "manual", created_by: manager,
+    notes: "Pediu por telefone para não receber e-mails")
+  Suppression.create!(channel: "whatsapp", address: "+5511999990000", reason: "whatsapp_opt_out")
+end
+
 # Segunda organização para conferir o isolamento na interface.
 other_owner = seed_user("Otto Outra Empresa", "owner@outra.dev")
 Organization.find_by(slug: "outra-empresa") ||

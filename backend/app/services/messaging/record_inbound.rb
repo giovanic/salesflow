@@ -1,3 +1,5 @@
+require "mail"
+
 module Messaging
   # Grava uma mensagem recebida (e-mail lido por IMAP, WhatsApp pelo webhook, simulação do sandbox).
   # Casa a conversa pela thread (In-Reply-To/References) ou pelo remetente; sem casar, devolve nil.

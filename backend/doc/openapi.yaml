@@ -33,8 +33,7 @@ paths:
           type: boolean
       responses:
         '200':
-          description: lista as minhas tarefas abertas, da que vence antes para a
-            que vence depois
+          description: a tarefa do passo de ligação traz o telefone do contato
           content:
             application/json:
               schema:

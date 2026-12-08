@@ -1,3 +1,5 @@
+require "mail"
+
 module Messaging
   # Monta o e-mail de uma mensagem: texto + HTML gerado das quebras de linha, sem imagens de rastreamento,
   # com rodapé de descadastro e os cabeçalhos List-Unsubscribe (RFC 2369) e List-Unsubscribe-Post (RFC 8058).

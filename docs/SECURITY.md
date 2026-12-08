@@ -16,11 +16,14 @@
 | Logs | parâmetros sensíveis filtrados (`password`, `token`, `email`, `phone`, `cpf`, `cnpj`, `document`…); JSON estruturado em produção |
 | Cabeçalhos (nginx) | CSP restritiva, `X-Frame-Options: DENY`, `nosniff`, `Referrer-Policy: no-referrer` |
 | HTTPS | `force_ssl` + `assume_ssl` em staging/produção (exceto health checks) |
-| Credenciais | nada no repositório: `credentials.yml.enc`/`master.key` removidos; tudo por variável de ambiente. Chaves de Active Record Encryption prontas para credenciais de integrações (Sprint 4) |
+| Credenciais | nada no repositório: `credentials.yml.enc`/`master.key` removidos; tudo por variável de ambiente. Credenciais de integrações (senhas SMTP/IMAP, tokens do WhatsApp) gravadas com Active Record Encryption e nunca devolvidas pela API |
 | Auditoria | `audit_logs` imutável com autor, IP e request_id |
 | Exportação de dados (Sprint 2) | permissão `data.export`, mesmo escopo da listagem revalidado no job, arquivo só para quem pediu, expira em 24 h, pedido e download auditados |
 | Injeção de fórmula em CSV | células exportadas que começam com `=`, `+`, `-`, `@`, tab ou CR recebem `'` na frente |
 | Upload de planilhas | só `.csv`, `.txt` e `.xlsx` (validado pela extensão), até 10 MB e 50 mil linhas, 30 importações por hora por usuário; arquivo lido no job, nunca executado |
+| Webhooks do WhatsApp (Sprint 4) | URL com token aleatório por conta; `X-Hub-Signature-256` (HMAC-SHA256 com o app secret, comparação em tempo constante) obrigatório — assinatura inválida recebe 401 e nada é gravado; eventos únicos por conta; limite de requisições |
+| Rotas públicas de descadastro (Sprint 4) | token assinado sem dados pessoais legíveis; a página mostra o endereço mascarado; abrir não descadastra (só o clique ou o POST de um clique); limite de requisições |
+| Envio de comunicações (Sprint 4) | supressão e consentimento verificados ao enfileirar e antes de entregar; descadastro e "SAIR" respeitados também em respostas manuais |
 | Dependências | `brakeman`, `bundle-audit` e `npm audit` no CI. Ruby 3.4.13 (o 3.4.8 tem CVE crítica apontada pelo Brakeman) |
 
 ## LGPD — planejado
@@ -29,8 +32,8 @@
 |---|---|
 | Origem e base legal por contato/lead | ✅ Sprint 2 (`legal_basis` obrigatório, `source` em empresas, contatos e leads) |
 | Exportação autorizada e auditada (`data.export`) | ✅ Sprint 2 |
-| Lista de supressão, descadastramento e consentimento por canal | 4 |
-| Bloqueio de comunicações abrangidas por descadastramento (teste crítico 3) | 4 |
+| Lista de supressão, descadastramento e consentimento por canal | ✅ Sprint 4 |
+| Bloqueio de comunicações abrangidas por descadastramento (teste crítico 3) | ✅ Sprint 4 |
 | Solicitações de titulares (acesso, correção, exclusão), retenção e exclusão de dados | 6 |
 | Plano de resposta a incidentes | 6 |
 

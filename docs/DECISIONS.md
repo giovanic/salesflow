@@ -103,3 +103,28 @@ Consequências: a passagem SDR → executivo funciona sem dar ao executivo a car
 
 Decisão: `team_memberships` é único por pessoa na organização, para os totais por equipe não contarem ninguém duas vezes. Não guardamos o histórico de composição: progresso de meta de equipe e filtros por equipe usam quem está na equipe hoje, também para períodos passados. O gestor da equipe é informativo e não dá permissão.
 Consequências: modelo e telas simples. Trocar alguém de equipe muda os números passados da equipe; está documentado como limitação.
+
+## ADR-021 — Caixa de e-mail por SMTP + IMAP
+
+Decisão: o e-mail de prospecção sai pela caixa da própria empresa (ou do SDR) por SMTP e as respostas são lidas por IMAP a cada minuto, em vez de um provedor transacional com webhooks. Respostas casam pelo `In-Reply-To`/`References` com o `Message-ID` que geramos (e, sem ele, pelo remetente); bounces chegam como DSN na mesma caixa. Na primeira leitura de uma caixa o ponteiro vai para o UID atual, sem processar o histórico.
+Consequências: entregabilidade e reputação são as da caixa do cliente, sem contratar outro serviço; a leitura tem até um minuto de atraso. Gmail e Microsoft 365 exigem senha de app (OAuth fica para depois).
+
+## ADR-022 — Outbox de mensagens na própria tabela `messages`
+
+Decisão: a mensagem nasce `queued` na mesma transação do passo da cadência ou da resposta, e o `DeliverMessageJob` a reivindica com `UPDATE … WHERE status = 'queued'`. A elegibilidade (supressão, consentimento) e a situação da inscrição são verificadas de novo, com a inscrição travada, antes de chamar o provedor. Falha temporária re-tenta em 1, 5, 15, 60 e 180 minutos; permanente vira `failed`; credencial recusada põe a conta em erro e devolve a mensagem à fila. Uma varredura por minuto reenfileira o que ficou para trás.
+Consequências: nenhuma mensagem se perde entre o banco e o Sidekiq e nenhuma sai duas vezes por jobs repetidos. Uma mensagem presa em `sending` por mais de 10 minutos volta à fila: se o processo morreu depois de entregar, pode sair de novo (risco aceito e documentado).
+
+## ADR-023 — Motor de cadência por varredura
+
+Decisão: um job por minuto (`Cadences::TickJob`) pega as inscrições vencidas em lotes com `FOR UPDATE SKIP LOCKED` e enfileira um `RunEnrollmentJob` por inscrição; o passo executado é gravado em `cadence_step_runs`, único por (inscrição, passo). Nada de jobs agendados para daqui a dias.
+Consequências: pausar, retomar, mudar janela e interromper são só mudanças de linha, sem caçar jobs agendados no Redis; retomar nunca dispara atrasados em rajada. Precisão de um minuto e até 2.000 passos por minuto.
+
+## ADR-024 — Campanha × cadência
+
+Decisão: a cadência é o roteiro reutilizável (passos e janela); a campanha é a execução com um público e resultados. A inscrição liga lead, campanha e cadência; um lead só tem uma inscrição ativa ou pausada em todo o sistema. Cadência em uso por campanha iniciada não muda os passos ("Duplicar" cria outra versão).
+Consequências: resultados comparáveis por campanha e nenhum lead recebendo duas sequências ao mesmo tempo. Trocar o texto de uma cadência em andamento exige duplicar e começar outra campanha.
+
+## ADR-025 — Consentimento por canal e supressão por endereço
+
+Decisão: o consentimento é do contato, por canal; a supressão é do **endereço** (e-mail ou telefone normalizado), por organização. E-mail de prospecção B2B usa a base legal do contato (legítimo interesse) com descadastro sempre disponível; WhatsApp exige `opted_in` (política da Meta). A verificação roda ao enfileirar e de novo antes de entregar.
+Consequências: excluir e reimportar o contato não libera o envio; descadastrado não recebe nem resposta manual. Remover uma supressão é ação auditada que exige motivo.
