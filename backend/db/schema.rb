@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_07_100300) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_07_100400) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "citext"
   enable_extension "pg_catalog.plpgsql"
@@ -104,6 +104,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_07_100300) do
     t.datetime "last_checked_at"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.datetime "imap_polled_at"
     t.index ["organization_id", "channel", "status"], name: "idx_on_organization_id_channel_status_53a32ad5ca"
     t.index ["organization_id", "channel", "user_id"], name: "index_channel_accounts_one_per_user_and_channel", unique: true, where: "(user_id IS NOT NULL)"
     t.index ["organization_id", "channel"], name: "index_channel_accounts_one_default_per_channel", unique: true, where: "\"default\""
@@ -560,8 +561,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_07_100300) do
     t.datetime "updated_at", null: false
     t.index ["channel_account_id", "external_id"], name: "index_webhook_events_on_channel_account_id_and_external_id", unique: true
     t.index ["organization_id", "id"], name: "index_webhook_events_on_organization_id_and_id", unique: true
-    t.index ["status", "updated_at"], name: "index_webhook_events_pending", where: "((status)::text = ANY ((ARRAY['pending'::character varying, 'processing'::character varying])::text[]))"
-    t.check_constraint "status::text = ANY (ARRAY['pending'::character varying, 'processing'::character varying, 'processed'::character varying, 'failed'::character varying, 'ignored'::character varying]::text[])", name: "webhook_events_status_check"
+    t.index ["status", "updated_at"], name: "index_webhook_events_pending", where: "((status)::text = ANY (ARRAY[('pending'::character varying)::text, ('processing'::character varying)::text]))"
+    t.check_constraint "status::text = ANY (ARRAY['pending'::character varying::text, 'processing'::character varying::text, 'processed'::character varying::text, 'failed'::character varying::text, 'ignored'::character varying::text])", name: "webhook_events_status_check"
   end
 
   add_foreign_key "active_storage_attachments", "active_storage_blobs", column: "blob_id"

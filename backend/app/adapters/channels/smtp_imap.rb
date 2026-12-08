@@ -22,6 +22,27 @@ module Channels
       Result.new(provider_message_id: message.email_message_id, email_message_id: message.email_message_id)
     end
 
+    # Mensagens da caixa de entrada com UID maior que `uid`: [[uid, texto bruto]]. BODY.PEEK não marca
+    # como lida na caixa do SDR.
+    def fetch_since(uid, limit: 100)
+      with_imap do |imap|
+        imap.select("INBOX")
+        # "N:*" sempre devolve ao menos a última mensagem, mesmo com UID menor: filtrar.
+        uids = imap.uid_search([ "UID", "#{uid + 1}:*" ]).select { |found| found > uid }.sort.first(limit)
+        next [] if uids.empty?
+
+        imap.uid_fetch(uids, "BODY.PEEK[]").to_a.map { |data| [ data.attr["UID"], data.attr["BODY[]"] ] }
+          .sort_by(&:first)
+      end
+    end
+
+    def latest_uid
+      with_imap do |imap|
+        imap.select("INBOX")
+        imap.uid_search([ "ALL" ]).max || 0
+      end
+    end
+
     private
 
     def with_smtp(&)
