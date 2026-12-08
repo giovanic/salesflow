@@ -435,7 +435,8 @@ paths:
                 required:
                 - data
         '202':
-          description: escreve o e-mail de um passo de cadência
+          description: os oito recursos terminam e nada além dos próprios pedidos
+            muda
           content:
             application/json:
               schema:
@@ -6381,7 +6382,8 @@ paths:
                 required:
                 - data
         '403':
-          description: não define nem troca o responsável sem leads.assign
+          description: marcar a sugestão como usada não muda o lead; quem não pode
+            mudar o lead leva 403
           content:
             application/json:
               schema:
@@ -6406,7 +6408,6 @@ paths:
                     required:
                     - code
                     - message
-                    - details
                 required:
                 - error
       requestBody:

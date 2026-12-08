@@ -79,5 +79,5 @@ Limitações conhecidas: a caixa de entrada atualiza a cada 30 s (sem push); um 
 | 4 | Resposta interrompe sequência | ✅ e-mail por IMAP e WhatsApp por webhook; corrida resposta × entrega cancela a mensagem + E2E |
 | 5 | Webhook repetido não duplica | ✅ webhook, e-mail lido duas vezes, passo executado duas vezes e entrega em dobro |
 | 6 | Falha de provedor tratada | ✅ falha temporária com espera crescente, permanente sem nova tentativa, credencial recusada segura a fila |
-| 7 | IA não executa ação não autorizada | Sprint 5 |
+| 7 | IA não executa ação não autorizada | ✅ `spec/requests/critical/ai_spec.rb` (os oito recursos com sugestões agressivas e mensagem com instruções não mudam o CRM; negação por permissão, IA desligada e limite) + isolamento |
 | 8 | Job não roda com organização errada | ✅ `TenantJob` |
