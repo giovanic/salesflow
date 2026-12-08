@@ -22,7 +22,9 @@ module Ai
 
     def build(feature, context_hash, params)
       system = "#{SYSTEM}\n#{feature.instructions}"
-      input = +"<dados>\n#{JSON.pretty_generate(context_hash)}\n</dados>"
+      # `<` e `>` viram \u003c e \u003e (o JSON continua o mesmo): texto do CRM não abre nem fecha marcações.
+      data = JSON.pretty_generate(context_hash).gsub("<", "\\u003c").gsub(">", "\\u003e")
+      input = +"<dados>\n#{data}\n</dados>"
       request = []
       request << "Tom desejado: #{TONES.fetch(params['tom'])}." if params["tom"].present?
       request << params["instrucao"].to_s if params["instrucao"].present?
