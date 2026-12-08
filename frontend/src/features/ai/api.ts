@@ -61,3 +61,10 @@ export const useUpdateAiSettings = () => {
 
 export const useAiUsage = (month?: string) =>
   useQuery({ queryKey: ['ai_usage', month], queryFn: () => api.get<AiUsage>(`/ai_usage${toQuery({ month })}`) })
+
+/** Histórico de pedidos (os da pessoa; a política do servidor decide o alcance), do mais recente. */
+export const useAiRequests = (filters: { feature?: AiFeature; page: number }) =>
+  useQuery({
+    queryKey: ['ai_requests', 'list', filters],
+    queryFn: () => api.list<AiRequest>(`/ai_requests${toQuery({ ...filters, per_page: 25 })}`),
+  })

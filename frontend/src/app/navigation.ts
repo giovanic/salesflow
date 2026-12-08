@@ -33,7 +33,7 @@ export const navigation: NavItem[] = [
     summary: 'Agendamento e acompanhamento de reuniões entre SDRs, vendedores e leads.' },
   { to: '/relatorios', label: 'Relatórios', icon: BarChart3, permission: 'analytics.read',
     summary: 'Funil, reuniões e produtividade por pessoa.' },
-  { to: '/copilot', label: 'AI Copilot', icon: Sparkles, permission: 'ai.use', sprint: 5,
+  { to: '/copilot', label: 'AI Copilot', icon: Sparkles, permission: 'ai.use',
     summary: 'Resumo de leads, sugestões de mensagens e próximas ações — sempre com aprovação humana.' },
   { to: '/integracoes', label: 'Integrações', icon: Plug, permission: 'integrations.manage',
     summary: 'Caixas de e-mail (SMTP/IMAP) e números do WhatsApp Business (API oficial).' },
@@ -46,6 +46,7 @@ export const settingsNavigation: NavItem[] = [
   { to: '/configuracoes/funcoes', label: 'Funções e permissões', icon: UsersRound, permission: 'members.read' },
   { to: '/configuracoes/pipeline', label: 'Pipeline e tags', icon: ListOrdered, permission: 'crm.configure' },
   { to: '/configuracoes/privacidade', label: 'Privacidade e descadastros', icon: ShieldCheck, permission: 'privacy.manage' },
+  { to: '/configuracoes/ia', label: 'Inteligência artificial', icon: Sparkles, permission: 'organization.manage' },
   { to: '/configuracoes/auditoria', label: 'Auditoria', icon: Settings, permission: 'audit_logs.read' },
 ]
 

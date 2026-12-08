@@ -70,3 +70,21 @@ export type AiUsage = {
   by_user: Array<{ user: { id: string; name: string } | null; requests: number; credits: number }>
   me: { requests_today: number; daily_limit: number } | null
 }
+
+export const aiFeatureLabels: Record<AiFeature, string> = {
+  lead_summary: 'Resumo do lead',
+  next_action: 'Próxima ação',
+  qualification: 'Qualificação',
+  conversation_analysis: 'Análise de conversa',
+  reply_draft: 'Sugestão de resposta',
+  cadence_step_draft: 'E-mail de cadência',
+  meeting_prep: 'Preparação de reunião',
+  team_insights: 'Insights da equipe',
+}
+
+export const aiStatusLabels: Record<AiStatus, string> = {
+  pending: 'Na fila', running: 'Gerando', succeeded: 'Pronto', failed: 'Falhou', refused: 'Recusado',
+}
+
+export type TeamInsightItem = { texto: string; indicador: string }
+export type TeamInsights = { destaques: TeamInsightItem[]; atencao: TeamInsightItem[]; recomendacoes: TeamInsightItem[] }
