@@ -33,14 +33,24 @@
 | Origem e base legal por contato/lead | ✅ Sprint 2 (`legal_basis` obrigatório, `source` em empresas, contatos e leads) |
 | Exportação autorizada e auditada (`data.export`) | ✅ Sprint 2 |
 | Lista de supressão, descadastramento e consentimento por canal | ✅ Sprint 4 |
+| Suboperador de IA declarado e aceito ao ligar; minimização dos dados enviados | ✅ Sprint 5 |
 | Bloqueio de comunicações abrangidas por descadastramento (teste crítico 3) | ✅ Sprint 4 |
 | Solicitações de titulares (acesso, correção, exclusão), retenção e exclusão de dados | 6 |
 | Plano de resposta a incidentes | 6 |
 
 Dados profissionais publicamente disponíveis **não** são tratados como liberados para qualquer finalidade: cada organização documenta a base legal da sua operação.
 
+## AI Copilot (Sprint 5)
+
+- **Suboperador**: a Anthropic (EUA) processa os pedidos. A IA vem desligada; ligar exige `organization.manage` e o aceite de um aviso que diz o que é enviado e o que não é; ligar, desligar e mudar limites ficam na auditoria.
+- **Minimização**: cada recurso monta só o contexto de que precisa, do registro em questão e com o acesso atual da pessoa. Nunca vão e-mail, telefone, LinkedIn, CPF/CNPJ do contato nem CNPJ e telefone da empresa; números assim no meio de notas e mensagens são removidos (`Ai::Context::Scrub`). Nos insights, as pessoas vão como P1…Pn e o nome só volta na tela.
+- **Injeção de prompt**: os dados do CRM vão dentro de `<dados>`, e o sistema instrui o modelo a tratá-los como dados. A defesa principal é estrutural: a IA não tem ferramentas e a saída só vira sugestão (ADR-028); o teste crítico 7 roda os oito recursos com uma mensagem maliciosa e confere que nada muda no CRM.
+- **Nada em log**: prompt, contexto e resultado não vão para os logs; o log registra só recurso, id do pedido e o tipo do erro (classe, ou o caminho do esquema que falhou, sem o conteúdo). O pedido guarda o resultado e um resumo SHA-256 do prompt, não o prompt.
+- **Limites**: mensal por organização (créditos, com teto do plano) e diário por pessoa, verificados antes de chamar o provedor.
+
 ## Riscos conhecidos
 
 - RLS do PostgreSQL ainda não ativo (ADR-004). O isolamento depende hoje das camadas da aplicação e das FKs.
 - Sem 2FA nem SSO (previstos para Enterprise).
 - Sem monitoramento de erros externo plugado (Sprint 6).
+- Pedidos de IA não têm retenção automática ainda (Sprint 6, com as demais regras de retenção).

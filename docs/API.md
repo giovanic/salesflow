@@ -155,6 +155,20 @@ Fora do prefixo: `GET /up` e `GET /health/ready`.
 | `GET /webhooks/whatsapp/:token` | Verificação da Meta (`hub.mode`, `hub.verify_token`, `hub.challenge`) |
 | `POST /webhooks/whatsapp/:token` | Eventos do WhatsApp; exige `X-Hub-Signature-256` válido (401 sem gravar nada); responde 200 e processa em segundo plano; evento repetido é ignorado |
 
+## Endpoints (Sprint 5 — AI Copilot)
+
+| Método e caminho | Permissão | Descrição |
+|---|---|---|
+| `GET /ai_settings` · `PATCH /ai_settings` | `ai.use` ou `organization.manage` · `organization.manage` | `{enabled, accept_terms, monthly_credit_limit, user_daily_limit}`; ligar sem `accept_terms` → 422 `terms_required`; limite fora de 1…teto → 422 `validation_failed`; auditado |
+| `POST /ai_requests` | `ai.use` + o acesso do recurso | `{feature, lead_id\|conversation_id\|meeting_id\|cadence_id, params{tom, instrucao, posicao, from, to, team_id}, force}` → 202 com o pedido `pending` (ou 200 com um resultado igual das últimas 24 h, `reused: true`, sem custo). 422 `ai_disabled`, `ai_limit_reached` (`details: {limit: monthly\|daily, resets_at}`), `whatsapp_window_closed`, `validation_failed`; registro fora do alcance → 404 |
+| `GET /ai_requests/:id` | dono do pedido | Situação, `result`, `error_code`, `credits`, `reused`, `feedback`, `applied_at`; a tela consulta enquanto `pending`/`running` |
+| `GET /ai_requests` | `ai.use` | Os pedidos da pessoa, `?feature=&lead_id=&…&page=&per_page=`; `latest=1` devolve o último em aberto ou pronto de cada recurso (sem paginação) |
+| `POST /ai_requests/:id/feedback` · `POST /ai_requests/:id/applied` | dono do pedido | `{rating: useful\|not_useful, comment?}` · `{applied_action}`: só registram; não mudam o CRM |
+| `GET /ai_usage` | `ai.use` ou `organization.manage` | `?month=AAAA-MM` → créditos usados, reservados e limite; por recurso (pedidos, créditos, taxa de útil e de uso) e por pessoa; `me` com os pedidos de hoje e o limite diário. Sem `organization.manage`/`analytics.read_team`, só o próprio consumo (limite e reservas nulos) |
+| `GET /me` | (como antes) | `current_organization.ai_enabled` |
+
+Recursos e acessos: `lead_summary`, `next_action`, `qualification` (ver o lead) · `conversation_analysis` (ver a conversa) · `reply_draft` (responder a conversa; WhatsApp só dentro da janela de 24 h) · `cadence_step_draft` (editar a cadência) · `meeting_prep` (ver a reunião) · `team_insights` (`ai.insights` + `analytics.read_team`; `from`/`to`/`team_id`).
+
 ## Pendente
 
 - `Idempotency-Key` enviado pelo cliente nas respostas da caixa de entrada (hoje cada POST é uma mensagem nova; a tela bloqueia o duplo clique).

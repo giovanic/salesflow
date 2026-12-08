@@ -151,3 +151,20 @@ Registrado: criação/alteração de organização, convites (criação, reenvio
 
 - "Registrar ligação" (ficha do lead ou tarefa do passo): resultado (atendeu, não atendeu, caixa postal, número errado, pediu para não ligar) e anotações; grava a atividade `call` (conta nos indicadores) e conclui a tarefa do passo, que libera o próximo passo.
 - "Pediu para não ligar" suprime o telefone e interrompe a cadência.
+
+## AI Copilot (Sprint 5)
+
+- **Ativação**: a IA vem desligada. Quem tem `organization.manage` liga em Configurações → Inteligência artificial, depois de aceitar o aviso (provedor Anthropic, EUA; vão nome, cargo, empresa, etapa, notas, atividades e mensagens do registro em questão; não vão e-mail, telefone, LinkedIn nem CPF/CNPJ; os resultados ficam gravados no SalesFlow). Ligar, desligar e mudar limite vão para a auditoria. Desligada, nenhum pedido é aceito (`ai_disabled`) e as telas escondem os botões.
+- **Quem usa**: `ai.use` (dono, admin, gestor, SDR e executivo por padrão; leitor não). Cada recurso exige também o acesso de sempre ao registro: ver o lead (resumo, próxima ação, qualificação), ver a conversa (análise), responder a conversa (sugestão de resposta; no WhatsApp só dentro da janela de 24 h), editar a cadência (rascunho do passo), ver a reunião (preparação). Insights da equipe exigem `ai.insights` e `analytics.read_team`.
+- **Limites**: mensal por organização, em créditos (1 crédito = US$ 0,01 de custo do provedor; padrão 3.000, até o teto do plano), e diário por pessoa, em pedidos (padrão 100). O custo máximo estimado fica reservado ao pedir; vale o custo real ao terminar. Ao bater um limite, o pedido é recusado (`ai_limit_reached`) com a data em que renova, e o provedor não é chamado. Pedido reaproveitado não custa nem conta no diário.
+- **Reaproveitamento**: o mesmo pedido (pessoa, recurso, registro e dados iguais) feito nas últimas 24 h devolve o resultado guardado; "Gerar de novo" faz um novo.
+- **Pedidos são da pessoa**: cada um vê os próprios pedidos e resultados. Quem perde o acesso ao registro antes do pedido rodar recebe falha (`forbidden`), sem resultado.
+- **O que cada sugestão permite** (sempre pelas rotas e permissões de sempre, depois de a pessoa conferir):
+  - Resumo e qualificação: ler; a qualificação pode virar uma nota na ficha.
+  - Próxima ação: abre o formulário já preenchido de ligação, tarefa, reunião, mudança de etapa ou descarte (com o motivo), ou copia o rascunho de e-mail/WhatsApp.
+  - Análise da conversa: ler; se o contato pediu para sair, a tela leva ao consentimento do contato (o descadastro continua manual).
+  - Sugestão de resposta e rascunho do passo: "Usar" preenche o campo; enviar e salvar continuam com a pessoa.
+  - Preparação de reunião e insights: ler; cada insight leva ao relatório do período.
+- **Feedback e uso**: 👍/👎 (com comentário opcional no 👎) e "usado" ficam no pedido e alimentam as taxas de útil e de uso no consumo. Não mudam nada no CRM.
+- **Consumo**: quem tem `organization.manage` ou `analytics.read_team` vê o mês da organização (créditos, reservas, por recurso e por pessoa); os demais veem só o próprio consumo e os pedidos de hoje.
+

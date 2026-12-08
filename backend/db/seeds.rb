@@ -249,6 +249,67 @@ ActsAsTenant.with_tenant(organization) do
   Suppression.create!(channel: "whatsapp", address: "+5511999990000", reason: "whatsapp_opt_out")
 end
 
+# AI Copilot de exemplo (Sprint 5): IA ligada e uns 150 pedidos dos 30 últimos dias, de 15 pessoas e dos 8 recursos,
+# com feedback e uso em parte deles, para ver as telas de consumo no volume real. Os resultados saem do sandbox
+# (Llm::Sandbox), executados aqui mesmo: nada vai para a fila nem para o provedor.
+ActsAsTenant.with_tenant(organization) do
+  next if AiRequest.exists?
+
+  manager = User.find_by!(email: "gestor@salesflow.dev")
+  settings = Ai::Settings.new(organization)
+  settings.update!({ enabled: true, accept_terms: true }, actor: User.find_by!(email: "owner@salesflow.dev")) unless settings.enabled?
+
+  random = Random.new(5)
+  now = Time.current
+  sdrs = User.where(id: Lead.where.not(owner_id: nil).select(:owner_id)).to_a
+  executives = User.where(id: Meeting.select(:assigned_to_id)).to_a
+  people = (sdrs.first(11) + executives.first(3) + [ manager ]).uniq
+  cadence = Cadence.first
+  comments = [ "Faltou citar a última reunião", "Tom formal demais", "Sugestão genérica", nil ]
+  succeeded = 0
+  attempts = 0
+
+  while succeeded < 150 && attempts < 400
+    attempts += 1
+    user = people[attempts % people.size]
+    lead = Lead.where(owner: user).order(:created_at).offset(random.rand(10)).first
+    feature, record = if user == manager
+      [ [ "team_insights", nil ], [ "cadence_step_draft", cadence ] ][random.rand(2)]
+    elsif executives.include?(user)
+      [ "meeting_prep", Meeting.where(assigned_to: user).order(:scheduled_at).offset(random.rand(5)).first ]
+    else
+      conversation = Conversation.where(lead_id: Lead.where(owner: user).select(:id), channel: "email").first
+      options = %w[lead_summary next_action qualification]
+      options += %w[conversation_analysis reply_draft] if conversation
+      key = options[random.rand(options.size)]
+      [ key, %w[conversation_analysis reply_draft].include?(key) ? conversation : lead ]
+    end
+    feature_class = Ai::Features.fetch(feature)
+    next if feature_class.subject && record.nil?
+
+    at = now - random.rand(30).days - random.rand(9).hours
+    params = feature == "team_insights" ? { "from" => (at.to_date - 29).iso8601, "to" => at.to_date.iso8601 } : {}
+    request = travel_to_seed(at) do
+      attributes = { user: user, feature: feature, params: params, provider: "sandbox", model: "sandbox", input_digest: SecureRandom.hex(32) }
+      attributes[feature_class.subject_column] = record.id if record
+      created = AiRequest.create!(attributes)
+      Ai::RunRequest.call(created)
+    end
+    next request.destroy! unless request.succeeded?
+
+    succeeded += 1
+    # O sandbox não cobra; aqui o pedido custa como no modelo padrão, para o consumo ter números.
+    request.update_columns(cost_micros: Ai::Config.micros(model: Ai::Config.anthropic_model,
+      input_tokens: request.input_tokens, output_tokens: request.output_tokens))
+    if random.rand < 0.6
+      rating = random.rand < 0.75 ? "useful" : "not_useful"
+      request.update_columns(feedback: rating, feedback_at: at + 5.minutes,
+        feedback_comment: rating == "not_useful" ? comments[random.rand(comments.size)] : nil)
+    end
+    request.update_columns(applied_at: at + 10.minutes, applied_action: feature) if random.rand < 0.4
+  end
+end
+
 # Segunda organização para conferir o isolamento na interface.
 other_owner = seed_user("Otto Outra Empresa", "owner@outra.dev")
 Organization.find_by(slug: "outra-empresa") ||

@@ -4,6 +4,7 @@ import { History } from 'lucide-react'
 import { Alert, Badge, Card, EmptyState, PageLoader, Pagination, SelectField, Table, Td, Th } from '@/components/ui'
 import { formatDateTime } from '@/lib/format'
 import { useAiRequests } from './api'
+import { number } from './format'
 import { aiFeatureLabels, aiStatusLabels, type AiFeature, type AiRequest } from './types'
 
 const statusTone = { pending: 'neutral', running: 'brand', succeeded: 'success', failed: 'danger', refused: 'warning' } as const
@@ -48,7 +49,7 @@ export function HistoryTab() {
                     <Td className="font-medium text-slate-900">{aiFeatureLabels[request.feature]}</Td>
                     <Td><Badge tone={statusTone[request.status]}>{aiStatusLabels[request.status]}</Badge>{request.reused && <span className="ml-2 text-xs text-slate-500">reaproveitado</span>}</Td>
                     <Td>{link ? <Link to={link.to} className="text-brand-700 hover:underline">{link.label}</Link> : '—'}</Td>
-                    <Td className="text-right tabular-nums">{request.credits}</Td>
+                    <Td className="text-right tabular-nums">{number.format(request.credits)}</Td>
                     <Td>{request.feedback === 'useful' ? 'Útil' : request.feedback === 'not_useful' ? 'Não útil' : '—'}{request.applied_at && <span className="ml-2 text-xs text-slate-500">usada</span>}</Td>
                   </tr>
                 )

@@ -3,9 +3,9 @@ import { ArrowDown, ArrowUp } from 'lucide-react'
 import { Alert, Card, CardHeader, InputField, PageLoader, Table, Td, Th } from '@/components/ui'
 import { cn } from '@/lib/cn'
 import { useAiUsage } from './api'
+import { number } from './format'
 import { aiFeatureLabels, type AiUsage } from './types'
 
-const number = new Intl.NumberFormat('pt-BR')
 const percent = (rate: number | null) => (rate == null ? '—' : `${Math.round(rate * 100)}%`)
 
 /** Consumo do mês: créditos da organização (ou só os seus), por recurso e por pessoa. */

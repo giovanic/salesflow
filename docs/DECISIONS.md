@@ -128,3 +128,28 @@ Consequências: resultados comparáveis por campanha e nenhum lead recebendo dua
 
 Decisão: o consentimento é do contato, por canal; a supressão é do **endereço** (e-mail ou telefone normalizado), por organização. E-mail de prospecção B2B usa a base legal do contato (legítimo interesse) com descadastro sempre disponível; WhatsApp exige `opted_in` (política da Meta). A verificação roda ao enfileirar e de novo antes de entregar.
 Consequências: excluir e reimportar o contato não libera o envio; descadastrado não recebe nem resposta manual. Remover uma supressão é ação auditada que exige motivo.
+
+## ADR-026 — Chave da plataforma e adaptador próprio para o LLM
+
+Decisão: o SalesFlow chama a Anthropic com a chave da plataforma (`ANTHROPIC_API_KEY`), não com a de cada cliente. A chamada passa por `app/adapters/llm` (`Llm::Anthropic`, `Llm::Sandbox`, escolhidos pelo `Llm::Registry`), no mesmo padrão dos canais, com erros classificados (`Unavailable`, `Refused`, `InvalidOutput`, `Misconfigured`). A gem `anthropic` 2.18 expõe o fallback por recusa na API beta: o adaptador usa `fallbacks: :default` e grava o modelo que respondeu.
+Consequências: a organização liga a IA sem configurar nada e o consumo é controlado por nós (créditos). Trocar de provedor ou de modelo é trocar o adaptador ou `AI_MODEL`. O sandbox determinístico deixa testes, E2E e seeds sem rede.
+
+## ADR-027 — Pedidos de IA assíncronos
+
+Decisão: todo pedido vira uma linha em `ai_requests` e roda em `Ai::RunRequestJob` (fila `ai`, `TenantJob`). O job reivindica o pedido com `UPDATE` condicional, remonta o contexto com o acesso **atual** da pessoa (quem perdeu o acesso no meio recebe `forbidden`) e só grava no próprio pedido. A tela consulta o pedido até ficar pronto. `Ai::SweepJob` (a cada minuto) transforma em falha o que ficou preso mais de 5 minutos e libera a reserva.
+Consequências: requisições HTTP curtas e provedor lento não prende o Puma; o resultado fica registrado com custo e latência. Sem streaming: o texto aparece inteiro quando pronto.
+
+## ADR-028 — Chamada única, sem ferramentas
+
+Decisão: cada recurso faz uma chamada só, com o contexto montado pelo servidor e saída estruturada (JSON Schema do recurso, validado de novo localmente). A IA não tem ferramentas nem acesso a dados além do enviado, e o resultado é só uma sugestão: qualquer mudança no CRM passa pelas rotas e permissões de sempre, por ação da pessoa.
+Consequências: injeção de prompt num e-mail recebido não consegue agir (teste crítico 7); o custo por pedido é previsível. Perguntas abertas sobre o CRM ("quais leads…") ficam fora do escopo.
+
+## ADR-029 — Créditos pelo custo do provedor
+
+Decisão: o limite é em créditos (1 crédito = US$ 0,01 de custo de tokens, pelos preços de `config/ai.yml`), não em número de pedidos. Ao pedir, o custo máximo estimado fica reservado (com a linha da organização travada); ao terminar, vale o custo real e a reserva some. O limite diário por pessoa conta pedidos.
+Consequências: recursos caros (insights) pesam mais que rascunhos, e dois pedidos simultâneos não furam o limite. Os preços precisam acompanhar a tabela do provedor; modelo sem preço conhecido custa como o Opus.
+
+## ADR-030 — Reaproveitamento por 24 horas
+
+Decisão: um pedido igual (mesma pessoa, recurso, registro e mesmo prompt, pelo `input_digest`) a um pronto nas últimas 24 h devolve o resultado guardado, sem custo e sem contar no limite diário. "Gerar de novo" força uma nova chamada.
+Consequências: abrir a ficha várias vezes não gasta créditos; qualquer mudança no registro muda o prompt e gera um resultado novo.
