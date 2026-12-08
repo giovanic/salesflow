@@ -39,6 +39,20 @@ RSpec.describe Llm::Anthropic do
       cache_read_tokens: 100, stop_reason: "end_turn")
   end
 
+  it "passa os limites de tamanho para a descrição, que é o que a saída estruturada aceita" do
+    limited = { "type" => "object", "additionalProperties" => false, "required" => %w[resumo pontos nota],
+                "properties" => { "resumo" => { "type" => "string", "maxLength" => 600 },
+                                  "pontos" => { "type" => "array", "maxItems" => 5, "items" => { "type" => "string", "maxLength" => 200 } },
+                                  "nota" => { "type" => "integer", "minimum" => 0, "maximum" => 100 } } }
+    adapter.generate(feature: "lead_summary", system: "s", input: "i", schema: limited, max_tokens: 10, effort: "low")
+
+    sent = server.requests.last.json.dig("output_config", "format", "schema", "properties")
+    expect(sent["resumo"]).to eq("type" => "string", "description" => "Até 600 caracteres.")
+    expect(sent["pontos"]).to eq("type" => "array", "description" => "Até 5 itens.",
+      "items" => { "type" => "string", "description" => "Até 200 caracteres." })
+    expect(sent["nota"]).to eq("type" => "integer", "description" => "De 0 a 100.")
+  end
+
   it "registra o modelo que respondeu quando o fallback entra" do
     stub = ->(_request) { [ 200, message(text: JSON.generate("resumo" => "ok"), model: "claude-opus-4-8") ] }
     server = FakeHttp.start { |request| stub.call(request) }

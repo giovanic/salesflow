@@ -25,7 +25,7 @@ module Llm
       response = @client.beta.messages.create(
         model: @model, max_tokens: max_tokens, system_: system,
         messages: [ { role: "user", content: input } ],
-        output_config: { effort: effort.to_sym, format_: { type: :json_schema, schema: schema } },
+        output_config: { effort: effort.to_sym, format_: { type: :json_schema, schema: Ai::SchemaValidator.provider_schema(schema) } },
         betas: [ FALLBACK_BETA ], fallbacks: :default
       )
       build_result(response)

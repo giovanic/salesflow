@@ -44,5 +44,21 @@ module Ai
     end
 
     def child(path, key) = path == "$" ? key.to_s : "#{path}.#{key}"
+
+    # Esquema para o provedor: a saída estruturada não aceita limites de tamanho e de faixa, então eles viram
+    # texto na descrição (como fazem as SDKs). A validação completa continua aqui, com `errors`.
+    def provider_schema(schema)
+      return schema unless schema.is_a?(Hash)
+
+      notes = []
+      notes << "Até #{schema['maxLength']} caracteres." if schema["maxLength"]
+      notes << "Até #{schema['maxItems']} itens." if schema["maxItems"]
+      notes << "De #{schema['minimum']} a #{schema['maximum']}." if schema["minimum"] && schema["maximum"]
+      result = schema.except("maxLength", "maxItems", "minimum", "maximum")
+      result["properties"] = result["properties"].transform_values { |sub| provider_schema(sub) } if result["properties"]
+      result["items"] = provider_schema(result["items"]) if result["items"]
+      result["description"] = [ result["description"], *notes ].compact.join(" ") if notes.any?
+      result
+    end
   end
 end
