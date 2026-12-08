@@ -86,6 +86,14 @@ Rails.application.routes.draw do
       resources :cadence_enrollments, only: :index do
         post :status, on: :member
       end
+      resources :conversations, only: %i[index show] do
+        member do
+          post :reply
+          post :status
+          post :simulate
+        end
+      end
+      post "leads/:lead_id/calls", to: "activities#log_call", as: :lead_calls
       put "contacts/:contact_id/consents/:channel", to: "contact_consents#update", as: :contact_consent
       resources :suppressions, only: %i[index create destroy]
       get "unsubscribe/:token", to: "unsubscribes#show", as: :unsubscribe

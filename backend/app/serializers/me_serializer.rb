@@ -13,7 +13,21 @@ class MeSerializer < ApplicationSerializer
         id: membership.id,
         role: { id: membership.role.id, key: membership.role.key, name: membership.role.name },
         permissions: membership.permission_set
-      }
+      },
+      inbox_unread: inbox_unread(membership)
     }
+  end
+
+  private
+
+  # Mensagens não lidas nas conversas abertas que a pessoa vê (contador do menu).
+  def inbox_unread(membership)
+    return nil unless membership&.can?("inbox.read")
+
+    # Também serializado no login, antes de haver tenant na requisição.
+    ActsAsTenant.with_tenant(membership.organization) do
+      context = AuthorizationContext.new(user: record, membership: membership)
+      ConversationPolicy::Scope.new(context, Conversation.all).resolve.where(status: "open").sum(:unread_count)
+    end
   end
 end

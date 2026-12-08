@@ -672,6 +672,8 @@ paths:
                         - id
                         - role
                         - permissions
+                      inbox_unread:
+                        type: integer
                     required:
                     - user
                     - organizations
@@ -3592,6 +3594,605 @@ paths:
                 required:
                 - data
                 - meta
+  "/api/v1/conversations":
+    get:
+      summary: index
+      tags:
+      - Api::V1::Conversation
+      responses:
+        '200':
+          description: vê todas e filtra as próprias
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id:
+                          type: string
+                        channel:
+                          type: string
+                        status:
+                          type: string
+                        subject:
+                          type: 'null'
+                        unread_count:
+                          type: integer
+                        last_message_at:
+                          type: string
+                        last_inbound_at:
+                          type: string
+                        whatsapp_window_open:
+                          type: 'null'
+                        contact:
+                          type: object
+                          properties:
+                            id:
+                              type: string
+                            name:
+                              type: string
+                          required:
+                          - id
+                          - name
+                        lead:
+                          type: object
+                          properties:
+                            id:
+                              type: string
+                            name:
+                              type: string
+                            owner_id:
+                              type: string
+                          required:
+                          - id
+                          - name
+                          - owner_id
+                        channel_account:
+                          type: object
+                          properties:
+                            id:
+                              type: string
+                            name:
+                              type: string
+                            sandbox:
+                              type: boolean
+                          required:
+                          - id
+                          - name
+                          - sandbox
+                        preview:
+                          type: string
+                        can_reply:
+                          type: boolean
+                      required:
+                      - id
+                      - channel
+                      - status
+                      - subject
+                      - unread_count
+                      - last_message_at
+                      - last_inbound_at
+                      - whatsapp_window_open
+                      - contact
+                      - lead
+                      - channel_account
+                      - preview
+                      - can_reply
+                  meta:
+                    type: object
+                    properties:
+                      pagination:
+                        type: object
+                        properties:
+                          page:
+                            type: integer
+                          per_page:
+                            type: integer
+                          total:
+                            type: integer
+                          total_pages:
+                            type: integer
+                        required:
+                        - page
+                        - per_page
+                        - total
+                        - total_pages
+                    required:
+                    - pagination
+                required:
+                - data
+                - meta
+      parameters:
+      - name: status
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: scope
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: unread
+        in: query
+        required: false
+        schema:
+          type: integer
+  "/api/v1/conversations/{id}":
+    get:
+      summary: show
+      tags:
+      - Api::V1::Conversation
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: abrir a conversa zera as não lidas
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      id:
+                        type: string
+                      channel:
+                        type: string
+                      status:
+                        type: string
+                      subject:
+                        type: 'null'
+                      unread_count:
+                        type: integer
+                      last_message_at:
+                        type: string
+                      last_inbound_at:
+                        type: string
+                      whatsapp_window_open:
+                        type: 'null'
+                      contact:
+                        type: object
+                        properties:
+                          id:
+                            type: string
+                          name:
+                            type: string
+                        required:
+                        - id
+                        - name
+                      lead:
+                        type: object
+                        properties:
+                          id:
+                            type: string
+                          name:
+                            type: string
+                          owner_id:
+                            type: string
+                        required:
+                        - id
+                        - name
+                        - owner_id
+                      channel_account:
+                        type: object
+                        properties:
+                          id:
+                            type: string
+                          name:
+                            type: string
+                          sandbox:
+                            type: boolean
+                        required:
+                        - id
+                        - name
+                        - sandbox
+                      can_reply:
+                        type: boolean
+                      messages:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            id:
+                              type: string
+                            direction:
+                              type: string
+                            channel:
+                              type: string
+                            status:
+                              type: string
+                            subject:
+                              type: string
+                            body:
+                              type: string
+                            template_name:
+                              type: 'null'
+                            template_params:
+                              type: array
+                              items: {}
+                            from_address:
+                              type: string
+                            to_address:
+                              type: 'null'
+                            sent_by:
+                              type: 'null'
+                            error_code:
+                              type: 'null'
+                            error_message:
+                              type: 'null'
+                            step_run_id:
+                              type: 'null'
+                            created_at:
+                              type: string
+                            sent_at:
+                              type: 'null'
+                            delivered_at:
+                              type: 'null'
+                            read_at:
+                              type: 'null'
+                            received_at:
+                              type: string
+                          required:
+                          - id
+                          - direction
+                          - channel
+                          - status
+                          - subject
+                          - body
+                          - template_name
+                          - template_params
+                          - from_address
+                          - to_address
+                          - sent_by
+                          - error_code
+                          - error_message
+                          - step_run_id
+                          - created_at
+                          - sent_at
+                          - delivered_at
+                          - read_at
+                          - received_at
+                    required:
+                    - id
+                    - channel
+                    - status
+                    - subject
+                    - unread_count
+                    - last_message_at
+                    - last_inbound_at
+                    - whatsapp_window_open
+                    - contact
+                    - lead
+                    - channel_account
+                    - can_reply
+                    - messages
+                required:
+                - data
+  "/api/v1/conversations/{id}/reply":
+    post:
+      summary: reply
+      tags:
+      - Api::V1::Conversation
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                body:
+                  type: string
+                template_name:
+                  type: string
+                template_params:
+                  type: array
+                  items:
+                    type: string
+      responses:
+        '201':
+          description: com modelo aprovado sai mesmo depois de 24 h
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      id:
+                        type: string
+                      direction:
+                        type: string
+                      channel:
+                        type: string
+                      status:
+                        type: string
+                      subject:
+                        type:
+                        - string
+                        - 'null'
+                      body:
+                        type: string
+                      template_name:
+                        type:
+                        - string
+                        - 'null'
+                      template_params:
+                        type: array
+                        items:
+                          type: string
+                      from_address:
+                        type: string
+                      to_address:
+                        type: string
+                      sent_by:
+                        type: object
+                        properties:
+                          id:
+                            type: string
+                          name:
+                            type: string
+                        required:
+                        - id
+                        - name
+                      error_code:
+                        type: 'null'
+                      error_message:
+                        type: 'null'
+                      step_run_id:
+                        type: 'null'
+                      created_at:
+                        type: string
+                      sent_at:
+                        type: 'null'
+                      delivered_at:
+                        type: 'null'
+                      read_at:
+                        type: 'null'
+                      received_at:
+                        type: 'null'
+                    required:
+                    - id
+                    - direction
+                    - channel
+                    - status
+                    - subject
+                    - body
+                    - template_name
+                    - template_params
+                    - from_address
+                    - to_address
+                    - sent_by
+                    - error_code
+                    - error_message
+                    - step_run_id
+                    - created_at
+                    - sent_at
+                    - delivered_at
+                    - read_at
+                    - received_at
+                required:
+                - data
+  "/api/v1/conversations/{id}/simulate":
+    post:
+      summary: simulate
+      tags:
+      - Api::V1::Conversation
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                event:
+                  type: string
+                body:
+                  type: string
+              required:
+              - event
+              - body
+      responses:
+        '200':
+          description: simula resposta na conta sandbox e a cadência para
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      id:
+                        type: string
+                      channel:
+                        type: string
+                      status:
+                        type: string
+                      subject:
+                        type: string
+                      unread_count:
+                        type: integer
+                      last_message_at:
+                        type: string
+                      last_inbound_at:
+                        type: string
+                      whatsapp_window_open:
+                        type: 'null'
+                      contact:
+                        type: object
+                        properties:
+                          id:
+                            type: string
+                          name:
+                            type: string
+                        required:
+                        - id
+                        - name
+                      lead:
+                        type: object
+                        properties:
+                          id:
+                            type: string
+                          name:
+                            type: string
+                          owner_id:
+                            type: string
+                        required:
+                        - id
+                        - name
+                        - owner_id
+                      channel_account:
+                        type: object
+                        properties:
+                          id:
+                            type: string
+                          name:
+                            type: string
+                          sandbox:
+                            type: boolean
+                        required:
+                        - id
+                        - name
+                        - sandbox
+                      can_reply:
+                        type: boolean
+                    required:
+                    - id
+                    - channel
+                    - status
+                    - subject
+                    - unread_count
+                    - last_message_at
+                    - last_inbound_at
+                    - whatsapp_window_open
+                    - contact
+                    - lead
+                    - channel_account
+                    - can_reply
+                required:
+                - data
+  "/api/v1/conversations/{id}/status":
+    post:
+      summary: status
+      tags:
+      - Api::V1::Conversation
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                status:
+                  type: string
+              required:
+              - status
+      responses:
+        '200':
+          description: fecha e reabre a conversa
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      id:
+                        type: string
+                      channel:
+                        type: string
+                      status:
+                        type: string
+                      subject:
+                        type: 'null'
+                      unread_count:
+                        type: integer
+                      last_message_at:
+                        type: string
+                      last_inbound_at:
+                        type: string
+                      whatsapp_window_open:
+                        type: 'null'
+                      contact:
+                        type: object
+                        properties:
+                          id:
+                            type: string
+                          name:
+                            type: string
+                        required:
+                        - id
+                        - name
+                      lead:
+                        type: object
+                        properties:
+                          id:
+                            type: string
+                          name:
+                            type: string
+                          owner_id:
+                            type: string
+                        required:
+                        - id
+                        - name
+                        - owner_id
+                      channel_account:
+                        type: object
+                        properties:
+                          id:
+                            type: string
+                          name:
+                            type: string
+                          sandbox:
+                            type: boolean
+                        required:
+                        - id
+                        - name
+                        - sandbox
+                      can_reply:
+                        type: boolean
+                    required:
+                    - id
+                    - channel
+                    - status
+                    - subject
+                    - unread_count
+                    - last_message_at
+                    - last_inbound_at
+                    - whatsapp_window_open
+                    - contact
+                    - lead
+                    - channel_account
+                    - can_reply
+                required:
+                - data
   "/api/v1/data_exports":
     post:
       summary: create
@@ -5168,6 +5769,97 @@ paths:
                 required:
                 - data
                 - meta
+  "/api/v1/leads/{lead_id}/calls":
+    post:
+      summary: log_call
+      tags:
+      - Api::V1::Activity
+      parameters:
+      - name: lead_id
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                outcome:
+                  type: string
+                notes:
+                  type: string
+                task_id:
+                  type: string
+              required:
+              - outcome
+      responses:
+        '201':
+          description: 'pediu para não ligar: suprime o telefone e para a cadência'
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      id:
+                        type: string
+                      kind:
+                        type: string
+                      subject:
+                        type: string
+                      body:
+                        type:
+                        - string
+                        - 'null'
+                      outcome:
+                        type: string
+                      occurred_at:
+                        type: string
+                      due_at:
+                        type: 'null'
+                      completed_at:
+                        type: 'null'
+                      lead_id:
+                        type: string
+                      contact_id:
+                        type: string
+                      company_id:
+                        type: 'null'
+                      user:
+                        type: object
+                        properties:
+                          id:
+                            type: string
+                          name:
+                            type: string
+                        required:
+                        - id
+                        - name
+                      mine:
+                        type: boolean
+                      created_at:
+                        type: string
+                    required:
+                    - id
+                    - kind
+                    - subject
+                    - body
+                    - outcome
+                    - occurred_at
+                    - due_at
+                    - completed_at
+                    - lead_id
+                    - contact_id
+                    - company_id
+                    - user
+                    - mine
+                    - created_at
+                required:
+                - data
   "/api/v1/me":
     get:
       summary: show
@@ -5175,7 +5867,7 @@ paths:
       - Api::V1::Me
       responses:
         '200':
-          description: cria a conta, abre sessão e devolve o estado sem organização
+          description: mostra as não lidas no /me
           content:
             application/json:
               schema:
@@ -5205,11 +5897,104 @@ paths:
                         - platform_admin
                       organizations:
                         type: array
-                        items: {}
+                        items:
+                          type: object
+                          properties:
+                            id:
+                              type: string
+                            name:
+                              type: string
+                            slug:
+                              type: string
+                            role:
+                              type: object
+                              properties:
+                                key:
+                                  type: string
+                                name:
+                                  type: string
+                              required:
+                              - key
+                              - name
+                          required:
+                          - id
+                          - name
+                          - slug
+                          - role
                       current_organization:
-                        type: 'null'
+                        type:
+                        - object
+                        - 'null'
+                        properties:
+                          id:
+                            type: string
+                          name:
+                            type: string
+                          slug:
+                            type: string
+                          status:
+                            type: string
+                          document:
+                            type: 'null'
+                          segment:
+                            type: 'null'
+                          company_size:
+                            type: 'null'
+                          timezone:
+                            type: string
+                          locale:
+                            type: string
+                          onboarding_completed:
+                            type: boolean
+                          auto_assign_available:
+                            type: boolean
+                          created_at:
+                            type: string
+                        required:
+                        - id
+                        - name
+                        - slug
+                        - status
+                        - document
+                        - segment
+                        - company_size
+                        - timezone
+                        - locale
+                        - onboarding_completed
+                        - auto_assign_available
+                        - created_at
                       membership:
-                        type: 'null'
+                        type:
+                        - object
+                        - 'null'
+                        properties:
+                          id:
+                            type: string
+                          role:
+                            type: object
+                            properties:
+                              id:
+                                type: string
+                              key:
+                                type: string
+                              name:
+                                type: string
+                            required:
+                            - id
+                            - key
+                            - name
+                          permissions:
+                            type: array
+                            items:
+                              type: string
+                        required:
+                        - id
+                        - role
+                        - permissions
+                      inbox_unread:
+                        type:
+                        - integer
+                        - 'null'
                     required:
                     - user
                     - organizations
@@ -6153,6 +6938,8 @@ paths:
                         - id
                         - role
                         - permissions
+                      inbox_unread:
+                        type: integer
                     required:
                     - user
                     - organizations
@@ -6550,6 +7337,8 @@ paths:
                         - id
                         - role
                         - permissions
+                      inbox_unread:
+                        type: integer
                     required:
                     - user
                     - organizations

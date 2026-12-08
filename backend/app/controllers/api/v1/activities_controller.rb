@@ -41,6 +41,15 @@ module Api
         head :no_content
       end
 
+      # POST /leads/:lead_id/calls { outcome, notes?, task_id? }: registra a ligação (e conclui a tarefa dela).
+      def log_call
+        lead = policy_scope(Lead).find(params[:lead_id])
+        authorize Activity.new(lead: lead), :create?
+        activity = Crm::LogCall.call(lead: lead, outcome: params.require(:outcome), notes: params[:notes],
+          task_id: params[:task_id])
+        render_data(ActivitySerializer.one(activity, user_id: Current.user.id), status: :created)
+      end
+
       private
 
       # ?mine=true: as tarefas abertas de quem pede, das atrasadas para as que vencem depois (dashboard).
