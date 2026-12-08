@@ -9,7 +9,8 @@ module Ai
       ENV.fetch("AI_PROVIDER", "anthropic").presence_in(%w[anthropic sandbox]) || "anthropic"
     end
 
-    def model = provider == "sandbox" ? "sandbox" : ENV.fetch("AI_MODEL", "claude-opus-5-5")
+    def model = provider == "sandbox" ? "sandbox" : anthropic_model
+    def anthropic_model = ENV.fetch("AI_MODEL", "claude-opus-5-5")
     def feature(key) = settings.dig(:features, key.to_sym) || raise(ArgumentError, "recurso de IA desconhecido: #{key}")
     def monthly_credits_default = Integer(ENV.fetch("AI_MONTHLY_CREDITS", 3000))
     def monthly_credits_max = Integer(ENV.fetch("AI_MONTHLY_CREDITS_MAX", 10_000))
