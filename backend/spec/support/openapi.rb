@@ -1,5 +1,7 @@
 # Especificação OpenAPI gerada a partir dos request specs (ADR-015):
 #   OPENAPI=1 bundle exec rspec spec/requests
+# Sem TEST_ENV_NUMBER: com ela a gem trata a execução como parcial (parallel_tests), não remove o que
+# sumiu nem reordena, e o arquivo sai diferente do gerado no CI.
 # Grava doc/openapi.yaml, servido em GET /api/v1/openapi.yaml.
 if ENV["OPENAPI"]
   require "rspec/openapi"

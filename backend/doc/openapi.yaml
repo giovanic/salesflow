@@ -3317,12 +3317,12 @@ paths:
       tags:
       - Api::V1::ContactConsent
       parameters:
-      - name: contact_id
+      - name: channel
         in: path
         required: true
         schema:
           type: string
-      - name: channel
+      - name: contact_id
         in: path
         required: true
         schema:
@@ -3716,11 +3716,6 @@ paths:
                 - data
                 - meta
       parameters:
-      - name: status
-        in: query
-        required: false
-        schema:
-          type: string
       - name: scope
         in: query
         required: false
@@ -7833,11 +7828,11 @@ paths:
       tags:
       - Webhooks::Whatsapp
       parameters:
-      - name: token
-        in: path
-        required: true
+      - name: hub.challenge
+        in: query
+        required: false
         schema:
-          type: string
+          type: integer
       - name: hub.mode
         in: query
         required: false
@@ -7848,11 +7843,11 @@ paths:
         required: false
         schema:
           type: string
-      - name: hub.challenge
-        in: query
-        required: false
+      - name: token
+        in: path
+        required: true
         schema:
-          type: integer
+          type: string
       responses:
         '200':
           description: devolve o desafio com o token de verificação certo
