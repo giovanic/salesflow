@@ -348,3 +348,48 @@ export type Suppression = {
   created_by: PersonRef | null
   created_at: string
 }
+
+export type StepKind = 'email' | 'whatsapp' | 'call' | 'task'
+
+export type CadenceStep = {
+  id?: string
+  position?: number
+  kind: StepKind
+  wait_minutes: number
+  subject: string | null
+  body: string | null
+  template_name: string | null
+  template_language: string | null
+  template_params: string[]
+  reply_in_thread: boolean
+}
+
+export type Cadence = {
+  id: string
+  name: string
+  description: string | null
+  status: 'draft' | 'active' | 'archived'
+  /** 0 = domingo. */
+  send_days: number[]
+  send_start_minute: number
+  send_end_minute: number
+  stop_on_meeting: boolean
+  /** Usada por campanha iniciada: os passos não mudam. */
+  locked: boolean
+  campaigns_count: number
+  steps: CadenceStep[]
+  created_at: string
+  updated_at: string
+}
+
+export type WhatsappTemplate = { name: string; language: string; body?: string; params_count?: number; status?: string }
+
+export type CadencePreviewStep = {
+  position: number
+  kind: StepKind
+  day: number
+  subject: string | null
+  body: string | null
+  template_name: string | null
+  template_params: string[]
+}

@@ -2,13 +2,13 @@ import { useId, useState } from 'react'
 import { X } from 'lucide-react'
 import { InputField } from '@/components/ui'
 import { useDebouncedValue } from '@/lib/hooks/useDebouncedValue'
-import { useCompanies, useContacts } from '../api'
+import { useCompanies, useContacts, useLeads } from '../api'
 
 export type PickedRecord = { id: string; name: string }
 
-/** Busca e escolhe uma empresa ou contato existente (a partir de 2 letras). */
+/** Busca e escolhe uma empresa, contato ou lead existente (a partir de 2 letras). */
 export function RecordPicker({ kind, label, value, onChange, hint }: {
-  kind: 'companies' | 'contacts'
+  kind: 'companies' | 'contacts' | 'leads'
   label: string
   value: PickedRecord | null
   onChange: (record: PickedRecord | null) => void
@@ -20,10 +20,13 @@ export function RecordPicker({ kind, label, value, onChange, hint }: {
   const searching = query.length >= 2
   const companies = useCompanies({ q: query, per_page: 8, sort: 'name' }, kind === 'companies' && searching)
   const contacts = useContacts({ q: query, per_page: 8, sort: 'name' }, kind === 'contacts' && searching)
+  const leads = useLeads({ q: query, per_page: 8 }, kind === 'leads' && searching)
   const results = kind === 'companies'
     ? (companies.data?.data ?? []).map((company) => ({ id: company.id, name: company.name, detail: company.domain }))
-    : (contacts.data?.data ?? []).map((contact) => ({ id: contact.id, name: contact.name, detail: contact.email ?? contact.company?.name }))
-  const loading = kind === 'companies' ? companies.isFetching : contacts.isFetching
+    : kind === 'contacts'
+      ? (contacts.data?.data ?? []).map((contact) => ({ id: contact.id, name: contact.name, detail: contact.email ?? contact.company?.name }))
+      : (leads.data?.data ?? []).map((lead) => ({ id: lead.id, name: lead.name, detail: lead.stage.name }))
+  const loading = { companies: companies.isFetching, contacts: contacts.isFetching, leads: leads.isFetching }[kind]
 
   if (value) {
     return (
