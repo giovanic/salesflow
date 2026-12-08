@@ -757,6 +757,613 @@ paths:
                     - details
                 required:
                 - error
+  "/api/v1/cadences":
+    get:
+      summary: index
+      tags:
+      - Api::V1::Cadence
+      responses:
+        '200':
+          description: lista e vê
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id:
+                          type: string
+                        name:
+                          type: string
+                        description:
+                          type: 'null'
+                        status:
+                          type: string
+                        send_days:
+                          type: array
+                          items:
+                            type: integer
+                        send_start_minute:
+                          type: integer
+                        send_end_minute:
+                          type: integer
+                        stop_on_meeting:
+                          type: boolean
+                        locked:
+                          type: boolean
+                        steps:
+                          type: array
+                          items: {}
+                        campaigns_count:
+                          type: integer
+                        created_at:
+                          type: string
+                        updated_at:
+                          type: string
+                      required:
+                      - id
+                      - name
+                      - description
+                      - status
+                      - send_days
+                      - send_start_minute
+                      - send_end_minute
+                      - stop_on_meeting
+                      - locked
+                      - steps
+                      - campaigns_count
+                      - created_at
+                      - updated_at
+                required:
+                - data
+    post:
+      summary: create
+      tags:
+      - Api::V1::Cadence
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name:
+                  type: string
+                description:
+                  type: string
+                steps:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      kind:
+                        type: string
+                      wait_minutes:
+                        type: integer
+                      subject:
+                        type:
+                        - string
+                        - 'null'
+                      body:
+                        type:
+                        - string
+                        - 'null'
+                      template_name:
+                        type:
+                        - string
+                        - 'null'
+                      template_language:
+                        type:
+                        - string
+                        - 'null'
+                      template_params:
+                        type:
+                        - array
+                        - 'null'
+                        items:
+                          type: string
+                      reply_in_thread:
+                        type:
+                        - boolean
+                        - 'null'
+                    required:
+                    - kind
+                    - wait_minutes
+              required:
+              - name
+              - description
+              - steps
+      responses:
+        '201':
+          description: cria a cadência com passos em ordem e janela padrão
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      id:
+                        type: string
+                      name:
+                        type: string
+                      description:
+                        type: string
+                      status:
+                        type: string
+                      send_days:
+                        type: array
+                        items:
+                          type: integer
+                      send_start_minute:
+                        type: integer
+                      send_end_minute:
+                        type: integer
+                      stop_on_meeting:
+                        type: boolean
+                      locked:
+                        type: boolean
+                      steps:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            id:
+                              type: string
+                            position:
+                              type: integer
+                            kind:
+                              type: string
+                            wait_minutes:
+                              type: integer
+                            subject:
+                              type:
+                              - string
+                              - 'null'
+                            body:
+                              type:
+                              - string
+                              - 'null'
+                            template_name:
+                              type:
+                              - string
+                              - 'null'
+                            template_language:
+                              type:
+                              - string
+                              - 'null'
+                            template_params:
+                              type: array
+                              items:
+                                type: string
+                            reply_in_thread:
+                              type: boolean
+                          required:
+                          - id
+                          - position
+                          - kind
+                          - wait_minutes
+                          - subject
+                          - body
+                          - template_name
+                          - template_language
+                          - template_params
+                          - reply_in_thread
+                      campaigns_count:
+                        type: integer
+                      created_at:
+                        type: string
+                      updated_at:
+                        type: string
+                    required:
+                    - id
+                    - name
+                    - description
+                    - status
+                    - send_days
+                    - send_start_minute
+                    - send_end_minute
+                    - stop_on_meeting
+                    - locked
+                    - steps
+                    - campaigns_count
+                    - created_at
+                    - updated_at
+                required:
+                - data
+        '422':
+          description: recusa variável desconhecida apontando o passo
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                      message:
+                        type: string
+                      details:
+                        type: object
+                        properties:
+                          base:
+                            type: array
+                            items:
+                              type: string
+                        required:
+                        - base
+                    required:
+                    - code
+                    - message
+                    - details
+                required:
+                - error
+  "/api/v1/cadences/{id}":
+    delete:
+      summary: destroy
+      tags:
+      - Api::V1::Cadence
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '204':
+          description: exclui
+    patch:
+      summary: update
+      tags:
+      - Api::V1::Cadence
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                steps:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      id:
+                        type: string
+                      position:
+                        type: integer
+                      kind:
+                        type: string
+                      wait_minutes:
+                        type: integer
+                      subject:
+                        type:
+                        - string
+                        - 'null'
+                      body:
+                        type: string
+                      template_name:
+                        type: 'null'
+                      template_language:
+                        type: 'null'
+                      template_params:
+                        type: array
+                        items: {}
+                      reply_in_thread:
+                        type: boolean
+                    required:
+                    - id
+                    - position
+                    - kind
+                    - wait_minutes
+                    - subject
+                    - body
+                    - template_name
+                    - template_language
+                    - template_params
+                    - reply_in_thread
+                status:
+                  type: string
+                send_days:
+                  type: array
+                  items:
+                    type: integer
+                send_start_minute:
+                  type: integer
+                send_end_minute:
+                  type: integer
+      responses:
+        '200':
+          description: ativa e muda a janela de envio
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      id:
+                        type: string
+                      name:
+                        type: string
+                      description:
+                        type: string
+                      status:
+                        type: string
+                      send_days:
+                        type: array
+                        items:
+                          type: integer
+                      send_start_minute:
+                        type: integer
+                      send_end_minute:
+                        type: integer
+                      stop_on_meeting:
+                        type: boolean
+                      locked:
+                        type: boolean
+                      steps:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            id:
+                              type: string
+                            position:
+                              type: integer
+                            kind:
+                              type: string
+                            wait_minutes:
+                              type: integer
+                            subject:
+                              type:
+                              - string
+                              - 'null'
+                            body:
+                              type:
+                              - string
+                              - 'null'
+                            template_name:
+                              type:
+                              - string
+                              - 'null'
+                            template_language:
+                              type:
+                              - string
+                              - 'null'
+                            template_params:
+                              type: array
+                              items:
+                                type: string
+                            reply_in_thread:
+                              type: boolean
+                          required:
+                          - id
+                          - position
+                          - kind
+                          - wait_minutes
+                          - subject
+                          - body
+                          - template_name
+                          - template_language
+                          - template_params
+                          - reply_in_thread
+                      campaigns_count:
+                        type: integer
+                      created_at:
+                        type: string
+                      updated_at:
+                        type: string
+                    required:
+                    - id
+                    - name
+                    - description
+                    - status
+                    - send_days
+                    - send_start_minute
+                    - send_end_minute
+                    - stop_on_meeting
+                    - locked
+                    - steps
+                    - campaigns_count
+                    - created_at
+                    - updated_at
+                required:
+                - data
+  "/api/v1/cadences/{id}/duplicate":
+    post:
+      summary: duplicate
+      tags:
+      - Api::V1::Cadence
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              properties: {}
+      responses:
+        '201':
+          description: duplica como rascunho
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      id:
+                        type: string
+                      name:
+                        type: string
+                      description:
+                        type: string
+                      status:
+                        type: string
+                      send_days:
+                        type: array
+                        items:
+                          type: integer
+                      send_start_minute:
+                        type: integer
+                      send_end_minute:
+                        type: integer
+                      stop_on_meeting:
+                        type: boolean
+                      locked:
+                        type: boolean
+                      steps:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            id:
+                              type: string
+                            position:
+                              type: integer
+                            kind:
+                              type: string
+                            wait_minutes:
+                              type: integer
+                            subject:
+                              type:
+                              - string
+                              - 'null'
+                            body:
+                              type:
+                              - string
+                              - 'null'
+                            template_name:
+                              type:
+                              - string
+                              - 'null'
+                            template_language:
+                              type:
+                              - string
+                              - 'null'
+                            template_params:
+                              type: array
+                              items:
+                                type: string
+                            reply_in_thread:
+                              type: boolean
+                          required:
+                          - id
+                          - position
+                          - kind
+                          - wait_minutes
+                          - subject
+                          - body
+                          - template_name
+                          - template_language
+                          - template_params
+                          - reply_in_thread
+                      campaigns_count:
+                        type: integer
+                      created_at:
+                        type: string
+                      updated_at:
+                        type: string
+                    required:
+                    - id
+                    - name
+                    - description
+                    - status
+                    - send_days
+                    - send_start_minute
+                    - send_end_minute
+                    - stop_on_meeting
+                    - locked
+                    - steps
+                    - campaigns_count
+                    - created_at
+                    - updated_at
+                required:
+                - data
+  "/api/v1/cadences/{id}/preview":
+    post:
+      summary: preview
+      tags:
+      - Api::V1::Cadence
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                lead_id:
+                  type: string
+              required:
+              - lead_id
+      responses:
+        '200':
+          description: pré-visualiza com um lead
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        position:
+                          type: integer
+                        kind:
+                          type: string
+                        day:
+                          type: integer
+                        subject:
+                          type:
+                          - string
+                          - 'null'
+                        body:
+                          type:
+                          - string
+                          - 'null'
+                        template_name:
+                          type:
+                          - string
+                          - 'null'
+                        template_params:
+                          type: array
+                          items:
+                            type: string
+                      required:
+                      - position
+                      - kind
+                      - day
+                      - subject
+                      - body
+                      - template_name
+                      - template_params
+                required:
+                - data
   "/api/v1/channel_accounts":
     get:
       summary: index

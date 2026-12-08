@@ -71,6 +71,10 @@ Rails.application.routes.draw do
         post :sync_templates, on: :member
       end
       resources :whatsapp_templates, only: :index
+      resources :cadences, only: %i[index show create update destroy] do
+        post :duplicate, on: :member
+        post :preview, on: :member
+      end
       put "contacts/:contact_id/consents/:channel", to: "contact_consents#update", as: :contact_consent
       resources :suppressions, only: %i[index create destroy]
       get "unsubscribe/:token", to: "unsubscribes#show", as: :unsubscribe

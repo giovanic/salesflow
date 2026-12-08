@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_07_100400) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_07_100500) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "citext"
   enable_extension "pg_catalog.plpgsql"
@@ -84,6 +84,44 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_07_100400) do
     t.index ["actor_id"], name: "index_audit_logs_on_actor_id"
     t.index ["auditable_type", "auditable_id"], name: "index_audit_logs_on_auditable_type_and_auditable_id"
     t.index ["organization_id", "created_at"], name: "index_audit_logs_on_organization_id_and_created_at"
+  end
+
+  create_table "cadence_steps", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+    t.uuid "organization_id", null: false
+    t.uuid "cadence_id", null: false
+    t.integer "position", null: false
+    t.string "kind", null: false
+    t.integer "wait_minutes", default: 0, null: false
+    t.string "subject"
+    t.text "body"
+    t.string "template_name"
+    t.string "template_language"
+    t.jsonb "template_params", default: [], null: false
+    t.boolean "reply_in_thread", default: false, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["organization_id", "id"], name: "index_cadence_steps_on_organization_id_and_id", unique: true
+    t.check_constraint "kind::text = ANY (ARRAY['email'::character varying, 'whatsapp'::character varying, 'call'::character varying, 'task'::character varying]::text[])", name: "cadence_steps_kind_check"
+    t.check_constraint "wait_minutes >= 0 AND wait_minutes <= 86400", name: "cadence_steps_wait_check"
+    t.unique_constraint ["cadence_id", "position"], deferrable: :deferred, name: "cadence_steps_cadence_position_unique"
+  end
+
+  create_table "cadences", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+    t.uuid "organization_id", null: false
+    t.string "name", null: false
+    t.text "description"
+    t.string "status", default: "draft", null: false
+    t.integer "send_days", default: [1, 2, 3, 4, 5], null: false, array: true
+    t.integer "send_start_minute", default: 540, null: false
+    t.integer "send_end_minute", default: 1080, null: false
+    t.boolean "stop_on_meeting", default: true, null: false
+    t.uuid "created_by_id"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["organization_id", "id"], name: "index_cadences_on_organization_id_and_id", unique: true
+    t.index ["organization_id", "status"], name: "index_cadences_on_organization_id_and_status"
+    t.check_constraint "send_start_minute >= 0 AND send_end_minute <= 1440 AND send_start_minute < send_end_minute", name: "cadences_send_window_check"
+    t.check_constraint "status::text = ANY (ARRAY['draft'::character varying, 'active'::character varying, 'archived'::character varying]::text[])", name: "cadences_status_check"
   end
 
   create_table "channel_accounts", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
@@ -574,6 +612,10 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_07_100400) do
   add_foreign_key "activities", "users", on_delete: :nullify
   add_foreign_key "audit_logs", "organizations", on_delete: :cascade
   add_foreign_key "audit_logs", "users", column: "actor_id", on_delete: :nullify
+  add_foreign_key "cadence_steps", "cadences", column: ["organization_id", "cadence_id"], primary_key: ["organization_id", "id"], on_delete: :cascade
+  add_foreign_key "cadence_steps", "organizations", on_delete: :cascade
+  add_foreign_key "cadences", "organizations", on_delete: :cascade
+  add_foreign_key "cadences", "users", column: "created_by_id", on_delete: :nullify
   add_foreign_key "channel_accounts", "organizations", on_delete: :cascade
   add_foreign_key "channel_accounts", "users", on_delete: :nullify
   add_foreign_key "companies", "organizations", on_delete: :cascade
