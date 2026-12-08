@@ -88,6 +88,69 @@ RSpec.describe "Pedidos ao AI Copilot", type: :request do
     end
   end
 
+  context "outros recursos" do
+    include CadenceHelpers
+
+    let(:executive) { create(:user) }
+    let(:manager) { create(:user) }
+
+    before do
+      add_member(org, user: executive, role: "account_executive")
+      add_member(org, user: manager, role: "sales_manager")
+    end
+
+    it "sugere resposta para uma conversa" do
+      conversation = ai_inbound(org, lead, body: "Pode me mandar a proposta?").conversation
+      sign_in_to(org, sdr)
+
+      post "/api/v1/ai_requests", params: { feature: "reply_draft", conversation_id: conversation.id,
+        params: { tom: "formal", instrucao: "Confirme o envio até sexta" } }, as: :json
+
+      expect(response).to have_http_status(:accepted)
+      expect(data).to include("feature" => "reply_draft", "conversation_id" => conversation.id,
+        "params" => { "tom" => "formal", "instrucao" => "Confirme o envio até sexta" })
+    end
+
+    it "prepara a reunião para o executivo" do
+      meeting = within_tenant(org) { create(:meeting, lead: lead, booked_by: sdr, assigned_to: executive) }
+      sign_in_to(org, executive)
+
+      post "/api/v1/ai_requests", params: { feature: "meeting_prep", meeting_id: meeting.id }, as: :json
+
+      expect(response).to have_http_status(:accepted)
+      perform_enqueued_jobs
+      get "/api/v1/ai_requests/#{data['id']}"
+      expect(data["status"]).to eq("succeeded")
+      expect(data.dig("result", "perguntas")).to be_present
+    end
+
+    it "escreve o e-mail de um passo de cadência" do
+      cadence = build_cadence(org, steps: [ email_step ])
+      sign_in_to(org, manager)
+
+      post "/api/v1/ai_requests", params: { feature: "cadence_step_draft", cadence_id: cadence.id, params: { posicao: 2 } },
+        as: :json
+
+      expect(response).to have_http_status(:accepted)
+      expect(data["cadence_id"]).to eq(cadence.id)
+    end
+
+    it "WhatsApp fora da janela responde whatsapp_window_closed", openapi: false do
+      whatsapp = within_tenant(org) do
+        account = create(:channel_account, channel: "whatsapp", settings: { "phone_number_id" => "1" })
+        lead.contact.update!(phone: "(11) 98888-7777")
+        Messaging::RecordInbound.call(account: account, channel: "whatsapp", from_address: "5511988887777", body: "Oi",
+          external_id: "wamid.9", received_at: 2.days.ago).conversation
+      end
+      sign_in_to(org, sdr)
+
+      post "/api/v1/ai_requests", params: { feature: "reply_draft", conversation_id: whatsapp.id }, as: :json
+
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(error_code).to eq("whatsapp_window_closed")
+    end
+  end
+
   it "lead de outro SDR é 404", openapi: false do
     sign_in_to(org, other_sdr)
     ask

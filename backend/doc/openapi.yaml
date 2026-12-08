@@ -331,9 +331,21 @@ paths:
                   type: string
                 lead_id:
                   type: string
+                conversation_id:
+                  type: string
+                params:
+                  type: object
+                  properties:
+                    tom:
+                      type: string
+                    instrucao:
+                      type: string
+                    posicao:
+                      type: integer
+                cadence_id:
+                  type: string
               required:
               - feature
-              - lead_id
       responses:
         '200':
           description: devolve o mesmo resultado sem custo quando nada mudou
@@ -422,6 +434,85 @@ paths:
                     - finished_at
                 required:
                 - data
+        '202':
+          description: escreve o e-mail de um passo de cadência
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      id:
+                        type: string
+                      feature:
+                        type: string
+                      status:
+                        type: string
+                      error_code:
+                        type: 'null'
+                      result:
+                        type: 'null'
+                      params:
+                        type: object
+                        properties:
+                          tom:
+                            type: string
+                          instrucao:
+                            type: string
+                          posicao:
+                            type: integer
+                      lead_id:
+                        type: 'null'
+                      conversation_id:
+                        type:
+                        - string
+                        - 'null'
+                      meeting_id:
+                        type: 'null'
+                      cadence_id:
+                        type:
+                        - string
+                        - 'null'
+                      reused:
+                        type: boolean
+                      credits:
+                        type: number
+                        format: float
+                      feedback:
+                        type: 'null'
+                      feedback_comment:
+                        type: 'null'
+                      applied_at:
+                        type: 'null'
+                      applied_action:
+                        type: 'null'
+                      created_at:
+                        type: string
+                      finished_at:
+                        type: 'null'
+                    required:
+                    - id
+                    - feature
+                    - status
+                    - error_code
+                    - result
+                    - params
+                    - lead_id
+                    - conversation_id
+                    - meeting_id
+                    - cadence_id
+                    - reused
+                    - credits
+                    - feedback
+                    - feedback_comment
+                    - applied_at
+                    - applied_action
+                    - created_at
+                    - finished_at
+                required:
+                - data
   "/api/v1/ai_requests/{id}":
     get:
       summary: show
@@ -435,7 +526,7 @@ paths:
           type: string
       responses:
         '200':
-          description: pede o resumo, o job processa e o resultado aparece
+          description: prepara a reunião para o executivo
           content:
             application/json:
               schema:
@@ -467,20 +558,38 @@ paths:
                               type: string
                           temperatura:
                             type: string
-                        required:
-                        - pontos
-                        - resumo
-                        - lacunas
-                        - temperatura
+                          dores:
+                            type: array
+                            items:
+                              type: string
+                          riscos:
+                            type: array
+                            items:
+                              type: string
+                          contexto:
+                            type: string
+                          historico:
+                            type: array
+                            items: {}
+                          perguntas:
+                            type: array
+                            items:
+                              type: string
+                          objetivo_sugerido:
+                            type: string
                       params:
                         type: object
                         properties: {}
                       lead_id:
-                        type: string
+                        type:
+                        - string
+                        - 'null'
                       conversation_id:
                         type: 'null'
                       meeting_id:
-                        type: 'null'
+                        type:
+                        - string
+                        - 'null'
                       cadence_id:
                         type: 'null'
                       reused:

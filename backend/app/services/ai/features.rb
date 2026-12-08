@@ -2,7 +2,13 @@ module Ai
   # Registro dos recursos do AI Copilot. Cada recurso é uma classe em `Ai::Features::*` (ver Base).
   module Features
     REGISTRY = {
-      "lead_summary" => "Ai::Features::LeadSummary"
+      "lead_summary" => "Ai::Features::LeadSummary",
+      "next_action" => "Ai::Features::NextAction",
+      "qualification" => "Ai::Features::Qualification",
+      "conversation_analysis" => "Ai::Features::ConversationAnalysis",
+      "reply_draft" => "Ai::Features::ReplyDraft",
+      "cadence_step_draft" => "Ai::Features::CadenceStepDraft",
+      "meeting_prep" => "Ai::Features::MeetingPrep"
     }.freeze
 
     def self.fetch(key)

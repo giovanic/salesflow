@@ -18,3 +18,18 @@ module AiHelpers
 end
 
 RSpec.configure { |config| config.include AiHelpers }
+
+# Pede e executa um recurso pelo caminho real (CreateRequest + RunRequest), devolvendo o pedido recarregado.
+module AiRunHelpers
+  def ai_run(org, user, feature, record_id = nil, params = {})
+    within_tenant(org) do
+      Current.set(organization: org, user: user) do
+        request, = Ai::CreateRequest.call(context: auth_context(user, org), feature: feature, record_id: record_id, params: params)
+        Ai::RunRequest.call(request)
+        request.reload
+      end
+    end
+  end
+end
+
+RSpec.configure { |config| config.include AiRunHelpers }
