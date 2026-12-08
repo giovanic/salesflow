@@ -211,6 +211,73 @@ paths:
                     - message
                 required:
                 - error
+  "/api/v1/ai_settings":
+    get:
+      summary: show
+      tags:
+      - Api::V1::AiSetting
+      responses:
+        '200':
+          description: mostra a configuração
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      enabled:
+                        type: boolean
+                      enabled_at:
+                        type: 'null'
+                      enabled_by:
+                        type: 'null'
+                      monthly_credit_limit:
+                        type: integer
+                      monthly_credit_max:
+                        type: integer
+                      user_daily_limit:
+                        type: integer
+                      provider:
+                        type: string
+                      model:
+                        type: string
+                    required:
+                    - enabled
+                    - enabled_at
+                    - enabled_by
+                    - monthly_credit_limit
+                    - monthly_credit_max
+                    - user_daily_limit
+                    - provider
+                    - model
+                required:
+                - data
+    put:
+      summary: update
+      tags:
+      - Api::V1::AiSetting
+      responses:
+        '422':
+          description: não liga sem o aceite
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                      message:
+                        type: string
+                    required:
+                    - code
+                    - message
+                required:
+                - error
   "/api/v1/analytics/metrics":
     get:
       summary: metrics
@@ -642,6 +709,8 @@ paths:
                           created_at:
                             type: string
                           auto_assign_available:
+                            type: boolean
+                          ai_enabled:
                             type: boolean
                         required:
                         - id
@@ -5958,6 +6027,8 @@ paths:
                             type: boolean
                           created_at:
                             type: string
+                          ai_enabled:
+                            type: boolean
                         required:
                         - id
                         - name
@@ -6722,6 +6793,8 @@ paths:
                         type: boolean
                       created_at:
                         type: string
+                      ai_enabled:
+                        type: boolean
                     required:
                     - id
                     - name
@@ -6788,6 +6861,8 @@ paths:
                       created_at:
                         type: string
                       auto_assign_available:
+                        type: boolean
+                      ai_enabled:
                         type: boolean
                     required:
                     - id
@@ -6907,6 +6982,8 @@ paths:
                           created_at:
                             type: string
                           auto_assign_available:
+                            type: boolean
+                          ai_enabled:
                             type: boolean
                         required:
                         - id
@@ -7306,6 +7383,8 @@ paths:
                           created_at:
                             type: string
                           auto_assign_available:
+                            type: boolean
+                          ai_enabled:
                             type: boolean
                         required:
                         - id

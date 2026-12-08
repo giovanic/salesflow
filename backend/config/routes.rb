@@ -98,6 +98,9 @@ Rails.application.routes.draw do
       resources :suppressions, only: %i[index create destroy]
       get "unsubscribe/:token", to: "unsubscribes#show", as: :unsubscribe
       post "unsubscribe/:token", to: "unsubscribes#create"
+
+      # AI Copilot (Sprint 5)
+      resource :ai_settings, only: %i[show update]
     end
   end
 end

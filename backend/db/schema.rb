@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_07_100600) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_08_100000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "citext"
   enable_extension "pg_catalog.plpgsql"
@@ -70,6 +70,52 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_07_100600) do
     t.index ["organization_id", "user_id", "due_at"], name: "index_activities_on_open_tasks", where: "(((kind)::text = 'task'::text) AND (completed_at IS NULL))"
     t.check_constraint "kind::text = ANY (ARRAY['note'::character varying, 'call'::character varying, 'email'::character varying, 'meeting'::character varying, 'whatsapp'::character varying, 'task'::character varying]::text[])", name: "activities_kind_check"
     t.check_constraint "lead_id IS NOT NULL OR contact_id IS NOT NULL OR company_id IS NOT NULL", name: "activities_subject_check"
+  end
+
+  create_table "ai_requests", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+    t.uuid "organization_id", null: false
+    t.uuid "user_id"
+    t.string "feature", null: false
+    t.uuid "lead_id"
+    t.uuid "conversation_id"
+    t.uuid "meeting_id"
+    t.uuid "cadence_id"
+    t.jsonb "params", default: {}, null: false
+    t.string "status", default: "pending", null: false
+    t.string "input_digest"
+    t.jsonb "result"
+    t.string "error_code"
+    t.string "provider", null: false
+    t.string "model", null: false
+    t.integer "input_tokens", default: 0, null: false
+    t.integer "output_tokens", default: 0, null: false
+    t.integer "cache_read_tokens", default: 0, null: false
+    t.bigint "cost_micros", default: 0, null: false
+    t.bigint "reserved_micros", default: 0, null: false
+    t.integer "latency_ms"
+    t.uuid "reused_from_id"
+    t.string "feedback"
+    t.text "feedback_comment"
+    t.datetime "feedback_at"
+    t.datetime "applied_at"
+    t.string "applied_action"
+    t.datetime "started_at"
+    t.datetime "finished_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["organization_id", "cadence_id"], name: "index_ai_requests_on_organization_id_and_cadence_id", where: "(cadence_id IS NOT NULL)"
+    t.index ["organization_id", "conversation_id"], name: "index_ai_requests_on_organization_id_and_conversation_id", where: "(conversation_id IS NOT NULL)"
+    t.index ["organization_id", "created_at"], name: "index_ai_requests_on_organization_id_and_created_at"
+    t.index ["organization_id", "id"], name: "index_ai_requests_on_organization_id_and_id", unique: true
+    t.index ["organization_id", "lead_id"], name: "index_ai_requests_on_organization_id_and_lead_id", where: "(lead_id IS NOT NULL)"
+    t.index ["organization_id", "meeting_id"], name: "index_ai_requests_on_organization_id_and_meeting_id", where: "(meeting_id IS NOT NULL)"
+    t.index ["organization_id", "status", "created_at"], name: "index_ai_requests_open", where: "((status)::text = ANY ((ARRAY['pending'::character varying, 'running'::character varying])::text[]))"
+    t.index ["organization_id", "user_id", "created_at"], name: "idx_on_organization_id_user_id_created_at_127685deec"
+    t.index ["organization_id", "user_id", "feature", "input_digest", "created_at"], name: "index_ai_requests_reuse"
+    t.check_constraint "cost_micros >= 0 AND reserved_micros >= 0", name: "ai_requests_costs_check"
+    t.check_constraint "feature::text = ANY (ARRAY['lead_summary'::character varying, 'next_action'::character varying, 'qualification'::character varying, 'conversation_analysis'::character varying, 'reply_draft'::character varying, 'cadence_step_draft'::character varying, 'meeting_prep'::character varying, 'team_insights'::character varying]::text[])", name: "ai_requests_feature_check"
+    t.check_constraint "feedback IS NULL OR (feedback::text = ANY (ARRAY['useful'::character varying, 'not_useful'::character varying]::text[]))", name: "ai_requests_feedback_check"
+    t.check_constraint "status::text = ANY (ARRAY['pending'::character varying, 'running'::character varying, 'succeeded'::character varying, 'failed'::character varying, 'refused'::character varying]::text[])", name: "ai_requests_status_check"
   end
 
   create_table "audit_logs", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
@@ -671,6 +717,13 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_07_100600) do
   add_foreign_key "activities", "leads", column: ["organization_id", "lead_id"], primary_key: ["organization_id", "id"], on_delete: :cascade
   add_foreign_key "activities", "organizations", on_delete: :cascade
   add_foreign_key "activities", "users", on_delete: :nullify
+  add_foreign_key "ai_requests", "ai_requests", column: ["organization_id", "reused_from_id"], primary_key: ["organization_id", "id"], on_delete: :nullify
+  add_foreign_key "ai_requests", "cadences", column: ["organization_id", "cadence_id"], primary_key: ["organization_id", "id"], on_delete: :cascade
+  add_foreign_key "ai_requests", "conversations", column: ["organization_id", "conversation_id"], primary_key: ["organization_id", "id"], on_delete: :cascade
+  add_foreign_key "ai_requests", "leads", column: ["organization_id", "lead_id"], primary_key: ["organization_id", "id"], on_delete: :cascade
+  add_foreign_key "ai_requests", "meetings", column: ["organization_id", "meeting_id"], primary_key: ["organization_id", "id"], on_delete: :cascade
+  add_foreign_key "ai_requests", "organizations", on_delete: :cascade
+  add_foreign_key "ai_requests", "users", on_delete: :nullify
   add_foreign_key "audit_logs", "organizations", on_delete: :cascade
   add_foreign_key "audit_logs", "users", column: "actor_id", on_delete: :nullify
   add_foreign_key "cadence_enrollments", "cadences", column: ["organization_id", "cadence_id"], primary_key: ["organization_id", "id"]
