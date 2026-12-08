@@ -11,7 +11,7 @@ export function buildMe(overrides: Partial<Me> = {}, permissions: string[] = [])
     organizations: [{ id: 'o1', name: 'Acme', slug: 'acme', role: { key: 'sdr', name: 'SDR / BDR' } }],
     current_organization: {
       id: 'o1', name: 'Acme', slug: 'acme', status: 'active', document: null, segment: null, company_size: null,
-      timezone: 'America/Sao_Paulo', locale: 'pt-BR', onboarding_completed: true, auto_assign_available: false, created_at: '2026-12-01T10:00:00Z',
+      timezone: 'America/Sao_Paulo', locale: 'pt-BR', onboarding_completed: true, auto_assign_available: false, ai_enabled: false, created_at: '2026-12-01T10:00:00Z',
     },
     membership: { id: 'm1', role: { id: 'r1', key: 'sdr', name: 'SDR / BDR' }, permissions },
     ...overrides,

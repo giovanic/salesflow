@@ -4,6 +4,7 @@ import { Alert, Button, Card, CardHeader, ColorBadge, PageHeader, PageLoader, Se
 import { useSession } from '@/features/auth/session'
 import { LeadCadenceCard } from '@/features/campaigns/LeadCadenceCard'
 import { LeadConversationsCard } from '@/features/campaigns/LeadConversationsCard'
+import { LeadCopilotCard } from '@/features/ai/LeadCopilotCard'
 import { LogCallDialog } from '@/features/campaigns/LogCallDialog'
 import { LeadMeetingsCard } from '@/features/meetings/LeadMeetingsCard'
 import { ApiError } from '@/lib/api'
@@ -88,6 +89,7 @@ export function LeadDetailPage() {
             </dl>
           </Card>
 
+          <LeadCopilotCard lead={l} />
           <LeadMeetingsCard lead={{ id: l.id, name: l.name }} />
           {can('campaigns.read') && <LeadCadenceCard lead={{ id: l.id, name: l.name }} />}
           {can('inbox.read') && l.contact && <LeadConversationsCard contactId={l.contact.id} />}
