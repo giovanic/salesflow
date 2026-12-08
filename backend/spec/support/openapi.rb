@@ -17,4 +17,7 @@ if ENV["OPENAPI"]
   RSpec::OpenAPI.example_types = %i[request]
   # Um exemplo por resposta basta; o resumo vem da descrição do teste.
   RSpec::OpenAPI.enable_example = false
+  # Com vários testes na mesma rota, a descrição e a ordem dos parâmetros dependem de qual roda por último:
+  # na ordem aleatória o arquivo mudava a cada execução e o CI (git diff --exit-code) falhava por sorte.
+  RSpec.configure { |config| config.order = :defined }
 end
