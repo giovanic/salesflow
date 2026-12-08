@@ -1,6 +1,8 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router'
 import { Alert, Badge, Button, PageLoader } from '@/components/ui'
+import { useAiAvailable } from '@/features/ai/available'
+import { ConversationAnalysis } from '@/features/ai/ConversationAnalysis'
 import { useSession } from '@/features/auth/session'
 import { stepKinds } from '@/features/cadences/labels'
 import { ApiError } from '@/lib/api'
@@ -53,6 +55,8 @@ function ThreadHeader({ conversation }: { conversation: Conversation }) {
   const status = useChangeConversationStatus(conversation.id)
   const simulate = useSimulate(conversation.id)
   const sandbox = conversation.channel_account?.sandbox && conversation.can_reply
+  const aiAvailable = useAiAvailable()
+  const [analyzing, setAnalyzing] = useState(false)
 
   const run = async (action: () => Promise<unknown>, success: string) => {
     try {
@@ -79,6 +83,9 @@ function ThreadHeader({ conversation }: { conversation: Conversation }) {
         </div>
         <div className="flex items-center gap-2">
           {conversation.status === 'closed' && <Badge>Fechada</Badge>}
+          {aiAvailable && (
+            <Button size="sm" variant="ghost" aria-expanded={analyzing} onClick={() => setAnalyzing(!analyzing)}>Analisar</Button>
+          )}
           {can('inbox.reply') && (conversation.status === 'open' ? (
             <Button size="sm" variant="secondary" loading={status.isPending} onClick={() => run(() => status.mutateAsync('closed'), 'Conversa fechada')}>Fechar</Button>
           ) : (
@@ -86,6 +93,9 @@ function ThreadHeader({ conversation }: { conversation: Conversation }) {
           ))}
         </div>
       </div>
+      {analyzing && (
+        <div className="-mx-5 border-t border-slate-100"><ConversationAnalysis conversationId={conversation.id} contactId={conversation.contact.id} /></div>
+      )}
       {sandbox && (
         <div className="flex flex-wrap items-center gap-2 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-900">
           <span className="font-medium">Sandbox:</span>

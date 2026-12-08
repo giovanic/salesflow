@@ -1,5 +1,8 @@
 import { useState } from 'react'
 import { Alert, Button, Dialog, InputField, SelectField, TextareaField } from '@/components/ui'
+import { useAiAvailable } from '@/features/ai/available'
+import { CadenceStepDraft } from '@/features/ai/CadenceStepDraft'
+import { useSession } from '@/features/auth/session'
 import type { CadenceStep, StepKind } from '@/lib/types'
 import { useWhatsappTemplates } from './api'
 import { stepKinds, VARIABLES } from './labels'
@@ -12,9 +15,11 @@ const emptyStep: CadenceStep = {
 const variablesHint = `Variáveis: ${VARIABLES.map((name) => `{{${name}}}`).join(' ')} — com padrão: {{contato.primeiro_nome|tudo bem}}`
 
 /** Cria ou edita um passo. A espera conta a partir do passo anterior (o primeiro, da inscrição). */
-export function StepDialog({ step, number, onSave, onClose }: {
+export function StepDialog({ step, number, cadenceId, onSave, onClose }: {
   step: CadenceStep | null
   number: number
+  /** Cadência já salva: habilita o rascunho com IA. */
+  cadenceId?: string
   onSave: (step: CadenceStep) => void
   onClose: () => void
 }) {
@@ -26,6 +31,9 @@ export function StepDialog({ step, number, onSave, onClose }: {
   const template = templates.data?.find((item) => item.name === draft.template_name)
   const paramsCount = template?.params_count ?? draft.template_params.length
   const set = (changes: Partial<CadenceStep>) => setDraft({ ...draft, ...changes })
+  const { can } = useSession()
+  const aiAvailable = useAiAvailable() && can('campaigns.manage') && Boolean(cadenceId)
+  const [writing, setWriting] = useState(false)
 
   const submit = () => {
     setError(null)
@@ -63,6 +71,12 @@ export function StepDialog({ step, number, onSave, onClose }: {
               <span><span className="font-medium text-slate-800">Responder na mesma conversa</span><br />
                 <span className="text-slate-500">Sai como resposta ao e-mail anterior da cadência ("Re: …").</span></span>
             </label>
+            {aiAvailable && cadenceId && (writing ? (
+              <CadenceStepDraft cadenceId={cadenceId} position={number}
+                onUse={(ai) => { set({ subject: draft.reply_in_thread ? draft.subject : ai.assunto, body: ai.corpo }); setWriting(false) }} />
+            ) : (
+              <Button size="sm" variant="secondary" onClick={() => setWriting(true)}>Escrever com IA</Button>
+            ))}
             {!draft.reply_in_thread && (
               <InputField label="Assunto" maxLength={250} value={draft.subject ?? ''} onChange={(event) => set({ subject: event.target.value })} />
             )}

@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Badge, Button, Card, CardHeader } from '@/components/ui'
+import { PrepareMeetingButton } from '@/features/ai/MeetingPrepDialog'
 import { useSession } from '@/features/auth/session'
 import type { PersonRef } from '@/lib/types'
 import { useMeetings } from './api'
@@ -37,7 +38,7 @@ export function LeadMeetingsCard({ lead }: { lead: PersonRef }) {
                 {meeting.assigned_to?.name ?? 'Sem executivo'} · agendada por {meeting.booked_by?.name ?? '—'}
                 {(meeting.outcome || meeting.canceled_reason) && <> · {meeting.outcome ?? meeting.canceled_reason}</>}
               </p>
-              <MeetingActions meeting={meeting} />
+              <div className="flex flex-wrap justify-end gap-1"><PrepareMeetingButton meeting={meeting} /><MeetingActions meeting={meeting} /></div>
             </li>
           ))}
         </ul>

@@ -3,6 +3,7 @@ import { Card, CardHeader, Tabs } from '@/components/ui'
 import { useSession } from '@/features/auth/session'
 import type { Lead } from '@/lib/types'
 import { AiPanel } from './AiPanel'
+import { useAiAvailable } from './available'
 import { LeadSummaryResult } from './results/LeadSummaryResult'
 import { NextActionResult } from './results/NextActionResult'
 import { QualificationResult } from './results/QualificationResult'
@@ -12,9 +13,10 @@ type Tab = 'lead_summary' | 'next_action' | 'qualification'
 
 /** AI Copilot na ficha do lead: resumo, próxima ação e qualificação. Só aparece com `ai.use` e a IA ligada. */
 export function LeadCopilotCard({ lead }: { lead: Lead }) {
-  const { can, organization } = useSession()
+  const { can } = useSession()
+  const available = useAiAvailable()
   const [tab, setTab] = useState<Tab>('lead_summary')
-  if (!can('ai.use') || !organization?.ai_enabled) return null
+  if (!available) return null
   const subject = { lead_id: lead.id }
 
   return (

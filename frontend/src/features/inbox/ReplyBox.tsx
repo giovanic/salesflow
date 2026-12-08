@@ -1,5 +1,7 @@
 import { useState } from 'react'
 import { Alert, Button, InputField, SelectField, TextareaField } from '@/components/ui'
+import { useAiAvailable } from '@/features/ai/available'
+import { ReplyDraft } from '@/features/ai/ReplyDraft'
 import { useWhatsappTemplates } from '@/features/cadences/api'
 import { ApiError } from '@/lib/api'
 import type { Conversation } from '@/lib/types'
@@ -14,6 +16,7 @@ export function ReplyBox({ conversation }: { conversation: Conversation }) {
   const reply = useReply(conversation.id)
   const templateOnly = conversation.channel === 'whatsapp' && conversation.whatsapp_window_open === false
   const templates = useWhatsappTemplates(templateOnly)
+  const aiAvailable = useAiAvailable()
   const [body, setBody] = useState('')
   const [templateName, setTemplateName] = useState('')
   const [params, setParams] = useState<string[]>([])
@@ -65,9 +68,12 @@ export function ReplyBox({ conversation }: { conversation: Conversation }) {
           ))}
         </>
       ) : (
-        <TextareaField label="Mensagem" rows={3} maxLength={conversation.channel === 'whatsapp' ? 4096 : 20000} value={body}
-          hint={conversation.channel === 'email' ? 'Vai no mesmo fio do e-mail, com o rodapé de descadastro.' : undefined}
-          onChange={(event) => setBody(event.target.value)} />
+        <>
+          {aiAvailable && <ReplyDraft conversationId={conversation.id} onUse={setBody} />}
+          <TextareaField label="Mensagem" rows={3} maxLength={conversation.channel === 'whatsapp' ? 4096 : 20000} value={body}
+            hint={conversation.channel === 'email' ? 'Vai no mesmo fio do e-mail, com o rodapé de descadastro.' : undefined}
+            onChange={(event) => setBody(event.target.value)} />
+        </>
       )}
       <div className="flex justify-end">
         <Button loading={reply.isPending} onClick={send}>Enviar</Button>
