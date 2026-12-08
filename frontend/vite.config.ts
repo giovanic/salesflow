@@ -21,6 +21,7 @@ export default defineConfig({
     proxy: {
       '/api': { target: apiTarget, changeOrigin: false },
       '/health': { target: apiTarget },
+      '/webhooks': { target: apiTarget },
     },
   },
   test: {

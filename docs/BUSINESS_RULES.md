@@ -99,3 +99,55 @@ Registrado: criação/alteração de organização, convites (criação, reenvio
 - Com `analytics.read` a pessoa vê só os próprios números; filtros de equipe e pessoa enviados por quem não tem `analytics.read_team` são ignorados (a resposta indica `ignored_filters`). Com `analytics.read_team`, toda a organização, uma equipe ou uma pessoa.
 - O funil mostra os leads em cada etapa agora; convertidos e descartados contam eventos do período. Carteira: leads em andamento, recebidos no período e parados há mais de 7 dias.
 - A produtividade lista quem está em alguma equipe e qualquer pessoa com número diferente de zero; metas aparecem quando o período é exatamente uma semana ou um mês.
+
+## Integrações (Sprint 4)
+
+- Tudo exige `integrations.manage`. Provedores: e-mail `smtp_imap` ou `sandbox`; WhatsApp `whatsapp_cloud` ou `sandbox`. Uma conta padrão por canal; uma caixa de e-mail por pessoa (opcional).
+- A API nunca devolve credenciais (só `has_credentials`); editar sem mandar a senha mantém a atual. Criar, alterar, excluir e testar vão para a auditoria, sem credenciais.
+- Remetente de e-mail: a caixa ativa do dono do lead; sem ela, a padrão. WhatsApp: a conta padrão. Sem conta ativa, o passo é pulado (`no_channel_account`).
+- Conta em `error` (credencial recusada) não envia: as mensagens esperam na fila até um teste de conexão bem-sucedido.
+- Sandbox: e-mail sai pelo SMTP da aplicação (Mailpit em desenvolvimento); WhatsApp só é registrado; a conversa oferece simular resposta, entrega e falha.
+
+## Consentimento e supressão
+
+- Consentimento por contato e canal (`email`, `whatsapp`, `phone`): `opted_in` ou `opted_out`, com origem. Muda quem edita o contato; vai para o histórico do contato.
+- **Supressão vale pelo endereço**, não pelo contato: excluir e importar o contato de novo não libera o envio. Motivos: descadastro, bounce, reclamação, manual, "SAIR" no WhatsApp. Lista em `/configuracoes/privacidade` (`privacy.manage`); incluir e remover (com motivo) são auditados.
+- Pode enviar? Verificado ao enfileirar **e de novo antes de entregar**:
+  - e-mail: endereço, fora da supressão, consentimento diferente de `opted_out` (qualquer base legal);
+  - WhatsApp: telefone válido, fora da supressão e consentimento `opted_in` (política da Meta);
+  - ligação: telefone, fora da supressão, sem `opted_out`.
+- Descadastro pelo link do e-mail (página pública que só descadastra no clique, ou POST de um clique pelo cabeçalho), "SAIR/PARAR/STOP/CANCELAR/DESCADASTRAR" no WhatsApp (com confirmação automática) ou "pediu para não ligar": grava a supressão e o consentimento `opted_out` e interrompe as cadências do contato. Descadastrado não recebe nem resposta manual.
+- O link de descadastro aponta para o **endereço** que recebeu o e-mail (cifrado no link), não para o contato: vale mesmo se o contato for excluído ou trocar de e-mail.
+- WhatsApp: número brasileiro de celular casa com e sem o nono dígito (a Meta às vezes manda sem); "SAIR" suprime o número que escreveu e o cadastrado no contato.
+
+## Cadências
+
+- Ver exige `campaigns.read`; criar, editar, ativar, arquivar e duplicar, `campaigns.manage`.
+- Passos: e-mail, WhatsApp (sempre modelo aprovado), ligação e tarefa, cada um com espera desde o anterior. Janela de envio (dias e horário) no fuso da organização; e-mail e WhatsApp só saem dentro dela, ligação e tarefa nascem a qualquer hora com prazo na próxima abertura.
+- Variáveis: `{{contato.nome}}`, `{{contato.primeiro_nome}}`, `{{contato.cargo}}`, `{{empresa.nome}}`, `{{remetente.nome}}`, `{{remetente.assinatura}}`, com padrão opcional (`{{contato.primeiro_nome|tudo bem}}`). Variável desconhecida impede salvar.
+- Cadência usada por campanha já iniciada não muda os passos; "Duplicar" cria uma cópia em rascunho.
+- Todo e-mail leva rodapé de descadastro; sem imagem de rastreamento.
+
+## Campanhas e inscrições
+
+- Ver exige `campaigns.read`; criar, iniciar, pausar, retomar, encerrar e adicionar leads, `campaigns.manage` (e ver os leads).
+- Adicionar até 500 leads por vez, com prévia: entram ou ficam de fora por motivo (já em outra cadência, ganho ou perdido, sem contato, sem canal permitido no primeiro passo). Um lead só tem **uma inscrição ativa ou pausada** em todas as campanhas e entra no máximo uma vez em cada campanha.
+- Campanha em andamento: o primeiro passo sai na hora (dentro da janela). Em rascunho: quando a campanha for iniciada (exige cadência ativa).
+- Pausar a campanha suspende o motor para ela; retomar nunca dispara atrasados em rajada (o passo vencido sai no próximo horário da janela). Encerrar interrompe todas as inscrições (`campaign_finished`).
+- Por lead: pausar, retomar e encerrar (`manual`), por quem gerencia campanhas ou edita o lead.
+- Um passo nunca executa duas vezes. Passo de ligação ou tarefa cria uma tarefa para o dono do lead e **a cadência espera a tarefa ser concluída**. Passo de ligação para telefone que não pode receber ligação (suprimido, `opted_out`, sem telefone) é pulado sem tarefa.
+- Na hora de entregar a mensagem de um passo, de novo: fora da janela ou com o limite diário da conta atingido, ela espera a próxima abertura da janela; com a inscrição ou a campanha pausadas, espera (reconfere a cada 30 min); inscrição removida, interrompida ou que já terminou mas teve resposta, reunião ou lead fechado depois do passo → cancelada.
+- Interrupções automáticas: resposta em qualquer canal (`replied`), reunião agendada (`meeting_booked`, se ligado na cadência), lead ganho ou perdido (`lead_closed`), descadastro (`opted_out`), bounce permanente (`bounced`). A mensagem já na fila de uma inscrição interrompida é cancelada na entrega. Inscrição, interrupção e conclusão vão para o histórico do lead.
+- Resultados: inscritos, contatados (receberam ao menos uma mensagem), responderam (contatados cujo contato escreveu depois do primeiro envio e até 14 dias após o fim da cadência; a taxa nunca passa de 100%) e taxa de resposta (responderam ÷ contatados), reuniões e convertidos depois da inscrição, descadastros, mensagens por canal e interrupções por motivo.
+
+## Caixa de entrada
+
+- Exige `inbox.read`; a visibilidade é a do lead (conversa sem lead só com `leads.read_all`). Abrir a conversa zera as não lidas; o menu mostra o total de não lidas.
+- Responder exige `inbox.reply` e poder editar o lead. E-mail sai pela mesma conta, no mesmo fio, com rodapé de descadastro. WhatsApp em texto livre só até 24 h depois da última mensagem do contato; depois, só modelo aprovado. Responder reabre a conversa.
+- Leitura IMAP: um e-mail que não dá para gravar é reportado e pulado, sem travar a caixa.
+- Toda mensagem recebida atualiza a conversa e a última atividade do lead e interrompe as cadências do contato.
+
+## Ligações
+
+- "Registrar ligação" (ficha do lead ou tarefa do passo): resultado (atendeu, não atendeu, caixa postal, número errado, pediu para não ligar) e anotações; grava a atividade `call` (conta nos indicadores) e conclui a tarefa do passo, que libera o próximo passo.
+- "Pediu para não ligar" suprime o telefone e interrompe a cadência.

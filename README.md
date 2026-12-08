@@ -38,9 +38,28 @@ cd frontend && npm run dev                  # SPA
 | Prontidão | http://localhost:3100/health/ready |
 | E-mails (Mailpit) | http://localhost:8026 |
 
-Usuários do seed (senha `salesflow-dev-123`): `owner@`, `admin@`, `gestor@`, `sdr@`, `ae@`, `leitor@salesflow.dev` — um para cada função padrão da organização "Demo Vendas". `owner@outra.dev` pertence a outra organização, útil para conferir o isolamento. O seed também cria 3 equipes, mais 11 SDRs e 2 executivos (`bruno.sdr@`, `marina.ae@`… `salesflow.dev`), 200 leads, 60 reuniões e metas do mês, para ver relatórios e listas no volume real.
+Usuários do seed (senha `salesflow-dev-123`): `owner@`, `admin@`, `gestor@`, `sdr@`, `ae@`, `leitor@salesflow.dev` — um para cada função padrão da organização "Demo Vendas". `owner@outra.dev` pertence a outra organização, útil para conferir o isolamento. O seed também cria 3 equipes, mais 11 SDRs e 2 executivos (`bruno.sdr@`, `marina.ae@`… `salesflow.dev`), 200 leads, 60 reuniões e metas do mês, para ver relatórios e listas no volume real. Para a Sprint 4 vêm contas **sandbox** de e-mail e WhatsApp (o e-mail cai no Mailpit, nada sai de verdade), 2 cadências, 2 campanhas com 80 inscrições em situações variadas, conversas na caixa de entrada e supressões.
 
-Portas no host foram escolhidas para não colidir com serviços comuns: Postgres `5434`, Redis `6380`, API `3100`, Mailpit `8026`/`1026`.
+Portas no host foram escolhidas para não colidir com serviços comuns: Postgres `5434`, Redis `6380`, API `3100`, Mailpit `8026`/`1026`. Para uma segunda stack ao lado (outra pasta de trabalho), troque o projeto e as portas por variável:
+
+```bash
+COMPOSE_PROJECT_NAME=salesflow_s4 SF_POSTGRES_PORT=5435 SF_REDIS_PORT=6381 SF_MAILPIT_PORT=8027 \
+  SF_SMTP_PORT=1027 SF_BACKEND_PORT=3101 SF_FRONTEND_PORT=5174 docker compose up -d --build
+```
+
+### Comunicações: Sidekiq e tarefas periódicas
+
+O Sidekiq precisa estar rodando para qualquer envio: entregas, leitura de respostas e o motor de cadência são jobs. As tarefas periódicas vêm do `sidekiq-cron` (carrega `backend/config/schedule.yml` ao subir o Sidekiq), a cada minuto: `Communications::SweepJob` (fila de mensagens, webhooks pendentes e leitura IMAP) e `Cadences::TickJob` (passos vencidos das campanhas).
+
+| Variável | Para quê |
+|---|---|
+| `APP_URL` | Endereço da SPA (links dos e-mails, inclusive o de descadastro) |
+| `API_URL` | Endereço público da API para o webhook do WhatsApp e o descadastro em um clique (padrão: `APP_URL`, mesma origem) |
+| `WHATSAPP_API_URL` | Base da Graph API da Meta (padrão `https://graph.facebook.com/v21.0`) |
+| `AR_ENCRYPTION_PRIMARY_KEY`, `AR_ENCRYPTION_DETERMINISTIC_KEY`, `AR_ENCRYPTION_KEY_DERIVATION_SALT` | Criptografam as credenciais das integrações; obrigatórias em staging e produção |
+| `SMTP_HOST`, `SMTP_PORT`, `MAIL_FROM` | SMTP da aplicação (e-mails do sistema e contas sandbox) |
+
+Para testar sem conta real, crie em Integrações uma caixa e um WhatsApp com o provedor **Sandbox**: o e-mail chega no Mailpit e a conversa oferece "Simular resposta".
 
 ## Testes
 
@@ -48,6 +67,7 @@ Portas no host foram escolhidas para não colidir com serviços comuns: Postgres
 cd backend  && bundle exec rspec && bundle exec rubocop && bundle exec brakeman -q
 cd frontend && npm run lint && npm run typecheck && npm test
 cd frontend && npm run e2e        # exige a stack rodando (Docker ou local)
+# outra stack: E2E_BASE_URL=http://localhost:5174 MAILPIT_URL=http://localhost:8027 npm run e2e
 ```
 
 A especificação OpenAPI (`backend/doc/openapi.yaml`, servida em `/api/v1/openapi.yaml`) é gerada dos request specs:

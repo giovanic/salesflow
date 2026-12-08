@@ -1,6 +1,6 @@
 import {
   BarChart3, Building2, CalendarDays, Contact, FileSpreadsheet, Inbox, Kanban, LayoutDashboard, ListOrdered, Megaphone,
-  Plug, Settings, Sparkles, Users, UsersRound, Workflow, type LucideIcon,
+  Plug, Settings, ShieldCheck, Sparkles, Users, UsersRound, Workflow, type LucideIcon,
 } from 'lucide-react'
 
 export type NavItem = {
@@ -12,6 +12,8 @@ export type NavItem = {
   /** Sprint em que o módulo será entregue (módulos ainda não implementados). */
   sprint?: number
   summary?: string
+  /** Contador do `me` mostrado ao lado do item. */
+  counter?: 'inbox_unread'
 }
 
 export const navigation: NavItem[] = [
@@ -20,11 +22,11 @@ export const navigation: NavItem[] = [
   { to: '/contatos', label: 'Contatos', icon: Contact, permission: 'contacts.read' },
   { to: '/empresas', label: 'Empresas', icon: Building2, permission: 'companies.read' },
   { to: '/dados', label: 'Importar e exportar', icon: FileSpreadsheet, permission: ['leads.import', 'data.export'] },
-  { to: '/campanhas', label: 'Campanhas', icon: Megaphone, permission: 'campaigns.read', sprint: 4,
+  { to: '/campanhas', label: 'Campanhas', icon: Megaphone, permission: 'campaigns.read',
     summary: 'Campanhas multicanal com leads, resultados e métricas.' },
-  { to: '/cadencias', label: 'Cadências', icon: Workflow, permission: 'campaigns.read', sprint: 4,
+  { to: '/cadencias', label: 'Cadências', icon: Workflow, permission: 'campaigns.read',
     summary: 'Editor visual de sequências com e-mail, ligação, WhatsApp e tarefas, com pausa, retomada e interrupção automática.' },
-  { to: '/caixa-de-entrada', label: 'Caixa de entrada', icon: Inbox, permission: 'inbox.read', sprint: 4,
+  { to: '/caixa-de-entrada', label: 'Caixa de entrada', icon: Inbox, permission: 'inbox.read', counter: 'inbox_unread',
     summary: 'Conversas de todos os canais associadas a leads e empresas.' },
   { to: '/equipe', label: 'Equipe SDR', icon: UsersRound, permission: 'teams.read' },
   { to: '/reunioes', label: 'Reuniões', icon: CalendarDays, permission: 'meetings.read',
@@ -33,8 +35,8 @@ export const navigation: NavItem[] = [
     summary: 'Funil, reuniões e produtividade por pessoa.' },
   { to: '/copilot', label: 'AI Copilot', icon: Sparkles, permission: 'ai.use', sprint: 5,
     summary: 'Resumo de leads, sugestões de mensagens e próximas ações — sempre com aprovação humana.' },
-  { to: '/integracoes', label: 'Integrações', icon: Plug, permission: 'integrations.manage', sprint: 4,
-    summary: 'Provedores de e-mail, WhatsApp Business (API oficial) e, no futuro, calendários e telefonia.' },
+  { to: '/integracoes', label: 'Integrações', icon: Plug, permission: 'integrations.manage',
+    summary: 'Caixas de e-mail (SMTP/IMAP) e números do WhatsApp Business (API oficial).' },
   { to: '/configuracoes', label: 'Configurações', icon: Settings },
 ]
 
@@ -43,6 +45,7 @@ export const settingsNavigation: NavItem[] = [
   { to: '/configuracoes/membros', label: 'Membros e convites', icon: Users, permission: 'members.read' },
   { to: '/configuracoes/funcoes', label: 'Funções e permissões', icon: UsersRound, permission: 'members.read' },
   { to: '/configuracoes/pipeline', label: 'Pipeline e tags', icon: ListOrdered, permission: 'crm.configure' },
+  { to: '/configuracoes/privacidade', label: 'Privacidade e descadastros', icon: ShieldCheck, permission: 'privacy.manage' },
   { to: '/configuracoes/auditoria', label: 'Auditoria', icon: Settings, permission: 'audit_logs.read' },
 ]
 

@@ -2,6 +2,10 @@ Rails.application.routes.draw do
   get "up" => "rails/health#show", as: :rails_health_check
   get "health/ready" => "health#show"
 
+  # Webhooks de provedores (sem sessão; a conta vem do token da URL).
+  get "webhooks/whatsapp/:token", to: "webhooks/whatsapp#verify", as: :whatsapp_webhook
+  post "webhooks/whatsapp/:token", to: "webhooks/whatsapp#receive"
+
   namespace :api, defaults: { format: :json } do
     namespace :v1 do
       scope :auth, module: :auth do
@@ -60,6 +64,40 @@ Rails.application.routes.draw do
       get "analytics/metrics", to: "analytics#metrics"
       get "analytics/summary", to: "analytics#summary"
       get "analytics/productivity", to: "analytics#productivity"
+
+      # Comunicações (Sprint 4)
+      resources :channel_accounts, only: %i[index show create update destroy] do
+        post :test, on: :member
+        post :sync_templates, on: :member
+      end
+      resources :whatsapp_templates, only: :index
+      resources :cadences, only: %i[index show create update destroy] do
+        post :duplicate, on: :member
+        post :preview, on: :member
+      end
+      resources :campaigns, only: %i[index show create update] do
+        member do
+          post :status
+          post :preview_leads
+          post :add_leads
+          get :stats
+        end
+      end
+      resources :cadence_enrollments, only: :index do
+        post :status, on: :member
+      end
+      resources :conversations, only: %i[index show] do
+        member do
+          post :reply
+          post :status
+          post :simulate
+        end
+      end
+      post "leads/:lead_id/calls", to: "activities#log_call", as: :lead_calls
+      put "contacts/:contact_id/consents/:channel", to: "contact_consents#update", as: :contact_consent
+      resources :suppressions, only: %i[index create destroy]
+      get "unsubscribe/:token", to: "unsubscribes#show", as: :unsubscribe
+      post "unsubscribe/:token", to: "unsubscribes#create"
     end
   end
 end

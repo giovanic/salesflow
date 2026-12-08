@@ -5,7 +5,7 @@ import { cn } from '@/lib/cn'
 import { Logo } from './Logo'
 
 export function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
-  const { canAny } = useSession()
+  const { canAny, me } = useSession()
   const items = navigation.filter((item) => !item.permission || canAny(permissionList(item.permission)))
 
   return (
@@ -29,6 +29,11 @@ export function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
             >
               <item.icon className="size-4 shrink-0" aria-hidden="true" />
               <span className="flex-1 truncate">{item.label}</span>
+              {item.counter && Number(me?.[item.counter]) > 0 && (
+                <span className="rounded-full bg-brand-600 px-1.5 py-0.5 text-xs font-semibold tabular-nums text-white">
+                  <span aria-hidden="true">{me?.[item.counter]}</span><span className="sr-only">{Number(me?.[item.counter]) === 1 ? '1 conversa não lida' : `${me?.[item.counter]} conversas não lidas`}</span>
+                </span>
+              )}
               {item.sprint && (
                 <span className="size-1.5 rounded-full bg-slate-600" title={`Em breve (Sprint ${item.sprint})`}>
                   <span className="sr-only">em breve</span>

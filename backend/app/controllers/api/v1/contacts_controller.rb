@@ -15,7 +15,7 @@ module Api
       def show
         contact = find_record
         authorize contact
-        render_data(ContactSerializer.one(contact, **counts([ contact.id ])))
+        render_data(ContactSerializer.one(contact, detail: true, **counts([ contact.id ])))
       end
 
       def create
@@ -28,7 +28,7 @@ module Api
         contact = find_record
         authorize contact
         Crm::SaveContact.call(record: contact, attributes: contact_params)
-        render_data(ContactSerializer.one(contact.reload, **counts([ contact.id ])))
+        render_data(ContactSerializer.one(contact.reload, detail: true, **counts([ contact.id ])))
       end
 
       def destroy

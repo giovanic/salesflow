@@ -13,6 +13,11 @@ class Lead < ApplicationRecord
   belongs_to :created_by, class_name: "User", optional: true
   has_many :activities, dependent: :delete_all
   has_many :meetings, dependent: :delete_all
+  # Conversas e mensagens são do contato: sobrevivem ao lead.
+  has_many :conversations, dependent: :nullify
+  has_many :messages, dependent: :nullify
+  # Inscrições e passos saem junto com o lead (FK em cascata no banco).
+  has_many :cadence_enrollments, dependent: nil
 
   # Como o responsável foi definido nesta gravação: "auto_assign" (rodízio) ou "bulk_assign" (lote).
   # Vai para os metadados do histórico; sem valor, a troca de responsável é "manual".
@@ -36,6 +41,7 @@ class Lead < ApplicationRecord
   before_validation :assign_defaults
   after_update :record_stage_change, if: :saved_change_to_pipeline_stage_id?
   after_update :record_owner_change, if: :saved_change_to_owner_id?
+  after_update :stop_cadence, if: -> { saved_change_to_pipeline_stage_id? && pipeline_stage.kind.in?(%w[won lost]) }
 
   scope :search, ->(term) {
     pattern = "%#{sanitize_sql_like(term.to_s.squish)}%"
@@ -102,6 +108,9 @@ class Lead < ApplicationRecord
     changeset["lost_reason"] = lost_reason if lost_reason
     record_history!("stage_changed", changeset, metadata: history_metadata_for("stage_changed"))
   end
+
+  # Convertido ou descartado por qualquer caminho (ficha, quadro, importação): a cadência para.
+  def stop_cadence = Cadences::Interrupt.for_lead(self, reason: "lead_closed")
 
   def record_owner_change
     before = User.find_by(id: owner_id_before_last_save)

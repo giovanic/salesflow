@@ -30,6 +30,8 @@ class Meeting < ApplicationRecord
   validate :no_return_to_scheduled, if: -> { persisted? && will_save_change_to_status? && scheduled? }
 
   before_save { self.status_changed_at = Time.current if new_record? || will_save_change_to_status? }
+  # Reunião marcada para o lead para a cadência dele (quando a cadência pede: stop_on_meeting).
+  after_create { Cadences::Interrupt.for_lead(lead, reason: "meeting_booked") }
 
   scope :chronological, -> { order(:scheduled_at, :id) }
 

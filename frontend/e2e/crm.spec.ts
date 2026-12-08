@@ -55,7 +55,7 @@ test('CRM: empresa → contato → lead no quadro → atividade → descarte →
   await column(page, 'Em contato').getByRole('link', { name: 'Carla Compras' }).click()
   await page.getByLabel('Assunto').fill('Primeira ligação')
   await page.getByLabel('Resultado').fill('Atendeu')
-  await page.getByRole('button', { name: 'Registrar' }).click()
+  await page.getByRole('button', { name: 'Registrar', exact: true }).click()
   await expect(page.getByText('Primeira ligação')).toBeVisible()
   await page.getByRole('button', { name: /Histórico/ }).click()
   await expect(page.getByText('Mudou de etapa')).toBeVisible()

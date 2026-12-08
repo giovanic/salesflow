@@ -4,6 +4,7 @@ module Api
       before_action :require_organization!
 
       TARGETS = { lead_id: Lead, contact_id: Contact, company_id: Company }.freeze
+      INCLUDES = [ :user, :contact, { cadence_step_run: :step } ].freeze
 
       # Lista as atividades de um registro: ?lead_id= | ?contact_id= | ?company_id= (obrigatório),
       # ou as tarefas abertas de quem pede: ?mine=true.
@@ -12,7 +13,7 @@ module Api
 
         column, target = find_target
         authorize target, :show?
-        scope = policy_scope(Activity).where(column => target.id).includes(:user).timeline
+        scope = policy_scope(Activity).where(column => target.id).includes(*INCLUDES).timeline
         scope = scope.where(kind: params[:kind]) if Activity::KINDS.include?(params[:kind])
         scope = scope.open_tasks if params[:open_tasks] == "true"
         records, meta = paginate(scope)
@@ -41,12 +42,21 @@ module Api
         head :no_content
       end
 
+      # POST /leads/:lead_id/calls { outcome, notes?, task_id? }: registra a ligação (e conclui a tarefa dela).
+      def log_call
+        lead = policy_scope(Lead).find(params[:lead_id])
+        authorize Activity.new(lead: lead), :create?
+        activity = Crm::LogCall.call(lead: lead, outcome: params.require(:outcome), notes: params[:notes],
+          task_id: params[:task_id])
+        render_data(ActivitySerializer.one(activity, user_id: Current.user.id), status: :created)
+      end
+
       private
 
       # ?mine=true: as tarefas abertas de quem pede, das atrasadas para as que vencem depois (dashboard).
       def my_open_tasks
         authorize Activity, :mine?
-        scope = policy_scope(Activity).open_tasks.where(user_id: Current.user.id).includes(:user).order(:due_at, :id)
+        scope = policy_scope(Activity).open_tasks.where(user_id: Current.user.id).includes(*INCLUDES).order(:due_at, :id)
         records, meta = paginate(scope)
         render_data(ActivitySerializer.many(records, user_id: Current.user.id), meta: meta)
       end

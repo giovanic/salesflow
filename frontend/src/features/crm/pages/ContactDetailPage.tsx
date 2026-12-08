@@ -7,6 +7,7 @@ import { formatCurrency } from '@/lib/format'
 import { useContact, useLeads } from '../api'
 import { DeleteRecordButton } from '../components/DeleteRecordButton'
 import { DetailField, ExternalLink } from '../components/DetailField'
+import { ContactConsentCard } from '../components/ContactConsentCard'
 import { RecordTimeline } from '../components/RecordTimeline'
 import { TagList } from '../components/TagList'
 import { ContactFormDialog } from '../forms/ContactFormDialog'
@@ -51,6 +52,8 @@ export function ContactDetailPage() {
               {c.notes && <div className="col-span-2"><DetailField label="Observações"><span className="whitespace-pre-line">{c.notes}</span></DetailField></div>}
             </dl>
           </Card>
+
+          <ContactConsentCard contact={c} canEdit={manage} />
 
           {seesLeads && (
             <Card>

@@ -48,6 +48,27 @@ Mesmas regras: `organization_id NOT NULL`, FK composta e índices iniciados por 
 
 Histórico: `history_events.metadata` passa a guardar `owner_id` e `via` (`auto_assign`/`bulk_assign`) em `created` e `owner_changed`, e `to_kind` e `owner_id` em `stage_changed`. Uma migration de dados preenche `to_kind` dos eventos antigos quando o nome da etapa é único. Índices para os relatórios (atividades por autor e data, eventos de histórico por ação e data) foram escolhidos olhando o `EXPLAIN` com milhares de linhas. As 5 migrations foram verificadas com rollback e nova execução.
 
+## Sprint 4 — Comunicações
+
+Mesmas regras: `organization_id NOT NULL`, FK composta e índices iniciados por `organization_id`.
+
+| Tabela | Principais colunas | Índices / restrições |
+|---|---|---|
+| `channel_accounts` | `channel` (email/whatsapp), `provider` (smtp_imap/whatsapp_cloud/sandbox), `name`, `user_id`, `default`, `status` (active/error/disabled), `status_message`, `daily_limit`, `settings` (jsonb, não sensível; `templates` do WhatsApp), `credentials` (**criptografado**), `webhook_token`, `verify_token`, `imap_last_uid`, `imap_polled_at`, `last_checked_at` | `webhook_token` único; uma caixa por pessoa e canal; checks de canal, provedor, situação e limite diário |
+| `contact_consents` | `contact_id`, `channel` (email/whatsapp/phone), `status` (opted_in/opted_out), `source`, `recorded_at`, `recorded_by_id` | único `(contact_id, channel)`; cascade a partir do contato |
+| `suppressions` | `channel`, `address` (e-mail minúsculo ou telefone E.164), `reason`, `source_message_id`, `created_by_id`, `notes` | único `(organization_id, channel, address)` |
+| `contacts.phone_e164` | telefone normalizado (55 como país padrão) | índice para casar o WhatsApp recebido |
+| `conversations` | `contact_id`, `lead_id`, `channel`, `channel_account_id`, `status` (open/closed), `subject`, `unread_count`, `last_message_at`, `last_inbound_at` | única por (contato, canal, conta); índice por `last_message_at` |
+| `messages` | `conversation_id`, `direction`, `channel`, `status` (queued…received), `idempotency_key`, `provider_message_id`, `email_message_id`, `in_reply_to`, `subject`, `body`, `template_*`, `to_address`, `from_address`, `attempts`, `next_attempt_at`, `error_code`, `error_message`, `step_run_id`, `sent_by_id`, `compliance_notice`, datas de envio, entrega, leitura e recebimento | `idempotency_key` único por organização; `provider_message_id` único por conta; `email_message_id` indexado (casar respostas); índice parcial das `queued`/`sending` por `next_attempt_at` (varredura) |
+| `webhook_events` | `channel_account_id`, `provider`, `external_id`, `event_type`, `payload`, `status` (pending/processing/processed/failed/ignored), `attempts`, `error_message`, `received_at`, `processed_at` | **único `(channel_account_id, external_id)`** (webhook repetido não duplica) |
+| `cadences` · `cadence_steps` | `name`, `status` (draft/active/archived), `send_days`, `send_start_minute`, `send_end_minute`, `stop_on_meeting` · `position`, `kind`, `wait_minutes`, `subject`, `body`, `template_*`, `reply_in_thread` | passo único `(cadence_id, position)` (adiável, para reordenar); checks de janela e de tipo |
+| `campaigns` | `name`, `description`, `cadence_id`, `status` (draft/running/paused/finished), `owner_id`, `started_at`, `finished_at` | cadência com campanha não é excluída |
+| `cadence_enrollments` | `campaign_id`, `cadence_id`, `lead_id`, `contact_id`, `status`, `stop_reason`, `current_position`, `next_run_at`, `enrolled_by_id`, `stopped_by_id`, `stopped_at`, `completed_at` | **único parcial `(organization_id, lead_id)` para active/paused**; único `(campaign_id, lead_id)`; índice da varredura por `next_run_at`; cascade a partir do lead |
+| `cadence_step_runs` | `enrollment_id`, `step_id`, `status` (done/skipped/failed/waiting), `skip_reason`, `message_id`, `activity_id`, `ran_at` | **único `(enrollment_id, step_id)`**: o passo nunca executa duas vezes |
+| `activities.cadence_step_run_id` | tarefa criada por passo de ligação ou tarefa | sem FK (a tarefa sobrevive à exclusão da inscrição) |
+
+`messages.step_run_id` e `activities.cadence_step_run_id` são referências soltas de propósito: excluir o lead apaga inscrições e passos em cascata, mas o que foi enviado ao contato continua registrado. As migrations foram verificadas com rollback e nova execução.
+
 ## Próximas sprints
 
 O modelo completo da especificação (CRM, campanhas, comunicação, IA, billing) entra por sprint, sempre com `organization_id NOT NULL`, índices iniciados por `organization_id` e FKs compostas quando uma linha referencia outra da mesma organização.

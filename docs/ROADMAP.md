@@ -5,7 +5,7 @@
 | 1 — Foundation | Rails, React, Docker, PostgreSQL, Redis, autenticação, organizações, memberships, permissões, layout, testes de isolamento | **Concluída** (ver abaixo) |
 | 2 — CRM | Empresas, contatos, leads, importação CSV/XLSX, pipeline configurável, histórico, atividades, tags, exportação, OpenAPI | **Concluída** (ver abaixo) |
 | 3 — SDR Operations | Equipes, distribuição manual/automática, metas, produtividade, dashboard com filtros, reuniões | **Concluída** (ver abaixo) |
-| 4 — Communications | Campanhas, cadências (motor Sidekiq com idempotência, horários, interrupções), e-mail, WhatsApp Cloud API, ligações, webhooks, caixa de entrada, supressão/consentimento, Transactional Outbox | — |
+| 4 — Communications | Campanhas, cadências (motor Sidekiq com idempotência, horários, interrupções), e-mail, WhatsApp Cloud API, ligações, webhooks, caixa de entrada, supressão/consentimento, Transactional Outbox | **Concluída** (ver abaixo) |
 | 5 — AI Intelligence | Copilot (resumo, e-mail, qualificação, próxima ação, análise, insights, preparação de reunião), uso/limites, feedback | — |
 | 6 — Production Ready | Billing e limites, RLS, monitoramento, performance, LGPD (titulares, retenção, incidentes), documentação, pilotos | — |
 
@@ -52,15 +52,32 @@ Limitações conhecidas: um único pipeline por organização; mover lead pelo t
 
 Limitações conhecidas: o progresso de meta de equipe e os filtros por equipe usam quem está na equipe hoje, também para períodos passados; eventos de etapa anteriores à Sprint 3 só contam como convertidos quando o nome da etapa casou na migração de dados; convertidos, recebidos, leads parados e atividades ainda não levam a uma lista; sem integração com calendário externo nem visão de agenda semanal; reunião só é agendada pela ficha do lead.
 
+## Sprint 4 — entregue
+
+- Integrações (`/integracoes`): caixas de e-mail SMTP + IMAP (também uma por pessoa), WhatsApp Cloud API (URL do webhook e token de verificação para o painel da Meta) e provedor **sandbox** para testar sem enviar de verdade. Testar conexão, sincronizar modelos do WhatsApp, credenciais criptografadas e nunca devolvidas pela API.
+- Consentimento por canal na ficha do contato e lista de supressão por endereço (`/configuracoes/privacidade`): descadastro pelo link do e-mail (página pública `/descadastro/:token` e um clique pelo cabeçalho `List-Unsubscribe-Post`), "SAIR" no WhatsApp, bounce permanente, inclusão manual e "pediu para não ligar".
+- Outbox de mensagens: toda mensagem nasce na fila na mesma transação de quem a pediu, é reivindicada uma única vez, revalidada antes de sair e re-tentada com espera crescente; credencial recusada põe a conta em erro e segura a fila até reconectar.
+- Webhooks do WhatsApp com assinatura validada e eventos únicos por conta; leitura de respostas e bounces por IMAP a cada minuto.
+- Cadências (`/cadencias`): editor em linha do tempo com e-mail, WhatsApp (modelo aprovado), ligação e tarefa, esperas em dias e horas, janela de envio no fuso da organização, variáveis, pré-visualização com um lead e "Duplicar" quando a cadência já está em uso.
+- Campanhas (`/campanhas`): leads entram pela seleção em lote da lista de leads (com prévia de quem fica de fora e por quê), resultados ao vivo (contatados, taxa de resposta, reuniões, convertidos, descadastros, mensagens por canal, interrupções) e ações por campanha e por lead.
+- Motor de cadência por varredura a cada minuto: um passo nunca executa duas vezes; a cadência para sozinha com resposta, reunião, lead ganho/perdido, descadastro ou bounce.
+- Caixa de entrada (`/caixa-de-entrada`): conversas de e-mail e WhatsApp com a visibilidade do lead, não lidas em destaque e no menu, resposta no mesmo fio, WhatsApp fora da janela de 24 h só por modelo, simulação no sandbox.
+- Ligações: "Registrar ligação" na ficha do lead e na tarefa do passo de ligação (no painel, com o número clicável); conta nos indicadores da Sprint 3.
+- Ficha do lead com os blocos Cadência e Conversas.
+- Seeds com contas sandbox, 2 cadências, 2 campanhas com 80 inscrições em situações variadas, conversas e supressões.
+- E2E do fluxo: integração sandbox → cadência → campanha com leads da lista → e-mail no Mailpit → "Simular resposta" → inscrição interrompida e conversa na caixa de entrada → descadastro pelo link → novo lead do mesmo contato bloqueado.
+
+Limitações conhecidas: a caixa de entrada atualiza a cada 30 s (sem push); um único remetente de WhatsApp por organização (a conta padrão); e-mail só em texto simples, sem anexos; sem rastreamento de abertura; a varredura processa até 2.000 passos por minuto; uma mensagem presa em "enviando" por mais de 10 minutos (processo morreu no meio) volta para a fila e, raramente, pode sair duas vezes.
+
 ## Testes críticos — cobertura
 
 | # | Teste | Situação |
 |---|---|---|
 | 1 | Organização A não acessa dados da B | ✅ request, model, FK e E2E (inclui equipes, reuniões, metas, distribuição e indicadores) |
 | 2 | Sem permissão não acessa | ✅ request + policies + E2E |
-| 3 | Descadastramento bloqueia comunicação | Sprint 4 |
-| 4 | Resposta interrompe sequência | Sprint 4 |
-| 5 | Webhook repetido não duplica | Sprint 4 |
-| 6 | Falha de provedor tratada | Sprint 4 |
+| 3 | Descadastramento bloqueia comunicação | ✅ `spec/requests/critical/communications_spec.rb` (link, contato excluído e reimportado, resposta manual) + E2E |
+| 4 | Resposta interrompe sequência | ✅ e-mail por IMAP e WhatsApp por webhook; corrida resposta × entrega cancela a mensagem + E2E |
+| 5 | Webhook repetido não duplica | ✅ webhook, e-mail lido duas vezes, passo executado duas vezes e entrega em dobro |
+| 6 | Falha de provedor tratada | ✅ falha temporária com espera crescente, permanente sem nova tentativa, credencial recusada segura a fila |
 | 7 | IA não executa ação não autorizada | Sprint 5 |
 | 8 | Job não roda com organização errada | ✅ `TenantJob` |
