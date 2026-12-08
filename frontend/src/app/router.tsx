@@ -29,9 +29,11 @@ import { PipelineSettingsPage } from '@/features/pipeline/PipelineSettingsPage'
 import { SettingsLayout } from '@/features/organization/SettingsLayout'
 import { ComingSoonPage } from '@/features/placeholder/ComingSoonPage'
 import { RolesPage } from '@/features/roles/RolesPage'
+import { InboxPage } from '@/features/inbox/InboxPage'
 import { IntegrationsPage } from '@/features/integrations/IntegrationsPage'
 import { MeetingsPage } from '@/features/meetings/MeetingsPage'
 import { PrivacySettingsPage } from '@/features/privacy/PrivacySettingsPage'
+import { UnsubscribePage } from '@/features/public/UnsubscribePage'
 import { ReportsPage } from '@/features/analytics/ReportsPage'
 import { TeamsPage } from '@/features/teams/TeamsPage'
 import { RequireAuth, RequireGuest, RequireOrganization, RequirePermission } from './guards'
@@ -51,6 +53,7 @@ export const routes = [
   },
   { path: '/redefinir-senha', element: <ResetPasswordPage /> },
   { path: '/convite/:token', element: <AcceptInvitationPage /> },
+  { path: '/descadastro/:token', element: <UnsubscribePage /> },
   {
     element: <RequireAuth />,
     children: [
@@ -76,6 +79,8 @@ export const routes = [
               { path: '/equipe', element: <RequirePermission permission="teams.read"><TeamsPage /></RequirePermission> },
               { path: '/reunioes', element: <RequirePermission permission="meetings.read"><MeetingsPage /></RequirePermission> },
               { path: '/relatorios', element: <RequirePermission permission="analytics.read"><ReportsPage /></RequirePermission> },
+              { path: '/caixa-de-entrada', element: <RequirePermission permission="inbox.read"><InboxPage /></RequirePermission> },
+              { path: '/caixa-de-entrada/:id', element: <RequirePermission permission="inbox.read"><InboxPage /></RequirePermission> },
               { path: '/campanhas', element: <RequirePermission permission="campaigns.read"><CampaignsPage /></RequirePermission> },
               { path: '/campanhas/:id', element: <RequirePermission permission="campaigns.read"><CampaignDetailPage /></RequirePermission> },
               { path: '/cadencias', element: <RequirePermission permission="campaigns.read"><CadencesPage /></RequirePermission> },

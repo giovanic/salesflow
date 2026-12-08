@@ -12,6 +12,8 @@ export type NavItem = {
   /** Sprint em que o módulo será entregue (módulos ainda não implementados). */
   sprint?: number
   summary?: string
+  /** Contador do `me` mostrado ao lado do item. */
+  counter?: 'inbox_unread'
 }
 
 export const navigation: NavItem[] = [
@@ -24,7 +26,7 @@ export const navigation: NavItem[] = [
     summary: 'Campanhas multicanal com leads, resultados e métricas.' },
   { to: '/cadencias', label: 'Cadências', icon: Workflow, permission: 'campaigns.read',
     summary: 'Editor visual de sequências com e-mail, ligação, WhatsApp e tarefas, com pausa, retomada e interrupção automática.' },
-  { to: '/caixa-de-entrada', label: 'Caixa de entrada', icon: Inbox, permission: 'inbox.read', sprint: 4,
+  { to: '/caixa-de-entrada', label: 'Caixa de entrada', icon: Inbox, permission: 'inbox.read', counter: 'inbox_unread',
     summary: 'Conversas de todos os canais associadas a leads e empresas.' },
   { to: '/equipe', label: 'Equipe SDR', icon: UsersRound, permission: 'teams.read' },
   { to: '/reunioes', label: 'Reuniões', icon: CalendarDays, permission: 'meetings.read',

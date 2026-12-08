@@ -18,7 +18,7 @@ export function LeadConversationsCard({ contactId }: { contactId: string }) {
         <ul className="divide-y divide-slate-100">
           {list.map((conversation) => (
             <li key={conversation.id}>
-              <Link to={`/caixa-de-entrada?conversa=${conversation.id}`} className="block px-5 py-3 text-sm hover:bg-slate-50">
+              <Link to={`/caixa-de-entrada/${conversation.id}`} className="block px-5 py-3 text-sm hover:bg-slate-50">
                 <span className="flex items-center justify-between gap-2">
                   <span className="font-medium text-slate-900">{stepKinds[conversation.channel].label}</span>
                   <span className="flex items-center gap-2 text-xs text-slate-500">

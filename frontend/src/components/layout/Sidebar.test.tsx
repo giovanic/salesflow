@@ -23,4 +23,11 @@ describe('Sidebar', () => {
     expect(screen.getByRole('link', { name: /Importar e exportar/ })).toBeInTheDocument()
     expect(screen.queryByRole('link', { name: /Empresas/ })).not.toBeInTheDocument()
   })
+
+  it('mostra o número de conversas não lidas na caixa de entrada', () => {
+    renderPage(<Sidebar />, { me: buildMe({ inbox_unread: 4 }, ['inbox.read']) })
+
+    expect(screen.getByRole('link', { name: /^Caixa de entrada\s*4 conversas não lidas$/ })).toBeInTheDocument()
+  })
+
 })
