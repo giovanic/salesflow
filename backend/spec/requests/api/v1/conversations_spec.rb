@@ -149,6 +149,9 @@ RSpec.describe "Caixa de entrada", type: :request do
       get "/api/v1/conversations"
       expect(data.map { |row| row["id"] }).to contain_exactly(mine.id, theirs.id)
 
+      get "/api/v1/conversations", params: { contact_id: theirs.contact_id }
+      expect(data.map { |row| row["id"] }).to eq([ theirs.id ])
+
       get "/api/v1/conversations", params: { scope: "mine", unread: "1" }
       expect(data).to be_empty
     end

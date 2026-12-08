@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import { Link } from 'react-router'
-import { Card, CardHeader } from '@/components/ui'
+import { Button, Card, CardHeader } from '@/components/ui'
 import { GoalBar } from '@/features/analytics/GoalBar'
+import { LogCallDialog } from '@/features/campaigns/LogCallDialog'
 import { useMyOpenTasks } from '@/features/crm/api'
 import { useMeetings } from '@/features/meetings/api'
 import { zonedDay, zonedTime } from '@/features/meetings/time'
@@ -74,6 +75,7 @@ const taskLink = (task: Activity) =>
 export function DueTasksCard() {
   const tasks = useMyOpenTasks()
   const [now] = useState(Date.now)
+  const [calling, setCalling] = useState<Activity | null>(null)
   const list = tasks.data?.data ?? []
   const total = tasks.data?.meta.pagination.total ?? 0
 
@@ -96,10 +98,20 @@ export function DueTasksCard() {
                     </span>
                   )}
                 </Link>
+                {task.call_phone && task.lead_id && (
+                  <div className="flex items-center justify-between gap-3 px-5 pb-2.5 text-sm">
+                    <a href={`tel:${task.call_phone}`} className="font-medium text-brand-700 hover:underline">{task.call_phone}</a>
+                    <Button size="sm" variant="secondary" onClick={() => setCalling(task)}>Registrar ligação</Button>
+                  </div>
+                )}
               </li>
             )
           })}
         </ul>
+      )}
+      {calling?.lead_id && (
+        <LogCallDialog lead={{ id: calling.lead_id, name: calling.subject, phone: calling.call_phone }} taskId={calling.id}
+          onClose={() => setCalling(null)} />
       )}
     </Card>
   )

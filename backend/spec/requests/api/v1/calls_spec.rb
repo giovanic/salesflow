@@ -39,6 +39,16 @@ RSpec.describe "Registro de ligação", type: :request do
     expect(enrollment.reload.next_run_at).to be_within(1.minute).of(1.day.from_now)
   end
 
+  it "a tarefa do passo de ligação traz o telefone do contato" do
+    within_tenant(org) { create(:channel_account, default: true) }
+    cadence = build_cadence(org, steps: [ { kind: "call", wait_minutes: 0, body: "Roteiro" } ])
+    run_enrollment(org, enroll(org, build_campaign(org, cadence: cadence), lead).first)
+
+    get "/api/v1/activities", params: { mine: "true" }
+
+    expect(data.sole).to include("kind" => "task", "subject" => "Ligar para Ana Souza", "call_phone" => "(11) 98888-7777")
+  end
+
   it "pediu para não ligar: suprime o telefone e para a cadência" do
     within_tenant(org) { create(:channel_account, default: true) }
     enrollment = enroll(org, build_campaign(org, cadence: build_cadence(org, steps: [ email_step ])), lead).first

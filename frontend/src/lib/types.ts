@@ -160,6 +160,10 @@ export type Activity = {
   company_id: string | null
   user: { id: string; name: string } | null
   mine: boolean
+  /** Tarefa criada por passo de cadência. */
+  cadence_step_run_id?: string | null
+  /** Tarefa de passo de ligação: o telefone do contato. */
+  call_phone?: string | null
   created_at: string
 }
 
@@ -392,4 +396,97 @@ export type CadencePreviewStep = {
   body: string | null
   template_name: string | null
   template_params: string[]
+}
+
+export type CampaignStatus = 'draft' | 'running' | 'paused' | 'finished'
+
+export type CampaignSummary = { enrolled: number; active: number; contacted: number; replied: number; reply_rate: number | null }
+
+export type Campaign = {
+  id: string
+  name: string
+  description: string | null
+  status: CampaignStatus
+  cadence: { id: string; name: string; status: Cadence['status']; steps_count: number }
+  owner: PersonRef | null
+  started_at: string | null
+  finished_at: string | null
+  created_at: string
+  updated_at: string
+  summary?: CampaignSummary
+}
+
+export type MessageCounts = { sent: number; delivered: number; failed: number; bounced: number }
+
+export type CampaignStats = {
+  enrolled: number
+  by_status: Record<string, number>
+  stop_reasons: Record<string, number>
+  messages: Record<ChannelKind, MessageCounts>
+  contacted: number
+  replied: number
+  reply_rate: number | null
+  meetings_booked: number
+  converted: number
+  opted_out: number
+}
+
+export type EnrollmentStatus = 'active' | 'paused' | 'completed' | 'stopped'
+export type StopReason = 'replied' | 'meeting_booked' | 'lead_closed' | 'opted_out' | 'bounced' | 'manual' | 'campaign_finished' | 'contact_missing'
+
+export type CadenceEnrollment = {
+  id: string
+  status: EnrollmentStatus
+  stop_reason: StopReason | null
+  current_position: number
+  next_run_at: string | null
+  stopped_at: string | null
+  completed_at: string | null
+  campaign: { id: string; name: string; status: CampaignStatus }
+  cadence: { id: string; name: string; steps_count: number }
+  lead: PersonRef
+  next_step: { position: number; kind: StepKind; subject: string | null; wait_minutes: number } | null
+  created_at: string
+  can_change?: boolean
+}
+
+export type AddLeadsResult = { added: number; skipped: Record<string, string[]> }
+
+export type Conversation = {
+  id: string
+  channel: ChannelKind
+  status: 'open' | 'closed'
+  subject: string | null
+  unread_count: number
+  last_message_at: string | null
+  last_inbound_at: string | null
+  whatsapp_window_open: boolean | null
+  contact: PersonRef
+  lead: (PersonRef & { owner_id: string | null }) | null
+  channel_account: { id: string; name: string; sandbox: boolean } | null
+  preview?: string | null
+  can_reply?: boolean
+  messages?: Message[]
+}
+
+export type Message = {
+  id: string
+  direction: 'outbound' | 'inbound'
+  channel: ChannelKind
+  status: 'queued' | 'sending' | 'sent' | 'delivered' | 'read' | 'failed' | 'bounced' | 'canceled' | 'received'
+  subject: string | null
+  body: string | null
+  template_name: string | null
+  template_params: string[]
+  from_address: string | null
+  to_address: string | null
+  sent_by: PersonRef | null
+  error_code: string | null
+  error_message: string | null
+  step_run_id: string | null
+  created_at: string
+  sent_at: string | null
+  delivered_at: string | null
+  read_at: string | null
+  received_at: string | null
 }

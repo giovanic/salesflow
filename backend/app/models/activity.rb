@@ -10,6 +10,8 @@ class Activity < ApplicationRecord
   belongs_to :contact, optional: true
   belongs_to :company, optional: true
   belongs_to :user, optional: true
+  # Tarefa criada por um passo de cadência (referência solta: a tarefa sobrevive à inscrição).
+  belongs_to :cadence_step_run, optional: true
 
   normalizes :subject, :outcome, with: CrmNormalization::TEXT
   normalizes :body, with: ->(text) { text.to_s.strip.presence }

@@ -3,6 +3,7 @@ import { Link } from 'react-router'
 import { Kanban, List, Plus } from 'lucide-react'
 import { Alert, Badge, Button, Card, ColorBadge, EmptyState, PageHeader, PageLoader, Pagination, Table, Td, Th } from '@/components/ui'
 import { useSession } from '@/features/auth/session'
+import { AddToCampaignDialog } from '@/features/campaigns/AddToCampaignDialog'
 import { colorClasses } from '@/lib/colors'
 import { cn } from '@/lib/cn'
 import { formatCurrency, formatRelative, initials } from '@/lib/format'
@@ -84,7 +85,7 @@ export function LeadsPage() {
         </div>
       ) : (
         <LeadList filters={{ ...shared, status: filters.status, pipeline_stage_id: filters.pipeline_stage_id, page: filters.page }} onPage={(page) => setFilter('page', String(page))}
-          canAssign={can('leads.assign')} />
+          canAssign={can('leads.assign')} canCampaign={can('campaigns.manage')} />
       )}
 
       {creating && <LeadFormDialog onClose={() => setCreating(false)} />}
@@ -175,34 +176,39 @@ function LeadCard({ lead, draggable }: { lead: Lead; draggable: boolean }) {
 }
 
 /** Lista paginada. Com `leads.assign`, permite selecionar leads (a página inteira de uma vez) e distribuí-los. */
-function LeadList({ filters, onPage, canAssign }: { filters: Filters; onPage: (page: number) => void; canAssign: boolean }) {
-  const leads = useLeads({ ...filters, per_page: canAssign ? 50 : undefined, sort: 'recent' })
-  const [selected, setSelected] = useState<Set<string>>(() => new Set())
+function LeadList({ filters, onPage, canAssign, canCampaign }: { filters: Filters; onPage: (page: number) => void; canAssign: boolean; canCampaign: boolean }) {
+  const selectable = canAssign || canCampaign
+  const leads = useLeads({ ...filters, per_page: selectable ? 50 : undefined, sort: 'recent' })
+  // id → nome: a seleção atravessa páginas e o diálogo de campanha lista os nomes.
+  const [selected, setSelected] = useState<Map<string, string>>(() => new Map())
   const [assigning, setAssigning] = useState(false)
+  const [enrolling, setEnrolling] = useState(false)
   if (leads.isPending) return <PageLoader />
   if (leads.isError) return <Alert tone="error">Não foi possível carregar os leads.</Alert>
 
-  const pageIds = leads.data.data.map((lead) => lead.id)
+  const pageLeads = leads.data.data.map((lead) => ({ id: lead.id, name: lead.contact?.name ?? lead.company?.name ?? lead.name }))
+  const pageIds = pageLeads.map((lead) => lead.id)
   const allOnPage = pageIds.length > 0 && pageIds.every((id) => selected.has(id))
-  const toggle = (id: string) => setSelected((current) => {
-    const next = new Set(current)
+  const toggle = (id: string, name: string) => setSelected((current) => {
+    const next = new Map(current)
     if (next.has(id)) next.delete(id)
-    else next.add(id)
+    else next.set(id, name)
     return next
   })
   const togglePage = () => setSelected((current) => {
-    const next = new Set(current)
-    pageIds.forEach((id) => (allOnPage ? next.delete(id) : next.add(id)))
+    const next = new Map(current)
+    pageLeads.forEach((lead) => (allOnPage ? next.delete(lead.id) : next.set(lead.id, lead.name)))
     return next
   })
 
   return (
     <Card>
-      {canAssign && selected.size > 0 && (
+      {selectable && selected.size > 0 && (
         <div className="flex flex-wrap items-center gap-3 border-b border-slate-200 bg-brand-50 px-5 py-2.5 text-sm">
           <span className="font-medium text-brand-900">{selected.size} {selected.size === 1 ? 'lead selecionado' : 'leads selecionados'}</span>
-          <Button size="sm" onClick={() => setAssigning(true)}>Distribuir</Button>
-          <Button size="sm" variant="ghost" onClick={() => setSelected(new Set())}>Limpar seleção</Button>
+          {canAssign && <Button size="sm" onClick={() => setAssigning(true)}>Distribuir</Button>}
+          {canCampaign && <Button size="sm" variant="secondary" onClick={() => setEnrolling(true)}>Adicionar à campanha</Button>}
+          <Button size="sm" variant="ghost" onClick={() => setSelected(new Map())}>Limpar seleção</Button>
         </div>
       )}
       {leads.data.data.length === 0 ? (
@@ -211,14 +217,14 @@ function LeadList({ filters, onPage, canAssign }: { filters: Filters; onPage: (p
         <>
           <Table>
             <thead className="bg-slate-50"><tr>
-              {canAssign && <Th className="w-10"><input type="checkbox" aria-label="Selecionar todos desta página" checked={allOnPage} onChange={togglePage} /></Th>}
+              {selectable && <Th className="w-10"><input type="checkbox" aria-label="Selecionar todos desta página" checked={allOnPage} onChange={togglePage} /></Th>}
               <Th>Lead</Th><Th>Etapa</Th><Th>Responsável</Th><Th className="text-right">Valor</Th><Th>Última atividade</Th><Th>Tags</Th>
             </tr></thead>
             <tbody className="divide-y divide-slate-100">
               {leads.data.data.map((lead) => (
                 <tr key={lead.id} className={cn('hover:bg-slate-50', selected.has(lead.id) && 'bg-brand-50/40')}>
-                  {canAssign && (
-                    <Td><input type="checkbox" aria-label={`Selecionar ${lead.name}`} checked={selected.has(lead.id)} onChange={() => toggle(lead.id)} /></Td>
+                  {selectable && (
+                    <Td><input type="checkbox" aria-label={`Selecionar ${lead.name}`} checked={selected.has(lead.id)} onChange={() => toggle(lead.id, lead.contact?.name ?? lead.company?.name ?? lead.name)} /></Td>
                   )}
                   <Td>
                     <Link to={`/leads/${lead.id}`} className="font-medium text-slate-900 hover:text-brand-700">{lead.contact?.name ?? lead.company?.name}</Link>
@@ -236,7 +242,10 @@ function LeadList({ filters, onPage, canAssign }: { filters: Filters; onPage: (p
           <Pagination meta={leads.data.meta.pagination} noun="leads" onPage={onPage} />
         </>
       )}
-      {assigning && <AssignLeadsDialog leadIds={[...selected]} onClose={() => setAssigning(false)} onDone={() => setSelected(new Set())} />}
+      {assigning && <AssignLeadsDialog leadIds={[...selected.keys()]} onClose={() => setAssigning(false)} onDone={() => setSelected(new Map())} />}
+      {enrolling && (
+        <AddToCampaignDialog leads={[...selected].map(([id, name]) => ({ id, name }))} onClose={() => setEnrolling(false)} onDone={() => setSelected(new Map())} />
+      )}
     </Card>
   )
 }

@@ -72,7 +72,9 @@ paths:
                         contact_id:
                           type: string
                         company_id:
-                          type: string
+                          type:
+                          - string
+                          - 'null'
                         user:
                           type: object
                           properties:
@@ -87,6 +89,14 @@ paths:
                           type: boolean
                         created_at:
                           type: string
+                        cadence_step_run_id:
+                          type:
+                          - string
+                          - 'null'
+                        call_phone:
+                          type:
+                          - string
+                          - 'null'
                       required:
                       - id
                       - kind
@@ -5843,6 +5853,10 @@ paths:
                         type: boolean
                       created_at:
                         type: string
+                      cadence_step_run_id:
+                        type: 'null'
+                      call_phone:
+                        type: 'null'
                     required:
                     - id
                     - kind

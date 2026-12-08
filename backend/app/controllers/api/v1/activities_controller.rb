@@ -4,6 +4,7 @@ module Api
       before_action :require_organization!
 
       TARGETS = { lead_id: Lead, contact_id: Contact, company_id: Company }.freeze
+      INCLUDES = [ :user, :contact, { cadence_step_run: :step } ].freeze
 
       # Lista as atividades de um registro: ?lead_id= | ?contact_id= | ?company_id= (obrigatório),
       # ou as tarefas abertas de quem pede: ?mine=true.
@@ -12,7 +13,7 @@ module Api
 
         column, target = find_target
         authorize target, :show?
-        scope = policy_scope(Activity).where(column => target.id).includes(:user).timeline
+        scope = policy_scope(Activity).where(column => target.id).includes(*INCLUDES).timeline
         scope = scope.where(kind: params[:kind]) if Activity::KINDS.include?(params[:kind])
         scope = scope.open_tasks if params[:open_tasks] == "true"
         records, meta = paginate(scope)
@@ -55,7 +56,7 @@ module Api
       # ?mine=true: as tarefas abertas de quem pede, das atrasadas para as que vencem depois (dashboard).
       def my_open_tasks
         authorize Activity, :mine?
-        scope = policy_scope(Activity).open_tasks.where(user_id: Current.user.id).includes(:user).order(:due_at, :id)
+        scope = policy_scope(Activity).open_tasks.where(user_id: Current.user.id).includes(*INCLUDES).order(:due_at, :id)
         records, meta = paginate(scope)
         render_data(ActivitySerializer.many(records, user_id: Current.user.id), meta: meta)
       end

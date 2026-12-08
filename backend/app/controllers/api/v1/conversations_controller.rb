@@ -1,6 +1,7 @@
 module Api
   module V1
-    # Caixa de entrada: ?scope=mine (conversas dos leads de que sou dono), ?channel=, ?status=open|closed, ?unread=1.
+    # Caixa de entrada: ?scope=mine (conversas dos leads de que sou dono), ?contact_id=, ?channel=, ?status=open|closed,
+    # ?unread=1.
     class ConversationsController < ApplicationController
       INCLUDES = [ :contact, :channel_account, { lead: %i[contact company] } ].freeze
       MESSAGES_LIMIT = 500
@@ -55,6 +56,7 @@ module Api
 
       def filtered(scope)
         scope = scope.where(lead_id: Lead.where(owner_id: Current.user.id).select(:id)) if params[:scope] == "mine"
+        scope = scope.where(contact_id: params[:contact_id]) if params[:contact_id].present?
         scope = scope.where(channel: params[:channel]) if params[:channel].present?
         scope = scope.where(status: params[:status]) if params[:status].present?
         scope = scope.where("conversations.unread_count > 0") if params[:unread] == "1"

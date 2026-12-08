@@ -20,7 +20,7 @@ export const navigation: NavItem[] = [
   { to: '/contatos', label: 'Contatos', icon: Contact, permission: 'contacts.read' },
   { to: '/empresas', label: 'Empresas', icon: Building2, permission: 'companies.read' },
   { to: '/dados', label: 'Importar e exportar', icon: FileSpreadsheet, permission: ['leads.import', 'data.export'] },
-  { to: '/campanhas', label: 'Campanhas', icon: Megaphone, permission: 'campaigns.read', sprint: 4,
+  { to: '/campanhas', label: 'Campanhas', icon: Megaphone, permission: 'campaigns.read',
     summary: 'Campanhas multicanal com leads, resultados e métricas.' },
   { to: '/cadencias', label: 'Cadências', icon: Workflow, permission: 'campaigns.read',
     summary: 'Editor visual de sequências com e-mail, ligação, WhatsApp e tarefas, com pausa, retomada e interrupção automática.' },

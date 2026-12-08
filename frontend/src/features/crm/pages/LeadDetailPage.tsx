@@ -2,6 +2,9 @@ import { useState } from 'react'
 import { Link, useParams } from 'react-router'
 import { Alert, Button, Card, CardHeader, ColorBadge, PageHeader, PageLoader, SelectField } from '@/components/ui'
 import { useSession } from '@/features/auth/session'
+import { LeadCadenceCard } from '@/features/campaigns/LeadCadenceCard'
+import { LeadConversationsCard } from '@/features/campaigns/LeadConversationsCard'
+import { LogCallDialog } from '@/features/campaigns/LogCallDialog'
 import { LeadMeetingsCard } from '@/features/meetings/LeadMeetingsCard'
 import { ApiError } from '@/lib/api'
 import { formatCurrency, formatDate, formatRelative } from '@/lib/format'
@@ -25,6 +28,7 @@ export function LeadDetailPage() {
   const save = useSaveLead()
   const mover = useMoveLead()
   const [editing, setEditing] = useState(false)
+  const [calling, setCalling] = useState(false)
 
   if (lead.isPending) return <PageLoader />
   if (lead.isError) return <Alert tone="error">Lead não encontrado ou fora da sua carteira.</Alert>
@@ -50,6 +54,7 @@ export function LeadDetailPage() {
         description={<Link to="/leads" className="hover:underline">← Leads</Link>}
         actions={manage && <>
           <DeleteRecordButton resource="leads" id={l.id} name="Lead" redirectTo="/leads" warning="As atividades do lead também são excluídas." />
+          <Button size="sm" variant="secondary" onClick={() => setCalling(true)}>Registrar ligação</Button>
           <Button size="sm" variant="secondary" onClick={() => setEditing(true)}>Editar</Button>
         </>}
       />
@@ -84,6 +89,8 @@ export function LeadDetailPage() {
           </Card>
 
           <LeadMeetingsCard lead={{ id: l.id, name: l.name }} />
+          {can('campaigns.read') && <LeadCadenceCard lead={{ id: l.id, name: l.name }} />}
+          {can('inbox.read') && l.contact && <LeadConversationsCard contactId={l.contact.id} />}
 
           {l.contact && (
             <Card>
@@ -110,6 +117,7 @@ export function LeadDetailPage() {
       </div>
 
       {editing && <LeadEditDialog lead={l} onClose={() => setEditing(false)} />}
+      {calling && <LogCallDialog lead={{ id: l.id, name: l.contact?.name ?? l.name, phone: l.contact?.phone }} onClose={() => setCalling(false)} />}
       {mover.pending && (
         <LostReasonDialog stageName={mover.pending.stage.name} loading={mover.saving} error={mover.error}
           onClose={mover.cancel} onConfirm={(reason) => void mover.confirmLost(reason)} />
