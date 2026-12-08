@@ -101,6 +101,7 @@ Rails.application.routes.draw do
 
       # AI Copilot (Sprint 5)
       resource :ai_settings, only: %i[show update]
+      get "ai_usage", to: "ai_usages#show"
       resources :ai_requests, only: %i[index show create] do
         member do
           post :feedback

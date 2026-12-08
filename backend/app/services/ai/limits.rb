@@ -23,11 +23,13 @@ module Ai
     end
 
     def check_daily!(user, settings, zone)
-      today = AiRequest.charged.where(user_id: user.id, created_at: zone.now.beginning_of_day..)
-      return if today.count < settings.user_daily_limit
+      return if requests_today(user, zone) < settings.user_daily_limit
 
       exceeded!("Você atingiu o limite diário de pedidos à IA", "daily", zone.today + 1, zone)
     end
+
+    # Pedidos da pessoa hoje (fuso da organização) que contam para o limite diário.
+    def requests_today(user, zone) = AiRequest.charged.where(user_id: user.id, created_at: zone.now.beginning_of_day..).count
 
     def exceeded!(message, limit, resets_on, zone)
       raise ApplicationError::BusinessRule.new(message, code: "ai_limit_reached",

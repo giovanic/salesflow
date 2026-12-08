@@ -151,6 +151,60 @@ RSpec.describe "Pedidos ao AI Copilot", type: :request do
     end
   end
 
+  context "insights da operação" do
+    let(:manager) { create(:user, name: "Gestora Zélia") }
+
+    before do
+      add_member(org, user: manager, role: "sales_manager")
+      within_tenant(org) { TeamMembership.create!(team: create(:team, name: "Inbound"), user: sdr) }
+    end
+
+    def ask_insights(**params)
+      post "/api/v1/ai_requests", params: { feature: "team_insights", params: params }, as: :json
+    end
+
+    it "gera os insights e devolve os nomes reais no lugar de P1, P2…" do
+      sign_in_to(org, manager)
+      ask_insights(from: Date.current.beginning_of_month.iso8601, to: Date.current.iso8601)
+
+      expect(response).to have_http_status(:accepted)
+      expect(data).to include("feature" => "team_insights", "lead_id" => nil)
+      expect(data["params"]).not_to have_key("pessoas")
+
+      perform_enqueued_jobs
+      get "/api/v1/ai_requests/#{data['id']}"
+
+      expect(data["status"]).to eq("succeeded")
+      expect(data.dig("result", "atencao", 0, "texto")).to start_with(sdr.name)
+      expect(data["result"].to_json).not_to include("P1")
+    end
+
+    it "período inválido é 422", openapi: false do
+      sign_in_to(org, manager)
+      ask_insights(from: "2026-12-10", to: "2026-12-01")
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(error_code).to eq("validation_failed")
+      expect(json.dig("error", "message")).to start_with("Período inválido")
+    end
+
+    it "gestor sem ai.insights é 403", openapi: false do
+      reader = create(:user)
+      within_tenant(org) do
+        role = Role.create!(name: "Gestor sem insights", permissions: %w[analytics.read analytics.read_team ai.use])
+        add_member(org, user: reader, role: role.key)
+      end
+      sign_in_to(org, reader)
+      ask_insights
+      expect(response).to have_http_status(:forbidden)
+    end
+
+    it "SDR é 403", openapi: false do
+      sign_in_to(org, sdr)
+      ask_insights
+      expect(response).to have_http_status(:forbidden)
+    end
+  end
+
   it "lead de outro SDR é 404", openapi: false do
     sign_in_to(org, other_sdr)
     ask

@@ -526,7 +526,7 @@ paths:
           type: string
       responses:
         '200':
-          description: prepara a reunião para o executivo
+          description: gera os insights e devolve os nomes reais no lugar de P1, P2…
           content:
             application/json:
               schema:
@@ -577,9 +577,49 @@ paths:
                               type: string
                           objetivo_sugerido:
                             type: string
+                          atencao:
+                            type: array
+                            items:
+                              type: object
+                              properties:
+                                texto:
+                                  type: string
+                                indicador:
+                                  type: string
+                              required:
+                              - texto
+                              - indicador
+                          destaques:
+                            type: array
+                            items:
+                              type: object
+                              properties:
+                                texto:
+                                  type: string
+                                indicador:
+                                  type: string
+                              required:
+                              - texto
+                              - indicador
+                          recomendacoes:
+                            type: array
+                            items:
+                              type: object
+                              properties:
+                                texto:
+                                  type: string
+                                indicador:
+                                  type: string
+                              required:
+                              - texto
+                              - indicador
                       params:
                         type: object
-                        properties: {}
+                        properties:
+                          to:
+                            type: string
+                          from:
+                            type: string
                       lead_id:
                         type:
                         - string
@@ -806,6 +846,113 @@ paths:
                     - message
                 required:
                 - error
+  "/api/v1/ai_usage":
+    get:
+      summary: show
+      tags:
+      - Api::V1::AiUsage
+      parameters:
+      - name: month
+        in: query
+        required: false
+        schema:
+          type: string
+      responses:
+        '200':
+          description: o SDR vê só o próprio consumo
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      month:
+                        type: string
+                      credits_used:
+                        type: number
+                        format: float
+                      credits_reserved:
+                        type:
+                        - number
+                        - 'null'
+                        format: float
+                      credit_limit:
+                        type:
+                        - integer
+                        - 'null'
+                      by_feature:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            feature:
+                              type: string
+                            requests:
+                              type: integer
+                            credits:
+                              type: string
+                            rated:
+                              type: integer
+                            useful_rate:
+                              type:
+                              - number
+                              - 'null'
+                              format: float
+                            applied_rate:
+                              type: number
+                              format: float
+                          required:
+                          - feature
+                          - requests
+                          - credits
+                          - rated
+                          - useful_rate
+                          - applied_rate
+                      by_user:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            user:
+                              type: object
+                              properties:
+                                id:
+                                  type: string
+                                name:
+                                  type: string
+                              required:
+                              - id
+                              - name
+                            requests:
+                              type: integer
+                            credits:
+                              type: string
+                          required:
+                          - user
+                          - requests
+                          - credits
+                      me:
+                        type: object
+                        properties:
+                          requests_today:
+                            type: integer
+                          daily_limit:
+                            type: integer
+                        required:
+                        - requests_today
+                        - daily_limit
+                    required:
+                    - month
+                    - credits_used
+                    - credits_reserved
+                    - credit_limit
+                    - by_feature
+                    - by_user
+                    - me
+                required:
+                - data
   "/api/v1/analytics/metrics":
     get:
       summary: metrics

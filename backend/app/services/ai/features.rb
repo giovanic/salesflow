@@ -8,7 +8,8 @@ module Ai
       "conversation_analysis" => "Ai::Features::ConversationAnalysis",
       "reply_draft" => "Ai::Features::ReplyDraft",
       "cadence_step_draft" => "Ai::Features::CadenceStepDraft",
-      "meeting_prep" => "Ai::Features::MeetingPrep"
+      "meeting_prep" => "Ai::Features::MeetingPrep",
+      "team_insights" => "Ai::Features::TeamInsights"
     }.freeze
 
     def self.fetch(key)
