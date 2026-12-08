@@ -1,6 +1,6 @@
 import {
   BarChart3, Building2, CalendarDays, Contact, FileSpreadsheet, Inbox, Kanban, LayoutDashboard, ListOrdered, Megaphone,
-  Plug, Settings, Sparkles, Users, UsersRound, Workflow, type LucideIcon,
+  Plug, Settings, ShieldCheck, Sparkles, Users, UsersRound, Workflow, type LucideIcon,
 } from 'lucide-react'
 
 export type NavItem = {
@@ -33,8 +33,8 @@ export const navigation: NavItem[] = [
     summary: 'Funil, reuniões e produtividade por pessoa.' },
   { to: '/copilot', label: 'AI Copilot', icon: Sparkles, permission: 'ai.use', sprint: 5,
     summary: 'Resumo de leads, sugestões de mensagens e próximas ações — sempre com aprovação humana.' },
-  { to: '/integracoes', label: 'Integrações', icon: Plug, permission: 'integrations.manage', sprint: 4,
-    summary: 'Provedores de e-mail, WhatsApp Business (API oficial) e, no futuro, calendários e telefonia.' },
+  { to: '/integracoes', label: 'Integrações', icon: Plug, permission: 'integrations.manage',
+    summary: 'Caixas de e-mail (SMTP/IMAP) e números do WhatsApp Business (API oficial).' },
   { to: '/configuracoes', label: 'Configurações', icon: Settings },
 ]
 
@@ -43,6 +43,7 @@ export const settingsNavigation: NavItem[] = [
   { to: '/configuracoes/membros', label: 'Membros e convites', icon: Users, permission: 'members.read' },
   { to: '/configuracoes/funcoes', label: 'Funções e permissões', icon: UsersRound, permission: 'members.read' },
   { to: '/configuracoes/pipeline', label: 'Pipeline e tags', icon: ListOrdered, permission: 'crm.configure' },
+  { to: '/configuracoes/privacidade', label: 'Privacidade e descadastros', icon: ShieldCheck, permission: 'privacy.manage' },
   { to: '/configuracoes/auditoria', label: 'Auditoria', icon: Settings, permission: 'audit_logs.read' },
 ]
 

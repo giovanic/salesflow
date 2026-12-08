@@ -23,6 +23,8 @@ export type Me = {
   organizations: Array<{ id: string; name: string; slug: string; role: { key: string; name: string } }>
   current_organization: Organization | null
   membership: { id: string; role: RoleRef; permissions: string[] } | null
+  /** Não lidas nas conversas abertas que a pessoa vê (nulo sem `inbox.read`). */
+  inbox_unread?: number | null
 }
 
 export type Membership = {
@@ -115,6 +117,9 @@ export type Contact = ContactRef & {
   company: CompanyRef | null
   tags: TagRef[]
   leads_count?: number
+  /** Só na ficha do contato. */
+  consents?: Record<ConsentChannel, ContactConsent | null>
+  suppressed?: Record<ConsentChannel, boolean>
   created_at: string
   updated_at: string
 }
@@ -298,4 +303,48 @@ export type ProductivityRow = {
   team: PersonRef | null
   metrics: Record<MetricKey | PortfolioKey, number>
   goals: Array<{ metric: MetricKey; target: number; progress: number; percent: number }>
+}
+
+// Comunicações (Sprint 4)
+
+export type ChannelKind = 'email' | 'whatsapp'
+export type ChannelProvider = 'sandbox' | 'smtp_imap' | 'whatsapp_cloud'
+
+export type ChannelAccount = {
+  id: string
+  channel: ChannelKind
+  provider: ChannelProvider
+  name: string
+  user: PersonRef | null
+  default: boolean
+  status: 'active' | 'error' | 'disabled'
+  status_message: string | null
+  daily_limit: number
+  settings: Record<string, string | number | null | undefined> & { templates_count?: number }
+  has_credentials: boolean
+  webhook_url: string | null
+  verify_token: string | null
+  last_checked_at: string | null
+  created_at: string
+  updated_at: string
+}
+
+export type ConsentChannel = 'email' | 'whatsapp' | 'phone'
+
+export type ContactConsent = {
+  channel: ConsentChannel
+  status: 'opted_in' | 'opted_out'
+  source: string
+  recorded_at: string
+  recorded_by: PersonRef | null
+}
+
+export type Suppression = {
+  id: string
+  channel: ConsentChannel
+  address: string
+  reason: 'unsubscribed' | 'bounced' | 'complained' | 'manual' | 'whatsapp_opt_out'
+  notes: string | null
+  created_by: PersonRef | null
+  created_at: string
 }

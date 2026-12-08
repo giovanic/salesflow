@@ -25,7 +25,9 @@ import { PipelineSettingsPage } from '@/features/pipeline/PipelineSettingsPage'
 import { SettingsLayout } from '@/features/organization/SettingsLayout'
 import { ComingSoonPage } from '@/features/placeholder/ComingSoonPage'
 import { RolesPage } from '@/features/roles/RolesPage'
+import { IntegrationsPage } from '@/features/integrations/IntegrationsPage'
 import { MeetingsPage } from '@/features/meetings/MeetingsPage'
+import { PrivacySettingsPage } from '@/features/privacy/PrivacySettingsPage'
 import { ReportsPage } from '@/features/analytics/ReportsPage'
 import { TeamsPage } from '@/features/teams/TeamsPage'
 import { RequireAuth, RequireGuest, RequireOrganization, RequirePermission } from './guards'
@@ -70,6 +72,7 @@ export const routes = [
               { path: '/equipe', element: <RequirePermission permission="teams.read"><TeamsPage /></RequirePermission> },
               { path: '/reunioes', element: <RequirePermission permission="meetings.read"><MeetingsPage /></RequirePermission> },
               { path: '/relatorios', element: <RequirePermission permission="analytics.read"><ReportsPage /></RequirePermission> },
+              { path: '/integracoes', element: <RequirePermission permission="integrations.manage"><IntegrationsPage /></RequirePermission> },
               ...navigation
                 .filter((item) => item.sprint)
                 .map((item) => ({
@@ -86,6 +89,7 @@ export const routes = [
                   { path: 'funcoes', element: <RequirePermission permission="members.read"><RolesPage /></RequirePermission> },
                   { path: 'pipeline', element: <RequirePermission permission="crm.configure"><PipelineSettingsPage /></RequirePermission> },
                   { path: 'auditoria', element: <RequirePermission permission="audit_logs.read"><AuditLogPage /></RequirePermission> },
+                  { path: 'privacidade', element: <RequirePermission permission="privacy.manage"><PrivacySettingsPage /></RequirePermission> },
                 ],
               },
               { path: '*', element: <NotFoundPage /> },
