@@ -73,9 +73,9 @@ module Messaging
       lead.update_column(:last_activity_at, @received_at)
     end
 
-    # Cadências chegam na Tarefa 7.
+    # Qualquer mensagem do contato interrompe a cadência dele.
     def interrupt(contact)
-      Cadences::Interrupt.for_contacts([ contact ], reason: "replied") if defined?(Cadences::Interrupt)
+      Cadences::Interrupt.for_contacts([ contact ], reason: "replied")
     end
   end
 end

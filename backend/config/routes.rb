@@ -75,6 +75,17 @@ Rails.application.routes.draw do
         post :duplicate, on: :member
         post :preview, on: :member
       end
+      resources :campaigns, only: %i[index show create update] do
+        member do
+          post :status
+          post :preview_leads
+          post :add_leads
+          get :stats
+        end
+      end
+      resources :cadence_enrollments, only: :index do
+        post :status, on: :member
+      end
       put "contacts/:contact_id/consents/:channel", to: "contact_consents#update", as: :contact_consent
       resources :suppressions, only: %i[index create destroy]
       get "unsubscribe/:token", to: "unsubscribes#show", as: :unsubscribe

@@ -757,6 +757,255 @@ paths:
                     - details
                 required:
                 - error
+  "/api/v1/cadence_enrollments":
+    get:
+      summary: index
+      tags:
+      - Api::V1::CadenceEnrollment
+      parameters:
+      - name: campaign_id
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: lead_id
+        in: query
+        required: false
+        schema:
+          type: string
+      responses:
+        '200':
+          description: '4: resposta interrompe a sequência'
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id:
+                          type: string
+                        status:
+                          type: string
+                        stop_reason:
+                          type:
+                          - string
+                          - 'null'
+                        current_position:
+                          type: integer
+                        next_run_at:
+                          type:
+                          - string
+                          - 'null'
+                        stopped_at:
+                          type:
+                          - string
+                          - 'null'
+                        completed_at:
+                          type: 'null'
+                        campaign:
+                          type: object
+                          properties:
+                            id:
+                              type: string
+                            name:
+                              type: string
+                            status:
+                              type: string
+                          required:
+                          - id
+                          - name
+                          - status
+                        cadence:
+                          type: object
+                          properties:
+                            id:
+                              type: string
+                            name:
+                              type: string
+                            steps_count:
+                              type: integer
+                          required:
+                          - id
+                          - name
+                          - steps_count
+                        lead:
+                          type: object
+                          properties:
+                            id:
+                              type: string
+                            name:
+                              type: string
+                          required:
+                          - id
+                          - name
+                        next_step:
+                          type:
+                          - object
+                          - 'null'
+                          properties:
+                            position:
+                              type: integer
+                            kind:
+                              type: string
+                            subject:
+                              type: string
+                            wait_minutes:
+                              type: integer
+                          required:
+                          - position
+                          - kind
+                          - subject
+                          - wait_minutes
+                        created_at:
+                          type: string
+                        can_change:
+                          type: boolean
+                      required:
+                      - id
+                      - status
+                      - stop_reason
+                      - current_position
+                      - next_run_at
+                      - stopped_at
+                      - completed_at
+                      - campaign
+                      - cadence
+                      - lead
+                      - next_step
+                      - created_at
+                      - can_change
+                  meta:
+                    type: object
+                    properties:
+                      pagination:
+                        type: object
+                        properties:
+                          page:
+                            type: integer
+                          per_page:
+                            type: integer
+                          total:
+                            type: integer
+                          total_pages:
+                            type: integer
+                        required:
+                        - page
+                        - per_page
+                        - total
+                        - total_pages
+                    required:
+                    - pagination
+                required:
+                - data
+                - meta
+  "/api/v1/cadence_enrollments/{id}/status":
+    post:
+      summary: status
+      tags:
+      - Api::V1::CadenceEnrollment
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                status:
+                  type: string
+              required:
+              - status
+      responses:
+        '200':
+          description: pausa, retoma e encerra a cadência do próprio lead
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      id:
+                        type: string
+                      status:
+                        type: string
+                      stop_reason:
+                        type: string
+                      current_position:
+                        type: integer
+                      next_run_at:
+                        type: 'null'
+                      stopped_at:
+                        type: string
+                      completed_at:
+                        type: 'null'
+                      campaign:
+                        type: object
+                        properties:
+                          id:
+                            type: string
+                          name:
+                            type: string
+                          status:
+                            type: string
+                        required:
+                        - id
+                        - name
+                        - status
+                      cadence:
+                        type: object
+                        properties:
+                          id:
+                            type: string
+                          name:
+                            type: string
+                          steps_count:
+                            type: integer
+                        required:
+                        - id
+                        - name
+                        - steps_count
+                      lead:
+                        type: object
+                        properties:
+                          id:
+                            type: string
+                          name:
+                            type: string
+                        required:
+                        - id
+                        - name
+                      next_step:
+                        type: 'null'
+                      created_at:
+                        type: string
+                      can_change:
+                        type: boolean
+                    required:
+                    - id
+                    - status
+                    - stop_reason
+                    - current_position
+                    - next_run_at
+                    - stopped_at
+                    - completed_at
+                    - campaign
+                    - cadence
+                    - lead
+                    - next_step
+                    - created_at
+                    - can_change
+                required:
+                - data
   "/api/v1/cadences":
     get:
       summary: index
@@ -1182,6 +1431,25 @@ paths:
                     - updated_at
                 required:
                 - data
+        '422':
+          description: a cadência usada por campanha iniciada fica travada
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                      message:
+                        type: string
+                    required:
+                    - code
+                    - message
+                required:
+                - error
   "/api/v1/cadences/{id}/duplicate":
     post:
       summary: duplicate
@@ -1362,6 +1630,613 @@ paths:
                       - body
                       - template_name
                       - template_params
+                required:
+                - data
+  "/api/v1/campaigns":
+    get:
+      summary: index
+      tags:
+      - Api::V1::Campaign
+      responses:
+        '200':
+          description: lista com o resumo
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id:
+                          type: string
+                        name:
+                          type: string
+                        description:
+                          type: 'null'
+                        status:
+                          type: string
+                        cadence:
+                          type: object
+                          properties:
+                            id:
+                              type: string
+                            name:
+                              type: string
+                            status:
+                              type: string
+                            steps_count:
+                              type: integer
+                          required:
+                          - id
+                          - name
+                          - status
+                          - steps_count
+                        owner:
+                          type: 'null'
+                        started_at:
+                          type: string
+                        finished_at:
+                          type: 'null'
+                        created_at:
+                          type: string
+                        updated_at:
+                          type: string
+                        summary:
+                          type: object
+                          properties:
+                            enrolled:
+                              type: integer
+                            active:
+                              type: integer
+                            contacted:
+                              type: integer
+                            replied:
+                              type: integer
+                            reply_rate:
+                              type: 'null'
+                          required:
+                          - enrolled
+                          - active
+                          - contacted
+                          - replied
+                          - reply_rate
+                      required:
+                      - id
+                      - name
+                      - description
+                      - status
+                      - cadence
+                      - owner
+                      - started_at
+                      - finished_at
+                      - created_at
+                      - updated_at
+                      - summary
+                  meta:
+                    type: object
+                    properties:
+                      pagination:
+                        type: object
+                        properties:
+                          page:
+                            type: integer
+                          per_page:
+                            type: integer
+                          total:
+                            type: integer
+                          total_pages:
+                            type: integer
+                        required:
+                        - page
+                        - per_page
+                        - total
+                        - total_pages
+                    required:
+                    - pagination
+                required:
+                - data
+                - meta
+    post:
+      summary: create
+      tags:
+      - Api::V1::Campaign
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name:
+                  type: string
+                description:
+                  type: string
+                cadence_id:
+                  type: string
+              required:
+              - name
+              - description
+              - cadence_id
+      responses:
+        '201':
+          description: cria a campanha em rascunho
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      id:
+                        type: string
+                      name:
+                        type: string
+                      description:
+                        type: string
+                      status:
+                        type: string
+                      cadence:
+                        type: object
+                        properties:
+                          id:
+                            type: string
+                          name:
+                            type: string
+                          status:
+                            type: string
+                          steps_count:
+                            type: integer
+                        required:
+                        - id
+                        - name
+                        - status
+                        - steps_count
+                      owner:
+                        type: object
+                        properties:
+                          id:
+                            type: string
+                          name:
+                            type: string
+                        required:
+                        - id
+                        - name
+                      started_at:
+                        type: 'null'
+                      finished_at:
+                        type: 'null'
+                      created_at:
+                        type: string
+                      updated_at:
+                        type: string
+                      summary:
+                        type: object
+                        properties:
+                          enrolled:
+                            type: integer
+                          active:
+                            type: integer
+                          contacted:
+                            type: integer
+                          replied:
+                            type: integer
+                          reply_rate:
+                            type: 'null'
+                        required:
+                        - enrolled
+                        - active
+                        - contacted
+                        - replied
+                        - reply_rate
+                    required:
+                    - id
+                    - name
+                    - description
+                    - status
+                    - cadence
+                    - owner
+                    - started_at
+                    - finished_at
+                    - created_at
+                    - updated_at
+                    - summary
+                required:
+                - data
+  "/api/v1/campaigns/{id}":
+    patch:
+      summary: update
+      tags:
+      - Api::V1::Campaign
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name:
+                  type: string
+              required:
+              - name
+      responses:
+        '200':
+          description: mostra e renomeia a campanha
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      id:
+                        type: string
+                      name:
+                        type: string
+                      description:
+                        type: 'null'
+                      status:
+                        type: string
+                      cadence:
+                        type: object
+                        properties:
+                          id:
+                            type: string
+                          name:
+                            type: string
+                          status:
+                            type: string
+                          steps_count:
+                            type: integer
+                        required:
+                        - id
+                        - name
+                        - status
+                        - steps_count
+                      owner:
+                        type: 'null'
+                      started_at:
+                        type: 'null'
+                      finished_at:
+                        type: 'null'
+                      created_at:
+                        type: string
+                      updated_at:
+                        type: string
+                      summary:
+                        type: object
+                        properties:
+                          enrolled:
+                            type: integer
+                          active:
+                            type: integer
+                          contacted:
+                            type: integer
+                          replied:
+                            type: integer
+                          reply_rate:
+                            type: 'null'
+                        required:
+                        - enrolled
+                        - active
+                        - contacted
+                        - replied
+                        - reply_rate
+                    required:
+                    - id
+                    - name
+                    - description
+                    - status
+                    - cadence
+                    - owner
+                    - started_at
+                    - finished_at
+                    - created_at
+                    - updated_at
+                    - summary
+                required:
+                - data
+  "/api/v1/campaigns/{id}/add_leads":
+    post:
+      summary: add_leads
+      tags:
+      - Api::V1::Campaign
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                lead_ids:
+                  type: array
+                  items:
+                    type: string
+              required:
+              - lead_ids
+      responses:
+        '200':
+          description: '6: provedor fora do ar não perde a mensagem e ela sai quando
+            volta'
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      added:
+                        type: integer
+                      skipped:
+                        type: object
+                        properties:
+                          not_eligible:
+                            type: array
+                            items:
+                              type: string
+                    required:
+                    - added
+                    - skipped
+                required:
+                - data
+  "/api/v1/campaigns/{id}/preview_leads":
+    post:
+      summary: preview_leads
+      tags:
+      - Api::V1::Campaign
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                lead_ids:
+                  type: array
+                  items:
+                    type: string
+              required:
+              - lead_ids
+      responses:
+        '200':
+          description: pré-visualiza os leads sem inscrever
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      added:
+                        type: integer
+                      skipped:
+                        type: object
+                        properties:
+                          not_eligible:
+                            type: array
+                            items:
+                              type: string
+                        required:
+                        - not_eligible
+                    required:
+                    - added
+                    - skipped
+                required:
+                - data
+  "/api/v1/campaigns/{id}/stats":
+    get:
+      summary: stats
+      tags:
+      - Api::V1::Campaign
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: mostra os resultados
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      enrolled:
+                        type: integer
+                      by_status:
+                        type: object
+                        properties:
+                          active:
+                            type: integer
+                        required:
+                        - active
+                      stop_reasons:
+                        type: object
+                        properties: {}
+                      messages:
+                        type: object
+                        properties:
+                          email:
+                            type: object
+                            properties:
+                              sent:
+                                type: integer
+                              delivered:
+                                type: integer
+                              failed:
+                                type: integer
+                              bounced:
+                                type: integer
+                            required:
+                            - sent
+                            - delivered
+                            - failed
+                            - bounced
+                          whatsapp:
+                            type: object
+                            properties:
+                              sent:
+                                type: integer
+                              delivered:
+                                type: integer
+                              failed:
+                                type: integer
+                              bounced:
+                                type: integer
+                            required:
+                            - sent
+                            - delivered
+                            - failed
+                            - bounced
+                        required:
+                        - email
+                        - whatsapp
+                      contacted:
+                        type: integer
+                      replied:
+                        type: integer
+                      reply_rate:
+                        type: 'null'
+                      meetings_booked:
+                        type: integer
+                      converted:
+                        type: integer
+                      opted_out:
+                        type: integer
+                    required:
+                    - enrolled
+                    - by_status
+                    - stop_reasons
+                    - messages
+                    - contacted
+                    - replied
+                    - reply_rate
+                    - meetings_booked
+                    - converted
+                    - opted_out
+                required:
+                - data
+  "/api/v1/campaigns/{id}/status":
+    post:
+      summary: status
+      tags:
+      - Api::V1::Campaign
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                status:
+                  type: string
+              required:
+              - status
+      responses:
+        '200':
+          description: inicia, pausa, retoma e encerra
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      id:
+                        type: string
+                      name:
+                        type: string
+                      description:
+                        type: 'null'
+                      status:
+                        type: string
+                      cadence:
+                        type: object
+                        properties:
+                          id:
+                            type: string
+                          name:
+                            type: string
+                          status:
+                            type: string
+                          steps_count:
+                            type: integer
+                        required:
+                        - id
+                        - name
+                        - status
+                        - steps_count
+                      owner:
+                        type: 'null'
+                      started_at:
+                        type: string
+                      finished_at:
+                        type: string
+                      created_at:
+                        type: string
+                      updated_at:
+                        type: string
+                      summary:
+                        type: object
+                        properties:
+                          enrolled:
+                            type: integer
+                          active:
+                            type: integer
+                          contacted:
+                            type: integer
+                          replied:
+                            type: integer
+                          reply_rate:
+                            type: 'null'
+                        required:
+                        - enrolled
+                        - active
+                        - contacted
+                        - replied
+                        - reply_rate
+                    required:
+                    - id
+                    - name
+                    - description
+                    - status
+                    - cadence
+                    - owner
+                    - started_at
+                    - finished_at
+                    - created_at
+                    - updated_at
+                    - summary
                 required:
                 - data
   "/api/v1/channel_accounts":
@@ -6082,6 +6957,39 @@ paths:
                     - channel
                     - masked_address
                     - already
+                required:
+                - data
+    post:
+      summary: create
+      tags:
+      - Api::V1::Unsubscribe
+      parameters:
+      - name: token
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              properties: {}
+      responses:
+        '200':
+          description: '3: descadastro pelo link do e-mail bloqueia os passos seguintes'
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      unsubscribed:
+                        type: boolean
+                    required:
+                    - unsubscribed
                 required:
                 - data
   "/api/v1/whatsapp_templates":

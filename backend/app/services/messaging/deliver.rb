@@ -85,10 +85,27 @@ module Messaging
       @message
     end
 
-    # Pontos de extensão das cadências (Tarefa 7): trava a inscrição durante o envio e registra a falha
-    # do passo. Sem cadência, envia direto.
-    def with_enrollment_lock = yield(nil)
-    def after_final_failure = nil
+    # Mensagem de passo de cadência: trava a inscrição durante o envio (Cadences::Interrupt trava a mesma linha).
+    # Se ela parou (resposta, reunião, descadastro…) depois de a mensagem entrar na fila, o envio é cancelado.
+    def with_enrollment_lock
+      run = step_run
+      return yield(nil) if run.nil?
+
+      Message.transaction do
+        enrollment = run.enrollment.lock!
+        yield(enrollment.stopped? ? "Cadência interrompida (#{enrollment.stop_reason})" : nil)
+      end
+    end
+
+    # Falha definitiva marca o passo (`failed` com o código do provedor; cancelada, `skipped`); a cadência segue.
+    def after_final_failure
+      run = step_run
+      return if run.nil? || run.status != "done"
+
+      run.update!(status: @message.canceled? ? "skipped" : "failed", skip_reason: @message.error_code)
+    end
+
+    def step_run = @message.step_run_id && CadenceStepRun.find_by(id: @message.step_run_id)
 
     # Texto livre no WhatsApp só até 24 h depois da última mensagem do contato (regra da Meta).
     def outside_window?

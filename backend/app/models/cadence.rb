@@ -8,6 +8,7 @@ class Cadence < ApplicationRecord
 
   belongs_to :created_by, class_name: "User", optional: true
   has_many :steps, -> { order(:position) }, class_name: "CadenceStep", dependent: :delete_all, inverse_of: :cadence
+  has_many :campaigns, dependent: :restrict_with_error
 
   normalizes :name, with: CrmNormalization::TEXT
   normalizes :description, with: ->(text) { text.to_s.strip.presence }
@@ -19,8 +20,8 @@ class Cadence < ApplicationRecord
   validates :send_end_minute, numericality: { only_integer: true, in: 1..1440 }
   validate :send_window_consistent
 
-  # Usada por campanha iniciada: os passos não mudam (Tarefa 7 liga à tabela de campanhas).
-  def locked? = false
+  # Usada por campanha iniciada: os passos não mudam (inscrições em andamento ficariam inconsistentes).
+  def locked? = persisted? && campaigns.where.not(started_at: nil).exists?
 
   def window(timezone) = Cadences::SendWindow.new(self, timezone)
 

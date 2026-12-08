@@ -12,6 +12,7 @@ class Contact < ApplicationRecord
   has_many :leads, dependent: :restrict_with_error
   has_many :activities
   has_many :consents, class_name: "ContactConsent", dependent: :delete_all
+  has_many :cadence_enrollments, dependent: :nullify
 
   tracks_history :name, :email, :phone, :job_title, :linkedin_url, :notes, :source, :legal_basis, :company_id
 

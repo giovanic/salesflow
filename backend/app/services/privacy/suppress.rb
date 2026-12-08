@@ -55,10 +55,7 @@ module Privacy
       @channel == "email" ? Contact.where(email: @address).to_a : Contact.where(phone_e164: @address).to_a
     end
 
-    # Cadências chegam na Tarefa 7.
     def interrupt(contacts)
-      return unless defined?(Cadences::Interrupt)
-
       Cadences::Interrupt.for_contacts(contacts, reason: @reason == "bounced" ? "bounced" : "opted_out")
     end
   end

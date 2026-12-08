@@ -62,7 +62,7 @@ module Api
         end
       end
 
-      def counts = {}
+      def counts = { campaigns_count: Campaign.group(:cadence_id).count }
     end
   end
 end

@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_07_100500) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_07_100600) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "citext"
   enable_extension "pg_catalog.plpgsql"
@@ -60,6 +60,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_07_100500) do
     t.datetime "completed_at"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.uuid "cadence_step_run_id"
+    t.index ["organization_id", "cadence_step_run_id"], name: "index_activities_on_organization_id_and_cadence_step_run_id", where: "(cadence_step_run_id IS NOT NULL)"
     t.index ["organization_id", "company_id", "occurred_at"], name: "idx_on_organization_id_company_id_occurred_at_fe7081076f"
     t.index ["organization_id", "completed_at", "user_id"], name: "index_activities_on_org_completed_tasks", where: "(((kind)::text = 'task'::text) AND (completed_at IS NOT NULL))"
     t.index ["organization_id", "contact_id", "occurred_at"], name: "idx_on_organization_id_contact_id_occurred_at_9d2c51cc47"
@@ -84,6 +86,47 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_07_100500) do
     t.index ["actor_id"], name: "index_audit_logs_on_actor_id"
     t.index ["auditable_type", "auditable_id"], name: "index_audit_logs_on_auditable_type_and_auditable_id"
     t.index ["organization_id", "created_at"], name: "index_audit_logs_on_organization_id_and_created_at"
+  end
+
+  create_table "cadence_enrollments", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+    t.uuid "organization_id", null: false
+    t.uuid "campaign_id", null: false
+    t.uuid "cadence_id", null: false
+    t.uuid "lead_id", null: false
+    t.uuid "contact_id"
+    t.string "status", default: "active", null: false
+    t.string "stop_reason"
+    t.integer "current_position", default: 0, null: false
+    t.datetime "next_run_at"
+    t.uuid "enrolled_by_id"
+    t.uuid "stopped_by_id"
+    t.datetime "stopped_at"
+    t.datetime "completed_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["organization_id", "campaign_id", "lead_id"], name: "idx_on_organization_id_campaign_id_lead_id_bc3f52adb4", unique: true
+    t.index ["organization_id", "contact_id"], name: "index_cadence_enrollments_on_organization_id_and_contact_id"
+    t.index ["organization_id", "id"], name: "index_cadence_enrollments_on_organization_id_and_id", unique: true
+    t.index ["organization_id", "lead_id"], name: "index_cadence_enrollments_one_running_per_lead", unique: true, where: "((status)::text = ANY ((ARRAY['active'::character varying, 'paused'::character varying])::text[]))"
+    t.index ["status", "next_run_at"], name: "index_cadence_enrollments_on_status_and_next_run_at", where: "((status)::text = 'active'::text)"
+    t.check_constraint "status::text = ANY (ARRAY['active'::character varying, 'paused'::character varying, 'completed'::character varying, 'stopped'::character varying]::text[])", name: "cadence_enrollments_status_check"
+    t.check_constraint "stop_reason IS NULL OR (stop_reason::text = ANY (ARRAY['replied'::character varying, 'meeting_booked'::character varying, 'lead_closed'::character varying, 'opted_out'::character varying, 'bounced'::character varying, 'manual'::character varying, 'campaign_finished'::character varying, 'contact_missing'::character varying]::text[]))", name: "cadence_enrollments_stop_reason_check"
+  end
+
+  create_table "cadence_step_runs", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+    t.uuid "organization_id", null: false
+    t.uuid "enrollment_id", null: false
+    t.uuid "step_id", null: false
+    t.string "status", null: false
+    t.string "skip_reason"
+    t.uuid "message_id"
+    t.uuid "activity_id"
+    t.datetime "ran_at", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["enrollment_id", "step_id"], name: "index_cadence_step_runs_on_enrollment_id_and_step_id", unique: true
+    t.index ["organization_id", "id"], name: "index_cadence_step_runs_on_organization_id_and_id", unique: true
+    t.check_constraint "status::text = ANY (ARRAY['done'::character varying, 'skipped'::character varying, 'failed'::character varying, 'waiting'::character varying]::text[])", name: "cadence_step_runs_status_check"
   end
 
   create_table "cadence_steps", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
@@ -122,6 +165,24 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_07_100500) do
     t.index ["organization_id", "status"], name: "index_cadences_on_organization_id_and_status"
     t.check_constraint "send_start_minute >= 0 AND send_end_minute <= 1440 AND send_start_minute < send_end_minute", name: "cadences_send_window_check"
     t.check_constraint "status::text = ANY (ARRAY['draft'::character varying, 'active'::character varying, 'archived'::character varying]::text[])", name: "cadences_status_check"
+  end
+
+  create_table "campaigns", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+    t.uuid "organization_id", null: false
+    t.string "name", null: false
+    t.text "description"
+    t.uuid "cadence_id", null: false
+    t.string "status", default: "draft", null: false
+    t.uuid "owner_id"
+    t.uuid "created_by_id"
+    t.datetime "started_at"
+    t.datetime "finished_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["organization_id", "cadence_id"], name: "index_campaigns_on_organization_id_and_cadence_id"
+    t.index ["organization_id", "id"], name: "index_campaigns_on_organization_id_and_id", unique: true
+    t.index ["organization_id", "status"], name: "index_campaigns_on_organization_id_and_status"
+    t.check_constraint "status::text = ANY (ARRAY['draft'::character varying, 'running'::character varying, 'paused'::character varying, 'finished'::character varying]::text[])", name: "campaigns_status_check"
   end
 
   create_table "channel_accounts", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
@@ -612,10 +673,24 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_07_100500) do
   add_foreign_key "activities", "users", on_delete: :nullify
   add_foreign_key "audit_logs", "organizations", on_delete: :cascade
   add_foreign_key "audit_logs", "users", column: "actor_id", on_delete: :nullify
+  add_foreign_key "cadence_enrollments", "cadences", column: ["organization_id", "cadence_id"], primary_key: ["organization_id", "id"]
+  add_foreign_key "cadence_enrollments", "campaigns", column: ["organization_id", "campaign_id"], primary_key: ["organization_id", "id"], on_delete: :cascade
+  add_foreign_key "cadence_enrollments", "contacts", column: ["organization_id", "contact_id"], primary_key: ["organization_id", "id"]
+  add_foreign_key "cadence_enrollments", "leads", column: ["organization_id", "lead_id"], primary_key: ["organization_id", "id"], on_delete: :cascade
+  add_foreign_key "cadence_enrollments", "organizations", on_delete: :cascade
+  add_foreign_key "cadence_enrollments", "users", column: "enrolled_by_id", on_delete: :nullify
+  add_foreign_key "cadence_enrollments", "users", column: "stopped_by_id", on_delete: :nullify
+  add_foreign_key "cadence_step_runs", "cadence_enrollments", column: ["organization_id", "enrollment_id"], primary_key: ["organization_id", "id"], on_delete: :cascade
+  add_foreign_key "cadence_step_runs", "cadence_steps", column: ["organization_id", "step_id"], primary_key: ["organization_id", "id"], on_delete: :cascade
+  add_foreign_key "cadence_step_runs", "organizations", on_delete: :cascade
   add_foreign_key "cadence_steps", "cadences", column: ["organization_id", "cadence_id"], primary_key: ["organization_id", "id"], on_delete: :cascade
   add_foreign_key "cadence_steps", "organizations", on_delete: :cascade
   add_foreign_key "cadences", "organizations", on_delete: :cascade
   add_foreign_key "cadences", "users", column: "created_by_id", on_delete: :nullify
+  add_foreign_key "campaigns", "cadences", column: ["organization_id", "cadence_id"], primary_key: ["organization_id", "id"]
+  add_foreign_key "campaigns", "organizations", on_delete: :cascade
+  add_foreign_key "campaigns", "users", column: "created_by_id", on_delete: :nullify
+  add_foreign_key "campaigns", "users", column: "owner_id", on_delete: :nullify
   add_foreign_key "channel_accounts", "organizations", on_delete: :cascade
   add_foreign_key "channel_accounts", "users", on_delete: :nullify
   add_foreign_key "companies", "organizations", on_delete: :cascade
