@@ -10,10 +10,9 @@ module Api
       def show
         target = resolve!
         ActsAsTenant.with_tenant(target.organization) do
-          address = Privacy::Eligibility.address_for(target.contact, target.channel)
           render_data({
-            organization_name: target.organization.name, channel: target.channel, masked_address: mask(address),
-            already: Suppression.suppressed?(target.channel, address)
+            organization_name: target.organization.name, channel: target.channel, masked_address: mask(target.address),
+            already: Suppression.suppressed?(target.channel, target.address)
           })
         end
       end
@@ -22,8 +21,7 @@ module Api
         target = resolve!
         ActsAsTenant.with_tenant(target.organization) do
           Current.set(organization: target.organization) do
-            address = Privacy::Eligibility.address_for(target.contact, target.channel)
-            Privacy::Suppress.call(channel: target.channel, address: address, reason: "unsubscribed") if address
+            Privacy::Suppress.call(channel: target.channel, address: target.address, reason: "unsubscribed")
           end
         end
         render_data({ unsubscribed: true })

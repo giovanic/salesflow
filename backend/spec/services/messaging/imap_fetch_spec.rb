@@ -63,6 +63,20 @@ RSpec.describe Messaging::ImapFetch do
     expect(within_tenant(org) { Suppression.count }).to eq(0)
   end
 
+  it "um e-mail que não dá para gravar é pulado (com aviso) e não trava a leitura da caixa" do
+    broken = eml("reply", in_reply_to: sent.email_message_id).sub("Oi, tenho interesse", "Oi\u0000 tenho interesse")
+      .sub("<resposta-1@cliente.com.br>", "<quebrado@cliente.com.br>")
+    good = eml("reply", in_reply_to: sent.email_message_id)
+    allow(adapter).to receive(:fetch_since).and_return([ [ 11, broken ], [ 12, good ] ])
+    allow(Rails.error).to receive(:report)
+
+    fetch
+
+    expect(account.reload.imap_last_uid).to eq(12)
+    expect(within_tenant(org) { Message.inbound.pluck(:email_message_id) }).to eq([ "<resposta-1@cliente.com.br>" ])
+    expect(Rails.error).to have_received(:report).once
+  end
+
   it "e-mail de quem não é contato é ignorado, mas o ponteiro avança" do
     raw = eml("reply", in_reply_to: "<x@y>").sub("ana@cliente.com.br", "outro@desconhecido.com")
     allow(adapter).to receive(:fetch_since).and_return([ [ 12, raw ] ])

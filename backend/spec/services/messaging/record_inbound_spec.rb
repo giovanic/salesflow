@@ -55,4 +55,12 @@ RSpec.describe Messaging::RecordInbound do
     expect(message.contact).to eq(contact)
     expect(message.conversation.channel).to eq("whatsapp")
   end
+
+  it "casa o celular brasileiro que a Meta manda sem o nono dígito" do
+    message = within_tenant(org) do
+      described_class.call(account: whatsapp, channel: "whatsapp", from_address: "551188887777", body: "Oi",
+        external_id: "wamid.sem9", received_at: Time.current)
+    end
+    expect(message.contact).to eq(contact)
+  end
 end

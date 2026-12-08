@@ -8,6 +8,8 @@ module Messaging
     RETRY_DELAYS = [ 1, 5, 15, 60, 180 ].map(&:minutes).freeze
     MAX_ATTEMPTS = RETRY_DELAYS.size + 1
     OUTSIDE_WINDOW = "Mais de 24 h desde a última mensagem do contato: use um modelo aprovado".freeze
+    # Mensagem de passo de campanha ou inscrição pausada: volta a olhar depois deste tempo.
+    PAUSED_RECHECK = 30.minutes
 
     def initialize(message:)
       @message = message
@@ -25,10 +27,11 @@ module Messaging
         return finish(status: "canceled", error_code: verdict.reason, error_message: NotEligible::REASONS[verdict.reason]) unless verdict.ok
       end
       return finish(status: "failed", error_code: "outside_window", error_message: OUTSIDE_WINDOW) if outside_window?
-      return release(next_attempt_at: next_day_start) if daily_limit_reached?(account)
+      return release(next_attempt_at: step_window_open(next_day_start)) if daily_limit_reached?(account)
 
-      with_enrollment_lock do |stopped_reason|
+      with_enrollment_lock do |stopped_reason, hold_until|
         next finish(status: "canceled", error_code: "enrollment_stopped", error_message: stopped_reason) if stopped_reason
+        next release(next_attempt_at: hold_until) if hold_until
 
         send_through(account)
       end
@@ -85,16 +88,53 @@ module Messaging
       @message
     end
 
-    # Mensagem de passo de cadência: trava a inscrição durante o envio (Cadences::Interrupt trava a mesma linha).
-    # Se ela parou (resposta, reunião, descadastro…) depois de a mensagem entrar na fila, o envio é cancelado.
+    # Mensagem de passo de cadência: trava a inscrição durante o envio (Cadences::Interrupt trava a mesma linha)
+    # e devolve [motivo para cancelar, horário até quando segurar]. A fila pode segurar a mensagem por horas
+    # (limite diário, novas tentativas, conta em erro), então na entrega:
+    #   - inscrição parada, removida (lead excluído) ou concluída mas com resposta, reunião ou lead ganho/perdido
+    #     depois do passo → cancela;
+    #   - campanha ou inscrição pausada → segura; fora da janela de envio → segura até a próxima abertura.
     def with_enrollment_lock
+      return yield(nil, nil) if @message.step_run_id.nil?
+
       run = step_run
-      return yield(nil) if run.nil?
+      return yield("Inscrição removida", nil) if run.nil?
 
       Message.transaction do
         enrollment = run.enrollment.lock!
-        yield(enrollment.stopped? ? "Cadência interrompida (#{enrollment.stop_reason})" : nil)
+        reason = stop_reason(enrollment, run)
+        yield(reason, reason ? nil : hold_until(enrollment))
       end
+    end
+
+    def stop_reason(enrollment, run)
+      return "Cadência interrompida (#{enrollment.stop_reason})" if enrollment.stopped?
+      return unless enrollment.completed?
+
+      lead = enrollment.lead
+      return "Lead ganho ou perdido" if lead.status != "open"
+      if Message.inbound.where(contact_id: @message.contact_id).where("messages.created_at > ?", run.ran_at).exists?
+        return "O contato respondeu"
+      end
+      if enrollment.cadence.stop_on_meeting && Meeting.where(lead_id: lead.id).where("meetings.created_at > ?", run.ran_at).exists?
+        "Reunião agendada"
+      end
+    end
+
+    def hold_until(enrollment)
+      return PAUSED_RECHECK.from_now if enrollment.paused? || !enrollment.campaign.running?
+
+      window = enrollment.cadence.window(@message.organization.timezone)
+      now = Time.current
+      window.next_open_at(now) unless window.open?(now)
+    end
+
+    # Limite diário: mensagem de passo espera a abertura da janela da cadência a partir de `time`.
+    def step_window_open(time)
+      enrollment = step_run&.enrollment
+      return time if enrollment.nil?
+
+      enrollment.cadence.window(@message.organization.timezone).next_open_at(time)
     end
 
     # Falha definitiva marca o passo (`failed` com o código do provedor; cancelada, `skipped`); a cadência segue.

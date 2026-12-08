@@ -117,6 +117,8 @@ Registrado: criação/alteração de organização, convites (criação, reenvio
   - WhatsApp: telefone válido, fora da supressão e consentimento `opted_in` (política da Meta);
   - ligação: telefone, fora da supressão, sem `opted_out`.
 - Descadastro pelo link do e-mail (página pública que só descadastra no clique, ou POST de um clique pelo cabeçalho), "SAIR/PARAR/STOP/CANCELAR/DESCADASTRAR" no WhatsApp (com confirmação automática) ou "pediu para não ligar": grava a supressão e o consentimento `opted_out` e interrompe as cadências do contato. Descadastrado não recebe nem resposta manual.
+- O link de descadastro aponta para o **endereço** que recebeu o e-mail (cifrado no link), não para o contato: vale mesmo se o contato for excluído ou trocar de e-mail.
+- WhatsApp: número brasileiro de celular casa com e sem o nono dígito (a Meta às vezes manda sem); "SAIR" suprime o número que escreveu e o cadastrado no contato.
 
 ## Cadências
 
@@ -133,14 +135,16 @@ Registrado: criação/alteração de organização, convites (criação, reenvio
 - Campanha em andamento: o primeiro passo sai na hora (dentro da janela). Em rascunho: quando a campanha for iniciada (exige cadência ativa).
 - Pausar a campanha suspende o motor para ela; retomar nunca dispara atrasados em rajada (o passo vencido sai no próximo horário da janela). Encerrar interrompe todas as inscrições (`campaign_finished`).
 - Por lead: pausar, retomar e encerrar (`manual`), por quem gerencia campanhas ou edita o lead.
-- Um passo nunca executa duas vezes. Passo de ligação ou tarefa cria uma tarefa para o dono do lead e **a cadência espera a tarefa ser concluída**.
+- Um passo nunca executa duas vezes. Passo de ligação ou tarefa cria uma tarefa para o dono do lead e **a cadência espera a tarefa ser concluída**. Passo de ligação para telefone que não pode receber ligação (suprimido, `opted_out`, sem telefone) é pulado sem tarefa.
+- Na hora de entregar a mensagem de um passo, de novo: fora da janela ou com o limite diário da conta atingido, ela espera a próxima abertura da janela; com a inscrição ou a campanha pausadas, espera (reconfere a cada 30 min); inscrição removida, interrompida ou que já terminou mas teve resposta, reunião ou lead fechado depois do passo → cancelada.
 - Interrupções automáticas: resposta em qualquer canal (`replied`), reunião agendada (`meeting_booked`, se ligado na cadência), lead ganho ou perdido (`lead_closed`), descadastro (`opted_out`), bounce permanente (`bounced`). A mensagem já na fila de uma inscrição interrompida é cancelada na entrega. Inscrição, interrupção e conclusão vão para o histórico do lead.
-- Resultados: inscritos, contatados (receberam ao menos uma mensagem), responderam (o contato escreveu depois da inscrição) e taxa de resposta (responderam ÷ contatados), reuniões e convertidos depois da inscrição, descadastros, mensagens por canal e interrupções por motivo.
+- Resultados: inscritos, contatados (receberam ao menos uma mensagem), responderam (contatados cujo contato escreveu depois do primeiro envio e até 14 dias após o fim da cadência; a taxa nunca passa de 100%) e taxa de resposta (responderam ÷ contatados), reuniões e convertidos depois da inscrição, descadastros, mensagens por canal e interrupções por motivo.
 
 ## Caixa de entrada
 
 - Exige `inbox.read`; a visibilidade é a do lead (conversa sem lead só com `leads.read_all`). Abrir a conversa zera as não lidas; o menu mostra o total de não lidas.
 - Responder exige `inbox.reply` e poder editar o lead. E-mail sai pela mesma conta, no mesmo fio, com rodapé de descadastro. WhatsApp em texto livre só até 24 h depois da última mensagem do contato; depois, só modelo aprovado. Responder reabre a conversa.
+- Leitura IMAP: um e-mail que não dá para gravar é reportado e pulado, sem travar a caixa.
 - Toda mensagem recebida atualiza a conversa e a última atividade do lead e interrompe as cadências do contato.
 
 ## Ligações

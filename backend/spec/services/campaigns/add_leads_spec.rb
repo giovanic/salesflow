@@ -60,6 +60,15 @@ RSpec.describe Campaigns::AddLeads do
     expect(add([ again ])).to eq(added: 0, skipped: { "not_eligible" => [ again.id ] })
   end
 
+  it "cadência que começa por ligação deixa de fora quem pediu para não ligar" do
+    call_campaign = build_campaign(org, cadence: build_cadence(org, steps: [ { kind: "call", wait_minutes: 0 } ]))
+    blocked = within_tenant(org) { create(:lead, contact: create(:contact, email: "a@x.com", phone: "(11) 98888-7777")) }
+    ok = within_tenant(org) { create(:lead, contact: create(:contact, email: "b@x.com", phone: "(11) 97777-6666")) }
+    within_tenant(org) { Privacy::Suppress.call(channel: "phone", address: "+55 11 988887777", reason: "unsubscribed") }
+
+    expect(add([ blocked, ok ], target: call_campaign)).to eq(added: 1, skipped: { "not_eligible" => [ blocked.id ] })
+  end
+
   it "não aceita mais de 500 leads" do
     expect do
       within_tenant(org) do

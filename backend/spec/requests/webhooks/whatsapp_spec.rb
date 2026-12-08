@@ -55,6 +55,18 @@ RSpec.describe "Webhook do WhatsApp", type: :request do
     end
   end
 
+  it "ignora eventos de outro número do mesmo app da Meta (phone_number_id diferente do da conta)", openapi: false do
+    payload = whatsapp_payload(messages: [ whatsapp_text("wamid.outro", "Oi") ], phone_number_id: "5550001")
+
+    perform_enqueued_jobs { deliver_webhook(payload) }
+
+    expect(response).to have_http_status(:ok)
+    within_tenant(org) do
+      expect(WebhookEvent.count).to eq(0)
+      expect(Message.count).to eq(0)
+    end
+  end
+
   it "não deixa o token de uma organização gravar dados em outra", openapi: false do
     other_org = create_organization
     other_account = within_tenant(other_org) { create(:channel_account, :whatsapp, default: true) }

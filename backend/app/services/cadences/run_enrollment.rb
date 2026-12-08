@@ -4,7 +4,8 @@ module Cadences
   # garante o mesmo se algo escapar).
   #   - e-mail/WhatsApp só dentro da janela de envio; fora dela, `next_run_at` vai para a próxima abertura;
   #   - não elegível ou sem conta → passo `skipped` com o motivo, e segue;
-  #   - ligação/tarefa → tarefa para o dono do lead; o passo fica `waiting` até a tarefa ser concluída.
+  #   - ligação/tarefa → tarefa para o dono do lead; o passo fica `waiting` até a tarefa ser concluída
+  #     (ligação para telefone suprimido, sem telefone ou com opt-out → passo `skipped`, e segue).
   class RunEnrollment < ApplicationService
     MESSAGE_KINDS = %w[email whatsapp].freeze
 
@@ -55,6 +56,14 @@ module Cadences
     end
 
     def create_task(step, run)
+      if step.kind == "call"
+        verdict = Privacy::Eligibility.check(contact: contact, channel: "phone")
+        unless verdict.ok
+          run.update!(status: "skipped", skip_reason: verdict.reason)
+          return advance(step)
+        end
+      end
+
       task = Activity.create!(kind: "task", lead: lead, user: lead.owner, subject: task_subject(step).truncate(160),
         body: task_body(step), due_at: window.next_open_at(@now), cadence_step_run_id: run.id)
       run.update!(status: "waiting", activity_id: task.id)

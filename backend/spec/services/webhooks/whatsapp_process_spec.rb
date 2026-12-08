@@ -69,6 +69,17 @@ RSpec.describe Webhooks::WhatsappProcess do
     end
   end
 
+  it "\"SAIR\" de número sem o nono dígito bloqueia o telefone cadastrado do contato" do
+    contact
+    ingest(whatsapp_payload(messages: [ whatsapp_text("wamid.in10", "SAIR", from: "551188887777") ]))
+    process_all
+
+    within_tenant(org) do
+      expect(Privacy::Eligibility.check(contact: contact, channel: "whatsapp").ok).to be(false)
+      expect(Suppression.where(channel: "whatsapp").pluck(:address)).to include("+5511988887777")
+    end
+  end
+
   it "a confirmação do descadastro é entregue apesar da supressão" do
     contact
     ingest(whatsapp_payload(messages: [ whatsapp_text("wamid.in9", "PARAR") ]))

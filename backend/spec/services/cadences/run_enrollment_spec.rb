@@ -69,6 +69,23 @@ RSpec.describe Cadences::RunEnrollment do
     expect(within_tenant(org) { CadenceStepRun.sole.skip_reason }).to eq("no_channel_account")
   end
 
+  it "ligação para telefone suprimido (pediu para não ligar) é pulada, sem tarefa" do
+    campaign = build_campaign(org, cadence: build_cadence(org, steps: [ { kind: "call", wait_minutes: 0 }, email_step(wait_days: 1) ]),
+      status: "draft")
+    enrollment = enroll(org, campaign, lead).first
+    within_tenant(org) do
+      Privacy::Suppress.call(channel: "phone", address: "(11) 95555-4444", reason: "unsubscribed")
+      contact.update!(phone: "11 95555-4444")
+      Campaigns::ChangeStatus.call(campaign: campaign, status: "running")
+    end
+    run_enrollment(org, enrollment)
+
+    run = within_tenant(org) { CadenceStepRun.sole }
+    expect(run).to have_attributes(status: "skipped", skip_reason: "suppressed", activity_id: nil)
+    expect(within_tenant(org) { Activity.where(kind: "task").count }).to eq(0)
+    expect(enrollment.reload).to have_attributes(status: "active", current_position: 1)
+  end
+
   it "ligação vira tarefa do dono com o número e espera a conclusão" do
     _, enrollment = setup([ { kind: "call", wait_minutes: 0, body: "Confirmar interesse" }, email_step(wait_days: 1) ])
 

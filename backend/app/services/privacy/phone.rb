@@ -15,5 +15,20 @@ module Privacy
 
       nil
     end
+
+    # Formas do mesmo celular brasileiro: a Meta costuma mandar o `wa_id` sem o nono dígito
+    # (+55 11 8888-7777 para +55 11 98888-7777). Para outros números, só o próprio.
+    def self.variants(e164)
+      return [] if e164.blank?
+
+      match = e164.match(/\A\+55(\d{2})(\d+)\z/)
+      return [ e164 ] unless match
+
+      area, number = match.captures
+      if number.length == 8 && number.start_with?(/[6-9]/) then [ e164, "+55#{area}9#{number}" ]
+      elsif number.length == 9 && number.start_with?("9") then [ e164, "+55#{area}#{number[1..]}" ]
+      else [ e164 ]
+      end
+    end
   end
 end

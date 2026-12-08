@@ -8,7 +8,7 @@ module Messaging
 
     def self.build(message)
       account = message.channel_account
-      token = Privacy::UnsubscribeToken.generate_for_contact(message.contact, "email")
+      token = Privacy::UnsubscribeToken.for_message(message)
       page_url = "#{Rails.configuration.x.app_url}/descadastro/#{token}"
       one_click_url = "#{Rails.configuration.x.api_url}/api/v1/unsubscribe/#{token}"
       text = "#{message.body}\n\n--\n#{format(FOOTER, url: page_url)}"

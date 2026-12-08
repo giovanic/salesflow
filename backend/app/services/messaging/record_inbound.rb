@@ -65,7 +65,7 @@ module Messaging
         Contact.find_by(email: address)
       else
         phone = Privacy::Phone.e164(@from_address.start_with?("+") ? @from_address : "+#{@from_address}")
-        phone && Contact.where(phone_e164: phone).order(:created_at).first
+        phone && Contact.where(phone_e164: Privacy::Phone.variants(phone)).order(:created_at).first
       end
     end
 

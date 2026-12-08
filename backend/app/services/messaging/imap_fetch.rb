@@ -14,7 +14,7 @@ module Messaging
       return @account.update_column(:imap_last_uid, adapter.latest_uid) if @account.imap_last_uid.nil?
 
       adapter.fetch_since(@account.imap_last_uid, limit: BATCH).each do |uid, raw|
-        handle(Mail.new(raw))
+        handle_safely(uid, raw)
         @account.update_column(:imap_last_uid, uid)
       end
     rescue Channels::Errors::AuthFailed => e
@@ -24,6 +24,16 @@ module Messaging
     end
 
     private
+
+    # Um e-mail que não dá para gravar (corpo com byte nulo, cabeçalho quebrado…) é reportado e pulado:
+    # senão cada leitura falharia de novo nele e a caixa nunca mais seria lida.
+    def handle_safely(uid, raw)
+      ActiveRecord::Base.transaction(requires_new: true) { handle(Mail.new(raw)) }
+    rescue Channels::Errors::Base
+      raise
+    rescue StandardError => e
+      Rails.error.report(e, handled: true, context: { channel_account_id: @account.id, imap_uid: uid })
+    end
 
     def handle(mail)
       bounce = BounceParser.parse(mail)

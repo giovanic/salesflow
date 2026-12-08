@@ -3,17 +3,27 @@ module Campaigns
   #   - inscritos, por situação e interrompidos por motivo;
   #   - mensagens dos passos por canal: enviadas (saíram para o provedor), entregues (entregue ou lida),
   #     falhas e bounces;
-  #   - contatados: inscrições com ao menos uma mensagem enviada; responderam: inscrições cujo contato mandou
-  #     mensagem depois da inscrição; taxa de resposta = responderam / contatados (nula sem contatados);
+  #   - contatados: inscrições com ao menos uma mensagem enviada; responderam: contatadas cujo contato mandou
+  #     mensagem depois do primeiro envio (e até 14 dias após o fim da cadência);
+  #     taxa de resposta = responderam / contatados (nula sem contatados);
   #   - reuniões criadas e leads convertidos depois da inscrição; descadastros depois da inscrição.
   class Stats < ApplicationService
     CONTACTED = <<~SQL.squish.freeze
       EXISTS (SELECT 1 FROM cadence_step_runs runs JOIN messages ON messages.id = runs.message_id
               WHERE runs.enrollment_id = cadence_enrollments.id AND messages.sent_at IS NOT NULL)
     SQL
+    # Resposta = mensagem do contato depois da primeira mensagem enviada pela inscrição e, se a cadência já
+    # terminou, até REPLY_GRACE depois do fim. Quem não foi contatado não "respondeu" (taxa ≤ 100%).
+    REPLY_GRACE_DAYS = 14
     REPLIED = <<~SQL.squish.freeze
-      EXISTS (SELECT 1 FROM messages WHERE messages.contact_id = cadence_enrollments.contact_id
-              AND messages.direction = 'inbound' AND messages.received_at >= cadence_enrollments.created_at)
+      EXISTS (SELECT 1 FROM messages inbound
+              WHERE inbound.contact_id = cadence_enrollments.contact_id AND inbound.direction = 'inbound'
+              AND inbound.received_at >= (SELECT MIN(sent.sent_at) FROM cadence_step_runs runs
+                                          JOIN messages sent ON sent.id = runs.message_id
+                                          WHERE runs.enrollment_id = cadence_enrollments.id)
+              AND (COALESCE(cadence_enrollments.stopped_at, cadence_enrollments.completed_at) IS NULL
+                   OR inbound.received_at <= COALESCE(cadence_enrollments.stopped_at, cadence_enrollments.completed_at)
+                                             + INTERVAL '#{REPLY_GRACE_DAYS} days'))
     SQL
     OPTED_OUT = <<~SQL.squish.freeze
       EXISTS (SELECT 1 FROM contact_consents consents WHERE consents.contact_id = cadence_enrollments.contact_id

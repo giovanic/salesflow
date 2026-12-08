@@ -1,7 +1,8 @@
 module Webhooks
   # Recebe o corpo do webhook da Cloud API: confere a assinatura (X-Hub-Signature-256 = HMAC-SHA256 do
-  # corpo com o app secret), quebra em eventos e grava cada um uma única vez (INSERT … ON CONFLICT DO
-  # NOTHING pelo id externo). Só os eventos novos vão para o processamento. Devolve quantos eram novos.
+  # corpo com o app secret), descarta eventos de outro número (metadata.phone_number_id), quebra em eventos
+  # e grava cada um uma única vez (INSERT … ON CONFLICT DO NOTHING pelo id externo). Só os eventos novos vão
+  # para o processamento. Devolve quantos eram novos.
   class WhatsappIngest < ApplicationService
     def initialize(account:, raw_body:, signature:, verify: true)
       @account = account
@@ -33,6 +34,8 @@ module Webhooks
       payload = JSON.parse(@raw_body)
       Array(payload["entry"]).flat_map { |entry| Array(entry["changes"]) }.flat_map do |change|
         value = change["value"].to_h
+        next [] unless own_number?(value)
+
         statuses = Array(value["statuses"]).map do |status|
           { external_id: "#{status['id']}:#{status['status']}", event_type: "status", payload: status }
         end
@@ -43,6 +46,13 @@ module Webhooks
       end.reject { |event| event[:external_id].blank? }
     rescue JSON::ParserError
       []
+    end
+
+    # Um app da Meta assina os webhooks de todos os seus números com o mesmo segredo: só vale o evento do
+    # número configurado nesta conta (se a conta ainda não tem o número, aceita como antes).
+    def own_number?(value)
+      expected = @account.setting(:phone_number_id).to_s
+      expected.blank? || value.dig("metadata", "phone_number_id").to_s == expected
     end
 
     def common

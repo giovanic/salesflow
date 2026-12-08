@@ -1,31 +1,36 @@
 module Privacy
-  # Token assinado do link de descadastro (sem expiração: o link do e-mail precisa valer para sempre).
-  # Identifica a organização, o contato e o canal; não revela o endereço.
+  # Token do link de descadastro (sem expiração: o link do e-mail precisa valer para sempre). Leva a organização,
+  # o canal e o **endereço que recebeu a mensagem**, criptografados (o link não expõe o endereço). Vale pelo
+  # endereço, como a supressão: continua funcionando se o contato for excluído, e descadastra o endereço antigo
+  # (não o novo) se o e-mail do contato mudar.
   module UnsubscribeToken
-    Target = Data.define(:organization, :contact, :channel)
+    Target = Data.define(:organization, :channel, :address)
 
-    def self.generate_for_contact(contact, channel)
-      verifier.generate([ contact.organization_id, contact.id, channel ], purpose: :unsubscribe)
+    def self.generate(organization_id:, channel:, address:)
+      encryptor.encrypt_and_sign([ organization_id, channel, address ], purpose: :unsubscribe)
     end
 
-    # Target ou nil (token inválido, contato excluído).
+    def self.for_message(message)
+      generate(organization_id: message.organization_id, channel: message.channel,
+        address: Suppression.normalize_address(message.channel, message.to_address))
+    end
+
+    # Target ou nil (token inválido ou organização inexistente).
     def self.resolve(token)
-      organization_id, contact_id, channel = verifier.verified(token.to_s, purpose: :unsubscribe)
-      return if organization_id.nil? || !ContactConsent::CHANNELS.include?(channel)
+      organization_id, channel, address = encryptor.decrypt_and_verify(token.to_s, purpose: :unsubscribe)
+      return if organization_id.nil? || address.blank? || !ContactConsent::CHANNELS.include?(channel)
 
       organization = Organization.find_by(id: organization_id)
-      return if organization.nil?
-
-      contact = ActsAsTenant.with_tenant(organization) { Contact.find_by(id: contact_id) }
-      contact && Target.new(organization: organization, contact: contact, channel: channel)
-    rescue ActiveSupport::MessageVerifier::InvalidSignature, ArgumentError
+      organization && Target.new(organization: organization, channel: channel, address: address)
+    rescue ActiveSupport::MessageEncryptor::InvalidMessage, ActiveSupport::MessageVerifier::InvalidSignature,
+           ArgumentError, JSON::ParserError
       nil
     end
 
-    def self.verifier
-      @verifier ||= ActiveSupport::MessageVerifier.new(
-        Rails.application.key_generator.generate_key("salesflow/unsubscribe", 64), digest: "SHA256",
-        serializer: JSON, url_safe: true
+    def self.encryptor
+      @encryptor ||= ActiveSupport::MessageEncryptor.new(
+        Rails.application.key_generator.generate_key("salesflow/unsubscribe-address", 32),
+        cipher: "aes-256-gcm", serializer: JSON, url_safe: true
       )
     end
   end

@@ -21,8 +21,8 @@
 | Exportação de dados (Sprint 2) | permissão `data.export`, mesmo escopo da listagem revalidado no job, arquivo só para quem pediu, expira em 24 h, pedido e download auditados |
 | Injeção de fórmula em CSV | células exportadas que começam com `=`, `+`, `-`, `@`, tab ou CR recebem `'` na frente |
 | Upload de planilhas | só `.csv`, `.txt` e `.xlsx` (validado pela extensão), até 10 MB e 50 mil linhas, 30 importações por hora por usuário; arquivo lido no job, nunca executado |
-| Webhooks do WhatsApp (Sprint 4) | URL com token aleatório por conta; `X-Hub-Signature-256` (HMAC-SHA256 com o app secret, comparação em tempo constante) obrigatório — assinatura inválida recebe 401 e nada é gravado; eventos únicos por conta; limite de requisições |
-| Rotas públicas de descadastro (Sprint 4) | token assinado sem dados pessoais legíveis; a página mostra o endereço mascarado; abrir não descadastra (só o clique ou o POST de um clique); limite de requisições |
+| Webhooks do WhatsApp (Sprint 4) | URL com token aleatório por conta; `X-Hub-Signature-256` (HMAC-SHA256 com o app secret, comparação em tempo constante) obrigatório — assinatura inválida recebe 401 e nada é gravado; evento de outro número do mesmo app da Meta (`metadata.phone_number_id` diferente do da conta) é descartado; eventos únicos por conta; limite de requisições |
+| Rotas públicas de descadastro (Sprint 4) | token cifrado e assinado (AES-256-GCM) com organização, canal e endereço: o link não expõe o endereço e descadastra exatamente quem recebeu; a página mostra o endereço mascarado; abrir não descadastra (só o clique ou o POST de um clique); limite de requisições |
 | Envio de comunicações (Sprint 4) | supressão e consentimento verificados ao enfileirar e antes de entregar; descadastro e "SAIR" respeitados também em respostas manuais |
 | Dependências | `brakeman`, `bundle-audit` e `npm audit` no CI. Ruby 3.4.13 (o 3.4.8 tem CVE crítica apontada pelo Brakeman) |
 

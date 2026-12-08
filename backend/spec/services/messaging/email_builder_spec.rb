@@ -34,10 +34,11 @@ RSpec.describe Messaging::EmailBuilder do
 
   it "inclui o rodapé e os cabeçalhos de descadastro em um clique" do
     mail = build(enqueue)
-    token = within_tenant(org) { Privacy::UnsubscribeToken.generate_for_contact(contact, "email") }
+    token = mail.text_part.decoded[%r{Descadastre-se: http://localhost:5173/descadastro/(\S+)}, 1]
 
-    expect(mail.text_part.decoded).to include("Descadastre-se: http://localhost:5173/descadastro/#{token}")
-    expect(mail["List-Unsubscribe"].value).to include("<http://localhost:5173/api/v1/unsubscribe/#{token}>")
+    expect(mail["List-Unsubscribe"].value).to eq("<http://localhost:5173/api/v1/unsubscribe/#{token}>")
+    target = Privacy::UnsubscribeToken.resolve(token)
+    expect(target).to have_attributes(organization: org, channel: "email", address: contact.email.downcase)
     expect(mail["List-Unsubscribe-Post"].value).to eq("List-Unsubscribe=One-Click")
   end
 

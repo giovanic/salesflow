@@ -59,8 +59,11 @@ module Webhooks
     def opt_out?(body) = OPT_OUT_WORDS.include?(I18n.transliterate(body.to_s.strip.downcase).delete(".!"))
 
     def opt_out(message)
-      Privacy::Suppress.call(channel: "whatsapp", address: message.from_address.then { |f| f.start_with?("+") ? f : "+#{f}" },
-        reason: "whatsapp_opt_out", source_message: message)
+      # O número de quem escreveu e o cadastrado no contato (podem diferir no nono dígito).
+      sender = message.from_address.then { |from| from.start_with?("+") ? from : "+#{from}" }
+      [ sender, message.contact&.phone_e164 ].compact.uniq.each do |address|
+        Privacy::Suppress.call(channel: "whatsapp", address: address, reason: "whatsapp_opt_out", source_message: message)
+      end
       Messaging::Enqueue.call(contact: message.contact, lead: message.lead, channel: "whatsapp",
         account: message.channel_account, body: OPT_OUT_REPLY, idempotency_key: "opt_out_ack:#{message.id}",
         compliance_notice: true)

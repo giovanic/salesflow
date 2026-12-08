@@ -57,9 +57,9 @@ module Campaigns
 
     def eligible?(contact)
       step = first_step
-      return true unless step && Cadences::RunEnrollment::MESSAGE_KINDS.include?(step.kind)
+      return true if step.nil? || step.kind == "task"
 
-      Privacy::Eligibility.check(contact: contact, channel: step.kind).ok
+      Privacy::Eligibility.check(contact: contact, channel: step.kind == "call" ? "phone" : step.kind).ok
     end
 
     def first_step = @campaign.cadence.steps.first
