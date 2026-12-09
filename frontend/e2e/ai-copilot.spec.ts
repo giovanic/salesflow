@@ -130,7 +130,7 @@ test('AI Copilot: liga a IA → ficha do lead → caixa de entrada → preparaç
   await page.getByRole('button', { name: 'Analisar conversa' }).click()
   await expect(page.getByText('Responder ainda hoje.')).toBeVisible(AI_TIMEOUT)
   await page.getByRole('button', { name: 'Sugerir resposta' }).click()
-  await page.getByRole('button', { name: 'Usar' }).click({ timeout: 30_000 })
+  await page.getByRole('button', { name: 'Usar', exact: true }).click({ timeout: 30_000 })
   await expect(page.getByLabel('Mensagem')).toHaveValue(/Obrigado pelo retorno/)
   await page.getByRole('button', { name: 'Enviar', exact: true }).click()
   await expect(page.getByRole('list', { name: 'Mensagens' }).getByText(/Obrigado pelo retorno/)).toBeVisible()

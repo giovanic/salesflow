@@ -36,4 +36,4 @@ Os 20 critérios da especificação original (criar organização, convidar, equ
 
 ## Planos (hipótese inicial)
 
-STARTER R$ 197/mês · GROWTH R$ 397/mês · BUSINESS R$ 797/mês · ENTERPRISE sob consulta. Limites por usuários, leads, campanhas, consumo de IA, mensagens e integrações (Sprint 6).
+STARTER R$ 197/mês · GROWTH R$ 397/mês · BUSINESS R$ 797/mês · ENTERPRISE sob consulta. Limites por usuários, leads, campanhas, consumo de IA, mensagens e integrações (Sprint 7).

@@ -20,10 +20,10 @@ Consequências: logout e troca de senha revogam no servidor. Uma API pública pa
 Decisão: `sessions.current_organization_id`, trocado por `PUT /session` com validação do vínculo. Rotas não carregam o slug.
 Consequências: impossível "trocar de tenant" mudando um parâmetro. Duas abas com organizações diferentes compartilham a mesma organização ativa (aceitável no MVP; revisitar se as terceirizadoras pedirem).
 
-## ADR-004 — acts_as_tenant com `require_tenant`; RLS na Sprint 6 *(confirmar)*
+## ADR-004 — acts_as_tenant com `require_tenant`; RLS na Sprint 7 *(confirmar)*
 
 Contexto: a especificação pede RLS "quando aplicável". RLS exige um papel de banco sem privilégio de dono, `SET LOCAL` por transação (inclusive em jobs) e cuidado com pool de conexões.
-Decisão: na Sprint 1, isolamento por aplicação em camadas (escopo automático que **falha** sem tenant, policies, FKs compostas, `TenantJob`) e testes. RLS entra na Sprint 6, quando o volume de tabelas de negócio justifica a complexidade e dá para medir o impacto.
+Decisão: na Sprint 1, isolamento por aplicação em camadas (escopo automático que **falha** sem tenant, policies, FKs compostas, `TenantJob`) e testes. RLS entra na Sprint 7, quando o volume de tabelas de negócio justifica a complexidade e dá para medir o impacto.
 Consequências: risco residual documentado em SECURITY.md. Toda tabela nova já nasce com `organization_id NOT NULL` e índice, prontas para RLS.
 
 ## ADR-005 — Permissões por catálogo no código, funções por organização no banco
@@ -62,7 +62,7 @@ Consequências: relatórios e quadro ficam simples. Pipelines múltiplos (por pr
 ## ADR-012 — Histórico separado da auditoria
 
 Decisão: `history_events` registra o que mudou em cada empresa, contato e lead, e qualquer pessoa que vê o registro vê o histórico. `audit_logs` continua restrito (`audit_logs.read`) e recebe só eventos sensíveis: exclusões, importações iniciadas, exportações pedidas e baixadas, alterações do pipeline.
-Consequências: o histórico pode crescer com o volume de leads; retenção definida na Sprint 6.
+Consequências: o histórico pode crescer com o volume de leads; retenção definida na Sprint 7.
 
 ## ADR-013 — Importação em etapas e linha a linha
 
@@ -82,7 +82,7 @@ Consequências: a documentação não diverge da API testada. Descrições ricas
 ## ADR-016 — Permissão `crm.configure` e novas gems
 
 Decisão: configurar pipeline e tags exige `crm.configure` (administrador e gestor comercial; migration de dados adiciona às funções existentes). Gems novas: `roo` (XLSX), `csv` (saiu da biblioteca padrão no Ruby 3.4) e `rspec-openapi` (só teste). Active Storage (disco local em desenvolvimento) guarda os arquivos de importação e exportação.
-Consequências: produção precisa de um serviço de armazenamento (S3 ou compatível) configurado antes do uso real (Sprint 6).
+Consequências: produção precisa de um serviço de armazenamento (S3 ou compatível) configurado antes do uso real (Sprint 7).
 
 ## ADR-017 — Distribuição automática por rodízio com trava de linha
 
@@ -92,7 +92,7 @@ Consequências: justo e previsível com uma configuração simples; regras por c
 ## ADR-018 — Indicadores calculados ao vivo
 
 Decisão: relatórios, produtividade e progresso de metas são consultas agrupadas direto nas tabelas (atividades, reuniões, histórico, leads), no fuso da organização, sem totais pré-calculados. Conversões vêm de eventos imutáveis `stage_changed` (com `to_kind` e `owner_id` no metadata), não do estado atual do lead. O escopo (só os próprios números ou a equipe) é aplicado no servidor antes de qualquer filtro.
-Consequências: os números sempre batem com as listas e nada precisa ser sincronizado. Se o volume pedir, totais diários por job entram na Sprint 6 (os índices atuais foram escolhidos pelo `EXPLAIN`).
+Consequências: os números sempre batem com as listas e nada precisa ser sincronizado. Se o volume pedir, totais diários por job entram na Sprint 7 (os índices atuais foram escolhidos pelo `EXPLAIN`).
 
 ## ADR-019 — Reunião como cadastro próprio e leitura do lead pelo executivo
 
