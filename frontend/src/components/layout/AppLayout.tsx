@@ -4,6 +4,7 @@ import { useUiStore } from '@/stores/ui'
 import { Sidebar } from './Sidebar'
 import { UserMenu } from './UserMenu'
 import { OrganizationSwitcher } from './OrganizationSwitcher'
+import { TutorialButton } from '@/features/tutorials/TutorialButton'
 
 export function AppLayout() {
   const { mobileNavOpen, setMobileNavOpen } = useUiStore()
@@ -35,7 +36,8 @@ export function AppLayout() {
             <Menu className="size-5" />
           </button>
           <OrganizationSwitcher />
-          <div className="ml-auto">
+          <div className="ml-auto flex items-center gap-3">
+            <TutorialButton />
             <UserMenu />
           </div>
         </header>
