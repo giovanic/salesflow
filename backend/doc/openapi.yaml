@@ -8164,6 +8164,8 @@ paths:
                           type: 'null'
                         created_at:
                           type: string
+                        anonymized:
+                          type: boolean
                       required:
                       - id
                       - channel
@@ -8249,6 +8251,8 @@ paths:
                         - name
                       created_at:
                         type: string
+                      anonymized:
+                        type: boolean
                     required:
                     - id
                     - channel

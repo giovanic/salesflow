@@ -23,6 +23,11 @@ module Api
       def destroy
         suppression = policy_scope(Suppression).find(params[:id])
         authorize suppression
+        if suppression.anonymized?
+          raise ApplicationError::BusinessRule.new("Supressão de titular anonimizado não pode ser removida",
+            code: "erasure_locked")
+        end
+
         reason = params[:reason].to_s.strip
         raise ApplicationError::BusinessRule, "Informe o motivo da remoção" if reason.empty?
 

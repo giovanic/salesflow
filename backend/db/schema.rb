@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_08_100000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_10_100000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "citext"
   enable_extension "pg_catalog.plpgsql"
@@ -619,18 +619,21 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_08_100000) do
   create_table "suppressions", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
     t.uuid "organization_id", null: false
     t.string "channel", null: false
-    t.string "address", null: false
+    t.string "address"
     t.string "reason", null: false
     t.uuid "source_message_id"
     t.uuid "created_by_id"
     t.string "notes", limit: 500
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.string "address_digest"
     t.index ["organization_id", "channel", "address"], name: "index_suppressions_on_organization_id_and_channel_and_address", unique: true
+    t.index ["organization_id", "channel", "address_digest"], name: "index_suppressions_on_org_channel_address_digest", unique: true
     t.index ["organization_id", "created_at"], name: "index_suppressions_on_organization_id_and_created_at"
     t.index ["organization_id", "id"], name: "index_suppressions_on_organization_id_and_id", unique: true
+    t.check_constraint "address IS NOT NULL OR address_digest IS NOT NULL", name: "suppressions_address_or_digest_check"
     t.check_constraint "channel::text = ANY (ARRAY['email'::character varying::text, 'whatsapp'::character varying::text, 'phone'::character varying::text])", name: "suppressions_channel_check"
-    t.check_constraint "reason::text = ANY (ARRAY['unsubscribed'::character varying::text, 'bounced'::character varying::text, 'complained'::character varying::text, 'manual'::character varying::text, 'whatsapp_opt_out'::character varying::text])", name: "suppressions_reason_check"
+    t.check_constraint "reason::text = ANY (ARRAY['unsubscribed'::character varying::text, 'bounced'::character varying::text, 'complained'::character varying::text, 'manual'::character varying::text, 'whatsapp_opt_out'::character varying::text, 'erasure'::character varying::text])", name: "suppressions_reason_check"
   end
 
   create_table "taggings", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
