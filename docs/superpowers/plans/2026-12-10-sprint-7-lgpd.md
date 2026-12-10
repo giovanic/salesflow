@@ -21,7 +21,7 @@
 - Retenção fixa: payload de webhook 30 dias; arquivo e `row_errors` de importação 30 dias após `finished_at`; sessões 30 dias após `expires_at`; `email` de convites aceitos/revogados/vencidos após 90 dias; auditoria 5 anos; solicitações e incidentes concluídos 5 anos após `completed_at`/`closed_at`.
 - Retenção configurável (`organizations.settings["retention"]`): `ai_results_days` padrão 90 (30–365); `message_bodies_months` padrão `nil` (6–60); `inactive_contacts_months` padrão `nil` (12–60).
 - Request specs geram a OpenAPI; negativos e isolamento com `openapi: false`. Ao fim de cada tarefa de backend que mude a API: `OPENAPI=1 bundle exec rspec spec/requests` e commitar `backend/doc/openapi.yaml`.
-- Testes no worktree com banco próprio: `export TEST_ENV_NUMBER=_s7` (criar com `RAILS_ENV=test bin/rails db:create db:schema:load`).
+- Testes no worktree com banco próprio: `export TEST_ENV_NUMBER=_s7 DATABASE_URL=postgres://salesflow:salesflow@localhost:5436` (o banco `salesflow_test_s7` já existe; depois de migration nova, `RAILS_ENV=test bin/rails db:migrate`).
 - Frontend: só `src/components/ui` + Tailwind (ADR-009), markup copiado da tela vizinha indicada; textos pt-BR; toda tela nova com tutorial em `features/tutorials/content.ts`. Antes do commit: `npm run lint && npm run typecheck && npx vitest run`.
 - Backend antes do commit: `bundle exec rubocop` e os specs da tarefa. Commits em português, `Sprint 7: …`, terminando com `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`.
 
@@ -110,12 +110,12 @@
 
 **Arquivos:**
 - Criar: `app/services/privacy/access_report.rb`, `app/views/privacy/access_report.html.erb`, `app/jobs/privacy/access_report_job.rb`
-- Modificar: controller e rotas (`post :report`, `get :report_download` com `?format=html|json`, `post :suppress`)
+- Modificar: controller e rotas (`post :report`, `get :report_download` com `?file=html|json`, `post :suppress`)
 - Testes: `spec/services/privacy/access_report_spec.rb`, `spec/requests/api/v1/privacy_requests_spec.rb`
 
 **Interfaces:**
 - Produz: `Privacy::AccessReport.call(request) → { json: String, html: String }`. JSON com `titular` (como se identificou), `gerado_em`, `organizacao` (nome), `contatos` (dados, base legal, origem, consentimentos, tags), `leads` (etapa, origem, datas), `atividades`, `reunioes`, `conversas` (mensagens com data, canal, direção, assunto, corpo), `supressoes` (canal, motivo, data) e `compartilhamento` (lista do spec §1: provedor de e-mail se houver conta SMTP, "Meta (WhatsApp)" se houver conta WhatsApp, "Anthropic (EUA) — IA" se a IA estiver ligada). HTML com as mesmas seções, CSS embutido e imprimível. Sem dados de outros contatos nem notas internas de usuários sobre outras pessoas.
-- `POST report` (tipos `access`/`information`, identidade conferida, contatos marcados) → 202 e `Privacy::AccessReportJob.perform_later(org_id, request_id)`, que anexa os dois arquivos e grava `report_expires_at = 7.days.from_now`, auditando `privacy_request.report_generated`. `GET report_download?format=` → arquivo (`send_data`, `Content-Disposition: attachment`) e `privacy_request.report_downloaded`; expirado → 410.
+- `POST report` (tipos `access`/`information`, identidade conferida, contatos marcados) → 202 e `Privacy::AccessReportJob.perform_later(org_id, request_id)`, que anexa os dois arquivos e grava `report_expires_at = 7.days.from_now`, auditando `privacy_request.report_generated`. `GET report_download?file=html|json` → arquivo (o parâmetro não se chama `format` para não brigar com o formato da requisição do Rails) (`send_data`, `Content-Disposition: attachment`) e `privacy_request.report_downloaded`; expirado → 410.
 - `POST suppress` (tipo `opposition`, identidade conferida): `Privacy::Suppress.call(channel:, address:, reason: "manual", audit: true)` para e-mail, WhatsApp e ligação de cada endereço dos contatos marcados e dos endereços informados na solicitação → `{ suppressed: N }`, auditado como `privacy_request.subject_suppressed` (só a contagem).
 
 - [ ] **Passo 1: specs que falham.** JSON com as seções e sem o e-mail de outro contato da mesma empresa; HTML contém o nome do titular e "Com quem compartilhamos"; relatório depois de 7 dias → 410 (`openapi: false`); oposição → supressões nos três canais e inscrição em cadência parada com `opted_out`.
