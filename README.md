@@ -73,6 +73,10 @@ A organização liga a IA em Configurações → Inteligência artificial. Os pe
 | `AI_MONTHLY_CREDITS` | Limite mensal padrão de cada organização, em créditos (padrão 3000; 1 crédito = US$ 0,01) |
 | `AI_MONTHLY_CREDITS_MAX` | Teto do plano: o limite da organização não passa disso (padrão 10000) |
 
+### Tutoriais
+
+O "?" no topo de cada tela abre um tutorial em passos. O conteúdo fica em `frontend/src/features/tutorials/content.ts`, uma entrada por rota: tela nova precisa de uma entrada (o teste `tutorials.test.tsx` falha sem ela).
+
 ## Testes
 
 ```bash

@@ -35,8 +35,8 @@
 | Lista de supressão, descadastramento e consentimento por canal | ✅ Sprint 4 |
 | Suboperador de IA declarado e aceito ao ligar; minimização dos dados enviados | ✅ Sprint 5 |
 | Bloqueio de comunicações abrangidas por descadastramento (teste crítico 3) | ✅ Sprint 4 |
-| Solicitações de titulares (acesso, correção, exclusão), retenção e exclusão de dados | 6 |
-| Plano de resposta a incidentes | 6 |
+| Solicitações de titulares (acesso, correção, exclusão), retenção e exclusão de dados | 7 |
+| Plano de resposta a incidentes | 7 |
 
 Dados profissionais publicamente disponíveis **não** são tratados como liberados para qualquer finalidade: cada organização documenta a base legal da sua operação.
 
@@ -52,5 +52,5 @@ Dados profissionais publicamente disponíveis **não** são tratados como libera
 
 - RLS do PostgreSQL ainda não ativo (ADR-004). O isolamento depende hoje das camadas da aplicação e das FKs.
 - Sem 2FA nem SSO (previstos para Enterprise).
-- Sem monitoramento de erros externo plugado (Sprint 6).
-- Pedidos de IA não têm retenção automática ainda (Sprint 6, com as demais regras de retenção).
+- Sem monitoramento de erros externo plugado (Sprint 7).
+- Pedidos de IA não têm retenção automática ainda (Sprint 7, com as demais regras de retenção).

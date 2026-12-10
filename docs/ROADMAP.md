@@ -7,7 +7,8 @@
 | 3 — SDR Operations | Equipes, distribuição manual/automática, metas, produtividade, dashboard com filtros, reuniões | **Concluída** (ver abaixo) |
 | 4 — Communications | Campanhas, cadências (motor Sidekiq com idempotência, horários, interrupções), e-mail, WhatsApp Cloud API, ligações, webhooks, caixa de entrada, supressão/consentimento, Transactional Outbox | **Concluída** (ver abaixo) |
 | 5 — AI Intelligence | Copilot (resumo, e-mail, qualificação, próxima ação, análise, insights, preparação de reunião), uso/limites, feedback | **Concluída** (ver abaixo) |
-| 6 — Production Ready | Billing e limites, RLS, monitoramento, performance, LGPD (titulares, retenção, incidentes), documentação, pilotos | — |
+| 6 — Tutoriais | Tutorial em passos em cada tela do app, aberto pelo "?" no topo | **Concluída** (ver abaixo) |
+| 7 — Production Ready | Billing e limites, RLS, monitoramento, performance, LGPD (titulares, retenção, incidentes), documentação, pilotos | — |
 
 O cronograma é estimativa e será reavaliado ao fim de cada sprint e após a análise das integrações externas.
 
@@ -81,7 +82,15 @@ Limitações conhecidas: a caixa de entrada atualiza a cada 30 s (sem push); um 
 - Seeds com a IA ligada e 150 pedidos dos últimos 30 dias, de 14 pessoas e dos 8 recursos, com feedback e uso em parte deles.
 - E2E (uma pessoa, para a suíte caber no limite de cadastros por IP): liga a IA (sem aceite não salva) → resumo e próxima ação na ficha, 👍 e o registro de ligação sugerido aberto → na caixa de entrada analisa, pede a resposta, usa e envia → prepara a reunião → gera insights → consumo por recurso e por pessoa em `/configuracoes/ia`. Os papéis (SDR, executivo, leitor, gestor) ficam nos specs de request e no Vitest.
 
-Limitações conhecidas: sem streaming (o resultado aparece inteiro quando fica pronto, com consulta a cada 1,5 s); resultados são por pessoa (um colega não vê o resumo que outro gerou); sem retenção automática dos pedidos até a Sprint 6; os preços por modelo ficam em `config/ai.yml` e precisam acompanhar a tabela do provedor.
+Limitações conhecidas: sem streaming (o resultado aparece inteiro quando fica pronto, com consulta a cada 1,5 s); resultados são por pessoa (um colega não vê o resumo que outro gerou); sem retenção automática dos pedidos até a Sprint 7; os preços por modelo ficam em `config/ai.yml` e precisam acompanhar a tabela do provedor.
+
+## Sprint 6 — entregue
+
+- Botão "?" no topo de todas as telas do app logado (ao lado do menu da conta): abre o tutorial da tela aberta.
+- Tutorial em passos (3 a 5 por tela): bolinhas de progresso, título do passo, cartões com ícone, palavras-chave e texto de apoio; "Anterior · N/T · Próximo", "Concluir" no último, setas do teclado; reabrir volta ao primeiro passo.
+- 27 telas cobertas: dashboard, leads (lista e ficha), contatos e empresas (lista e ficha), importar e exportar (lista, nova importação e importação), equipe, reuniões, relatórios, caixa de entrada, campanhas (lista e detalhe), cadências (lista e editor), integrações, AI Copilot e as 7 páginas de configurações.
+- Conteúdo num arquivo só (`frontend/src/features/tutorials/content.ts`), uma entrada por rota; um teste garante que toda tela do menu, das configurações e de detalhe tem tutorial.
+- Sem backend: nada é gravado (o tutorial não abre sozinho nem guarda quem já viu).
 
 ## Testes críticos — cobertura
 

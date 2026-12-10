@@ -83,4 +83,4 @@ Fluxo de uma requisição:
 
 - Logs JSON (uma linha por evento, com `request_id`) em staging/produção.
 - `/up` (processo vivo) e `/health/ready` (banco + Redis).
-- Erros não tratados passam por `Rails.error.report` — pronto para plugar Sentry/Honeybadger (pendente, Sprint 6).
+- Erros não tratados passam por `Rails.error.report` — pronto para plugar Sentry/Honeybadger (pendente, Sprint 7).

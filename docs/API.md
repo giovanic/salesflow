@@ -172,4 +172,4 @@ Recursos e acessos: `lead_summary`, `next_action`, `qualification` (ver o lead) 
 ## Pendente
 
 - `Idempotency-Key` enviado pelo cliente nas respostas da caixa de entrada (hoje cada POST é uma mensagem nova; a tela bloqueia o duplo clique).
-- Rate limit por organização/plano (Sprint 6).
+- Rate limit por organização/plano (Sprint 7).

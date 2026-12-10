@@ -45,6 +45,13 @@ test('CRM: empresa → contato → lead no quadro → atividade → descarte →
 
   // 3. Quadro: arrastar de "Novo" para "Em contato"
   await nav.getByRole('link', { name: 'Leads' }).click()
+  // Tutorial da tela, pelo "?" no topo: percorre até o fim
+  await page.getByRole('button', { name: 'Como usar esta tela' }).click()
+  const tutorial = page.getByRole('dialog', { name: 'Como usar: Leads' })
+  await expect(tutorial.getByText('Para que serve')).toBeVisible()
+  while (await tutorial.getByRole('button', { name: 'Próximo' }).isVisible()) await tutorial.getByRole('button', { name: 'Próximo' }).click()
+  await tutorial.getByRole('button', { name: 'Concluir' }).click()
+  await expect(tutorial).toBeHidden()
   const card = column(page, 'Novo').getByRole('listitem').filter({ hasText: 'Carla Compras' })
   await expect(card).toBeVisible()
   await card.dragTo(column(page, 'Em contato'))
