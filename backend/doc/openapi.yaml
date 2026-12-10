@@ -217,16 +217,16 @@ paths:
       tags:
       - Api::V1::AiRequest
       parameters:
-      - name: lead_id
-        in: query
-        required: false
-        schema:
-          type: string
       - name: latest
         in: query
         required: false
         schema:
           type: integer
+      - name: lead_id
+        in: query
+        required: false
+        schema:
+          type: string
       responses:
         '200':
           description: lista o último pedido de cada recurso do lead
@@ -435,8 +435,7 @@ paths:
                 required:
                 - data
         '202':
-          description: os oito recursos terminam e nada além dos próprios pedidos
-            muda
+          description: escreve o e-mail de um passo de cadência
           content:
             application/json:
               schema:
@@ -1004,8 +1003,7 @@ paths:
           type: string
       responses:
         '200':
-          description: lista produtividade por pessoa, com quem está em equipe ou
-            tem números
+          description: filtra pela equipe
           content:
             application/json:
               schema:
@@ -2725,8 +2723,7 @@ paths:
               - lead_ids
       responses:
         '200':
-          description: '6: provedor fora do ar não perde a mensagem e ela sai quando
-            volta'
+          description: '5: tick e jobs repetidos não duplicam passos nem e-mails'
           content:
             application/json:
               schema:
@@ -3133,7 +3130,7 @@ paths:
               - settings
       responses:
         '201':
-          description: mostra a URL do webhook e o token de verificação do WhatsApp
+          description: conecta uma caixa de e-mail sem devolver as senhas
           content:
             application/json:
               schema:
@@ -3816,7 +3813,8 @@ paths:
           type: string
       responses:
         '200':
-          description: registra alterações e troca de tags no histórico
+          description: cria empresa normalizando CNPJ, domínio e site, com tags e
+            histórico
           content:
             application/json:
               schema:
@@ -4355,7 +4353,7 @@ paths:
       - Api::V1::Conversation
       responses:
         '200':
-          description: vê todas e filtra as próprias
+          description: lista só as conversas dos próprios leads
           content:
             application/json:
               schema:
@@ -5083,8 +5081,8 @@ paths:
           type: string
       responses:
         '200':
-          description: trata duplicados conforme a estratégia e registra erros por
-            linha
+          description: importa empresas de CSV do Excel (Windows-1252, ';'), sugerindo
+            o mapeamento pelo cabeçalho
           content:
             application/json:
               schema:
@@ -5254,7 +5252,7 @@ paths:
           type: string
       responses:
         '202':
-          description: reparte as linhas sem responsável entre os elegíveis
+          description: o job falha sem gravar se quem iniciou perdeu a permissão
           content:
             application/json:
               schema:
@@ -6545,7 +6543,7 @@ paths:
               - outcome
       responses:
         '201':
-          description: 'pediu para não ligar: suprime o telefone e para a cadência'
+          description: conclui a tarefa da cadência e a cadência segue
           content:
             application/json:
               schema:
@@ -6620,7 +6618,7 @@ paths:
       - Api::V1::Me
       responses:
         '200':
-          description: mostra as não lidas no /me
+          description: cria a conta, abre sessão e devolve o estado sem organização
           content:
             application/json:
               schema:
@@ -6799,7 +6797,7 @@ paths:
           type: integer
       responses:
         '200':
-          description: lista as próximas em ordem crescente
+          description: filtra por período no fuso da organização, situação e pessoas
           content:
             application/json:
               schema:
@@ -7147,7 +7145,7 @@ paths:
               - status
       responses:
         '200':
-          description: marca como realizada e atualiza a última atividade do lead
+          description: cancela com motivo
           content:
             application/json:
               schema:
@@ -7361,7 +7359,7 @@ paths:
               - role_id
       responses:
         '200':
-          description: proprietário rebaixa outro proprietário
+          description: altera função e status, com auditoria
           content:
             application/json:
               schema:
@@ -7786,7 +7784,7 @@ paths:
       - Api::V1::PipelineStage
       responses:
         '200':
-          description: organização nova nasce com o pipeline padrão
+          description: bate com as listas de reuniões e de etapas
           content:
             application/json:
               schema:
@@ -7944,7 +7942,7 @@ paths:
         '204':
           description: cria, edita e exclui função personalizada
         '422':
-          description: não exclui função em uso
+          description: edita permissões de função do sistema, mas não a exclui
           content:
             application/json:
               schema:
@@ -8419,7 +8417,7 @@ paths:
                   type: boolean
       responses:
         '200':
-          description: desmarca a equipe padrão
+          description: altera membros e registra antes e depois na auditoria
           content:
             application/json:
               schema:
@@ -8583,6 +8581,11 @@ paths:
       tags:
       - Webhooks::Whatsapp
       parameters:
+      - name: token
+        in: path
+        required: true
+        schema:
+          type: string
       - name: hub.challenge
         in: query
         required: false
@@ -8596,11 +8599,6 @@ paths:
       - name: hub.verify_token
         in: query
         required: false
-        schema:
-          type: string
-      - name: token
-        in: path
-        required: true
         schema:
           type: string
       responses:
