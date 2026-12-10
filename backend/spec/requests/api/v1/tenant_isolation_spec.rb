@@ -68,6 +68,51 @@ RSpec.describe "Isolamento entre organizações", type: :request, openapi: false
     expect(response).to have_http_status(:not_found)
   end
 
+  context "AI Copilot" do
+    include CadenceHelpers
+
+    let(:lead_b) { within_tenant(org_b) { create(:lead, owner: bob) } }
+    let(:records_b) do
+      within_tenant(org_b) do
+        conversation = Conversation.create!(lead: lead_b, contact: lead_b.contact, channel: "email", subject: "Oi")
+        meeting = create(:meeting, lead: lead_b, booked_by: bob, assigned_to: bob)
+        { lead_id: lead_b.id, conversation_id: conversation.id, meeting_id: meeting.id }
+      end.merge(cadence_id: build_cadence(org_b, steps: [ email_step ]).id)
+    end
+    let!(:request_b) { within_tenant(org_b) { create(:ai_request, user: bob, cost_micros: 90_000) } }
+
+    before do
+      enable_ai(org_a)
+      enable_ai(org_b, monthly_credit_limit: 77)
+    end
+
+    it "lead, conversa, reunião, cadência e pedido de outra organização são 404" do
+      features = { lead_id: "lead_summary", conversation_id: "conversation_analysis", meeting_id: "meeting_prep",
+                   cadence_id: "cadence_step_draft" }
+      records_b.each do |column, id|
+        post "/api/v1/ai_requests", params: { feature: features.fetch(column), column => id }, as: :json
+        expect(response).to have_http_status(:not_found), column.to_s
+      end
+
+      get "/api/v1/ai_requests/#{request_b.id}"
+      expect(response).to have_http_status(:not_found)
+      post "/api/v1/ai_requests/#{request_b.id}/feedback", params: { rating: "useful" }, as: :json
+      expect(response).to have_http_status(:not_found)
+    end
+
+    it "configuração e consumo são só os da organização ativa" do
+      get "/api/v1/ai_settings"
+      expect(data["monthly_credit_limit"]).not_to eq(77)
+
+      get "/api/v1/ai_usage"
+      expect(data["credits_used"]).to eq(0.0)
+      expect(data["by_user"]).to be_empty
+
+      get "/api/v1/ai_requests"
+      expect(data).to be_empty
+    end
+  end
+
   it "ignora organization_id enviado pelo cliente" do
     patch "/api/v1/organization", params: { name: "Renomeada", organization_id: org_b.id }, as: :json
     expect(response).to have_http_status(:ok)

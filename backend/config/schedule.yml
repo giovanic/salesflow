@@ -10,3 +10,9 @@ cadences_tick:
   class: "Cadences::TickJob"
   queue: low
   description: "Cadências: executa os passos vencidos das campanhas em andamento"
+
+ai_sweep:
+  cron: "* * * * *"
+  class: "Ai::SweepJob"
+  queue: low
+  description: "AI Copilot: pedidos presos há mais de 5 min viram falha e liberam a reserva"

@@ -55,13 +55,16 @@ export function RecordTimeline({ target, resource, id, canLog }: { target: Targe
 
 const kindOptions = Object.entries(activityKinds).map(([value, { label }]) => ({ value, label }))
 
-function ActivityForm({ target }: { target: Target }) {
+export type ActivityDraft = { kind: ActivityKind; subject: string; body?: string | null; due_at?: string | null }
+
+/** Formulário de atividade. `initial` preenche os campos (sugestão da IA); `due_at` no formato do datetime-local. */
+export function ActivityForm({ target, initial, onDone }: { target: Target; initial?: ActivityDraft; onDone?: () => void }) {
   const create = useCreateActivity()
-  const [kind, setKind] = useState<ActivityKind>('call')
-  const [subject, setSubject] = useState('')
-  const [body, setBody] = useState('')
+  const [kind, setKind] = useState<ActivityKind>(initial?.kind ?? 'call')
+  const [subject, setSubject] = useState(initial?.subject ?? '')
+  const [body, setBody] = useState(initial?.body ?? '')
   const [outcome, setOutcome] = useState('')
-  const [dueAt, setDueAt] = useState('')
+  const [dueAt, setDueAt] = useState(initial?.due_at ?? '')
   const [error, setError] = useState<string | null>(null)
 
   const submit = async (event: FormEvent) => {
@@ -79,6 +82,7 @@ function ActivityForm({ target }: { target: Target }) {
       setOutcome('')
       setDueAt('')
       toast.success(kind === 'task' ? 'Tarefa criada' : 'Atividade registrada')
+      onDone?.()
     } catch (err) {
       setError(err instanceof ApiError ? err.message : 'Erro inesperado.')
     }

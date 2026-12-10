@@ -26,6 +26,9 @@ gem "rails-i18n", "~> 8.0"
 gem "roo", "~> 4.0"
 gem "csv"
 
+# AI Copilot (Sprint 5): SDK oficial da Anthropic
+gem "anthropic", "~> 2.18"
+
 group :development, :test do
   gem "debug", platforms: %i[mri windows], require: "debug/prelude"
   gem "rspec-rails", "~> 8.0"

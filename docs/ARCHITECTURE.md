@@ -38,7 +38,8 @@ Fluxo de uma requisição:
 | `app/queries` | Consultas complexas (a partir da Sprint 2) |
 | `app/jobs` | Assíncrono. `TenantJob` para tudo que toca dados de organização |
 | `app/errors` | `ApplicationError` e subclasses com código estável para a API |
-| `app/adapters/channels` | Provedores de canal (Sprint 4): `SmtpImap`, `WhatsappCloud`, `Sandbox`, escolhidos pelo `Registry`; erros classificados em temporário, permanente e credencial recusada. LLM na Sprint 5 |
+| `app/adapters/channels` | Provedores de canal (Sprint 4): `SmtpImap`, `WhatsappCloud`, `Sandbox`, escolhidos pelo `Registry`; erros classificados em temporário, permanente e credencial recusada |
+| `app/adapters/llm` | Provedores de IA (Sprint 5): `Anthropic`, `Sandbox`, escolhidos pelo `Llm::Registry` (ADR-026) |
 
 ### Comunicações (Sprint 4)
 
@@ -49,6 +50,13 @@ Fluxo de uma requisição:
   Os dois varrem todas as organizações (`ActsAsTenant.without_tenant` só na seleção); cada item roda num `TenantJob` com a organização dele.
 - **Webhooks**: o controller valida a assinatura, grava cada evento uma vez (`webhook_events` único por conta e `external_id`) e responde 200; `ProcessWebhookEventJob` (fila `webhooks`) aplica status e mensagens recebidas.
 - **Interrupções**: `Cadences::Interrupt` é chamado por quem detecta o fato (mensagem recebida, reunião criada, etapa ganho/perdido, descadastro, bounce), sempre com a inscrição travada.
+
+### AI Copilot (Sprint 5)
+
+- **Pedido**: `Ai::CreateRequest` valida permissão e acesso ao registro, monta o contexto (`Ai::Context::*`) e o prompt (`Ai::Prompt`), reaproveita um resultado igual das últimas 24 h ou reserva o custo (`Ai::Limits`, organização travada) e enfileira `Ai::RunRequestJob` (fila `ai`).
+- **Execução**: o job reivindica o pedido, remonta o contexto com o acesso atual, chama o adaptador com o JSON Schema do recurso, valida a saída (`Ai::SchemaValidator` + checagens do recurso) e grava resultado, tokens e custo só no pedido (ADR-027, ADR-028).
+- **Recursos**: `app/services/ai/features/*` — um por recurso, com o mesmo contrato (`subject`, `permitted_params`, `authorize!`, `build_context`, `schema`, `instructions`). Parâmetros por recurso (`max_tokens`, `effort`) e preços em `config/ai.yml`.
+- **Varredura**: `Ai::SweepJob` (sidekiq-cron, a cada minuto, fila `low`) marca como falha os pedidos presos há mais de 5 minutos e libera a reserva.
 
 ### Multi-tenancy em camadas
 

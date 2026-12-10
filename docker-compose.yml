@@ -18,6 +18,9 @@ x-backend: &backend
     SMTP_HOST: mailpit
     SMTP_PORT: "1025"
     APP_URL: http://localhost:${SF_FRONTEND_PORT:-5173}
+    # AI Copilot: em desenvolvimento o sandbox responde sem chamar o provedor. Para usar a Anthropic, rode com
+    # AI_PROVIDER=anthropic e ponha ANTHROPIC_API_KEY (e, se quiser, AI_MODEL e AI_MONTHLY_CREDITS*) no backend/.env.
+    AI_PROVIDER: ${AI_PROVIDER:-sandbox}
   volumes:
     - ./backend:/app
   depends_on:

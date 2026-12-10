@@ -4,5 +4,7 @@
 # Use this to limit dissemination of sensitive information.
 # See the ActiveSupport::ParameterFilter documentation for supported notations and behaviors.
 Rails.application.config.filter_parameters += [
-  :passw, :email, :phone, :cpf, :cnpj, :document, :secret, :token, :_key, :crypt, :salt, :certificate, :otp, :ssn, :cvv, :cvc, :credentials
+  :passw, :email, :phone, :cpf, :cnpj, :document, :secret, :token, :_key, :crypt, :salt, :certificate, :otp, :ssn, :cvv, :cvc, :credentials,
+  # AI Copilot: prompt, resultado e textos da pessoa carregam dados pessoais
+  :prompt, :result, :instrucao, :instructions, :feedback_comment
 ]

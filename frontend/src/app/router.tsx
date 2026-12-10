@@ -5,6 +5,8 @@ import { ForgotPasswordPage } from '@/features/auth/ForgotPasswordPage'
 import { LoginPage } from '@/features/auth/LoginPage'
 import { ResetPasswordPage } from '@/features/auth/ResetPasswordPage'
 import { SignUpPage } from '@/features/auth/SignUpPage'
+import { AiSettingsPage } from '@/features/ai/AiSettingsPage'
+import { CopilotPage } from '@/features/ai/CopilotPage'
 import { AuditLogPage } from '@/features/audit/AuditLogPage'
 import { CadenceEditorPage } from '@/features/cadences/CadenceEditorPage'
 import { CadencesPage } from '@/features/cadences/CadencesPage'
@@ -86,6 +88,7 @@ export const routes = [
               { path: '/cadencias', element: <RequirePermission permission="campaigns.read"><CadencesPage /></RequirePermission> },
               { path: '/cadencias/:id', element: <RequirePermission permission="campaigns.read"><CadenceEditorPage /></RequirePermission> },
               { path: '/integracoes', element: <RequirePermission permission="integrations.manage"><IntegrationsPage /></RequirePermission> },
+              { path: '/copilot', element: <RequirePermission permission="ai.use"><CopilotPage /></RequirePermission> },
               ...navigation
                 .filter((item) => item.sprint)
                 .map((item) => ({
@@ -103,6 +106,7 @@ export const routes = [
                   { path: 'pipeline', element: <RequirePermission permission="crm.configure"><PipelineSettingsPage /></RequirePermission> },
                   { path: 'auditoria', element: <RequirePermission permission="audit_logs.read"><AuditLogPage /></RequirePermission> },
                   { path: 'privacidade', element: <RequirePermission permission="privacy.manage"><PrivacySettingsPage /></RequirePermission> },
+                  { path: 'ia', element: <RequirePermission permission="organization.manage"><AiSettingsPage /></RequirePermission> },
                 ],
               },
               { path: '*', element: <NotFoundPage /> },

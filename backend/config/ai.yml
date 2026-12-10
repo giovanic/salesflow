@@ -1,0 +1,15 @@
+# AI Copilot (Sprint 5). Preços em US$ por milhão de tokens; 1 crédito = US$ 0,01 de custo do provedor.
+# `effort` e `max_tokens` por recurso: ajustar depois de medir com pedidos reais.
+shared:
+  prices:
+    claude-opus-5-5: { input: 4.0, output: 20.0, cache_read: 0.2 }
+    sandbox: { input: 0.0, output: 0.0, cache_read: 0.0 }
+  features:
+    lead_summary: { max_tokens: 4000, effort: medium }
+    next_action: { max_tokens: 4000, effort: medium }
+    qualification: { max_tokens: 4000, effort: medium }
+    conversation_analysis: { max_tokens: 4000, effort: low }
+    reply_draft: { max_tokens: 4000, effort: low }
+    cadence_step_draft: { max_tokens: 4000, effort: low }
+    meeting_prep: { max_tokens: 4000, effort: medium }
+    team_insights: { max_tokens: 8000, effort: high }

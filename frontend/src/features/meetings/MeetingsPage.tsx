@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Link } from 'react-router'
 import { CalendarDays } from 'lucide-react'
 import { Alert, Badge, Card, EmptyState, PageHeader, PageLoader, Pagination, Table, Tabs, Td, Th } from '@/components/ui'
+import { PrepareMeetingButton } from '@/features/ai/MeetingPrepDialog'
 import { useSession } from '@/features/auth/session'
 import { useActiveMembers } from '@/features/crm/api'
 import { DateFilter, FilterSelect } from '@/features/crm/components/SearchInput'
@@ -84,7 +85,7 @@ function UpcomingList({ timeZone }: { timeZone: string }) {
                       {meeting.location && <> · <span className="break-all">{meeting.location}</span></>}
                     </p>
                   </div>
-                  <MeetingActions meeting={meeting} />
+                  <div className="flex flex-wrap justify-end gap-1"><PrepareMeetingButton meeting={meeting} /><MeetingActions meeting={meeting} /></div>
                 </li>
               ))}
             </ul>
@@ -157,7 +158,7 @@ function AllMeetings({ filters, setFilter, seesTeam, timeZone }: {
                       <p className="mt-0.5 text-xs text-slate-500">{meeting.outcome ?? meeting.canceled_reason}</p>
                     )}
                   </Td>
-                  <Td><MeetingActions meeting={meeting} /></Td>
+                  <Td><div className="flex flex-wrap justify-end gap-1"><PrepareMeetingButton meeting={meeting} /><MeetingActions meeting={meeting} /></div></Td>
                 </tr>
               ))}
             </tbody>

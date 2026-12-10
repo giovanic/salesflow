@@ -61,6 +61,18 @@ O Sidekiq precisa estar rodando para qualquer envio: entregas, leitura de respos
 
 Para testar sem conta real, crie em Integrações uma caixa e um WhatsApp com o provedor **Sandbox**: o e-mail chega no Mailpit e a conversa oferece "Simular resposta".
 
+### AI Copilot
+
+A organização liga a IA em Configurações → Inteligência artificial. Os pedidos rodam na fila `ai` do Sidekiq; sem chave da Anthropic (ou com `AI_PROVIDER=sandbox`, padrão no Docker), o provedor **sandbox** responde com sugestões determinísticas, sem rede e sem custo.
+
+| Variável | Para quê |
+|---|---|
+| `ANTHROPIC_API_KEY` | Chave da plataforma na Anthropic (sem ela, o sandbox responde) |
+| `AI_PROVIDER` | `anthropic` (padrão) ou `sandbox`; no `docker compose` o padrão é `sandbox` |
+| `AI_MODEL` | Modelo da Anthropic (padrão `claude-opus-5-5`); o preço por token fica em `backend/config/ai.yml` |
+| `AI_MONTHLY_CREDITS` | Limite mensal padrão de cada organização, em créditos (padrão 3000; 1 crédito = US$ 0,01) |
+| `AI_MONTHLY_CREDITS_MAX` | Teto do plano: o limite da organização não passa disso (padrão 10000) |
+
 ## Testes
 
 ```bash

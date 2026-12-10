@@ -6,7 +6,7 @@
 | 2 — CRM | Empresas, contatos, leads, importação CSV/XLSX, pipeline configurável, histórico, atividades, tags, exportação, OpenAPI | **Concluída** (ver abaixo) |
 | 3 — SDR Operations | Equipes, distribuição manual/automática, metas, produtividade, dashboard com filtros, reuniões | **Concluída** (ver abaixo) |
 | 4 — Communications | Campanhas, cadências (motor Sidekiq com idempotência, horários, interrupções), e-mail, WhatsApp Cloud API, ligações, webhooks, caixa de entrada, supressão/consentimento, Transactional Outbox | **Concluída** (ver abaixo) |
-| 5 — AI Intelligence | Copilot (resumo, e-mail, qualificação, próxima ação, análise, insights, preparação de reunião), uso/limites, feedback | — |
+| 5 — AI Intelligence | Copilot (resumo, e-mail, qualificação, próxima ação, análise, insights, preparação de reunião), uso/limites, feedback | **Concluída** (ver abaixo) |
 | 6 — Production Ready | Billing e limites, RLS, monitoramento, performance, LGPD (titulares, retenção, incidentes), documentação, pilotos | — |
 
 O cronograma é estimativa e será reavaliado ao fim de cada sprint e após a análise das integrações externas.
@@ -69,6 +69,20 @@ Limitações conhecidas: o progresso de meta de equipe e os filtros por equipe u
 
 Limitações conhecidas: a caixa de entrada atualiza a cada 30 s (sem push); um único remetente de WhatsApp por organização (a conta padrão); e-mail só em texto simples, sem anexos; sem rastreamento de abertura; a varredura processa até 2.000 passos por minuto; uma mensagem presa em "enviando" por mais de 10 minutos (processo morreu no meio) volta para a fila e, raramente, pode sair duas vezes.
 
+## Sprint 5 — entregue
+
+- Ativação por organização (`/configuracoes/ia`, `organization.manage`): ligar exige aceitar o aviso de dados (provedor Anthropic, EUA; o que vai e o que não vai); limite mensal de créditos (teto do plano) e de pedidos por pessoa por dia; ligar, desligar e mudar limite são auditados.
+- Oito recursos, sempre como sugestão revisada por uma pessoa: resumo do lead, próxima ação, qualificação (BANT) e cartão Copilot na ficha; análise da conversa e sugestão de resposta (com tom) na caixa de entrada; rascunho de e-mail do passo de cadência; preparação de reunião; insights da equipe em `/copilot`.
+- A IA não muda nada: cada sugestão vira, no máximo, um formulário já preenchido (ligação, tarefa, reunião, mudança de etapa, descarte, resposta) que a pessoa confere e salva pelas rotas e permissões de sempre. "Usado" e 👍/👎 só ficam registrados no pedido.
+- Pedidos assíncronos (fila `ai`) com acompanhamento na tela, reaproveitamento de resultado igual por 24 h sem custo, reserva do custo estimado ao pedir e varredura de pedidos presos a cada minuto.
+- Contexto mínimo por recurso: sem e-mail, telefone, LinkedIn nem CPF/CNPJ (inclusive no meio dos textos); pessoas dos insights vão como P1…Pn; dados do CRM vão delimitados como dados, nunca como instrução.
+- Consumo em `/copilot` (por recurso, com taxa de útil e de uso, e por pessoa) e histórico dos pedidos; quem não vê a equipe vê só o próprio consumo e o limite diário.
+- Provedor `sandbox` determinístico (desenvolvimento, testes, E2E e seeds); adaptador Anthropic com saída estruturada, `effort` por recurso e falhas classificadas (indisponível, recusa, saída inválida, chave ausente).
+- Seeds com a IA ligada e 150 pedidos dos últimos 30 dias, de 14 pessoas e dos 8 recursos, com feedback e uso em parte deles.
+- E2E (uma pessoa, para a suíte caber no limite de cadastros por IP): liga a IA (sem aceite não salva) → resumo e próxima ação na ficha, 👍 e o registro de ligação sugerido aberto → na caixa de entrada analisa, pede a resposta, usa e envia → prepara a reunião → gera insights → consumo por recurso e por pessoa em `/configuracoes/ia`. Os papéis (SDR, executivo, leitor, gestor) ficam nos specs de request e no Vitest.
+
+Limitações conhecidas: sem streaming (o resultado aparece inteiro quando fica pronto, com consulta a cada 1,5 s); resultados são por pessoa (um colega não vê o resumo que outro gerou); sem retenção automática dos pedidos até a Sprint 6; os preços por modelo ficam em `config/ai.yml` e precisam acompanhar a tabela do provedor.
+
 ## Testes críticos — cobertura
 
 | # | Teste | Situação |
@@ -79,5 +93,5 @@ Limitações conhecidas: a caixa de entrada atualiza a cada 30 s (sem push); um 
 | 4 | Resposta interrompe sequência | ✅ e-mail por IMAP e WhatsApp por webhook; corrida resposta × entrega cancela a mensagem + E2E |
 | 5 | Webhook repetido não duplica | ✅ webhook, e-mail lido duas vezes, passo executado duas vezes e entrega em dobro |
 | 6 | Falha de provedor tratada | ✅ falha temporária com espera crescente, permanente sem nova tentativa, credencial recusada segura a fila |
-| 7 | IA não executa ação não autorizada | Sprint 5 |
+| 7 | IA não executa ação não autorizada | ✅ `spec/requests/critical/ai_spec.rb` (os oito recursos com sugestões agressivas e mensagem com instruções não mudam o CRM; negação por permissão, IA desligada e limite) + isolamento |
 | 8 | Job não roda com organização errada | ✅ `TenantJob` |

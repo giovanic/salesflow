@@ -211,6 +211,748 @@ paths:
                     - message
                 required:
                 - error
+  "/api/v1/ai_requests":
+    get:
+      summary: index
+      tags:
+      - Api::V1::AiRequest
+      parameters:
+      - name: latest
+        in: query
+        required: false
+        schema:
+          type: integer
+      - name: lead_id
+        in: query
+        required: false
+        schema:
+          type: string
+      responses:
+        '200':
+          description: lista o último pedido de cada recurso do lead
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id:
+                          type: string
+                        feature:
+                          type: string
+                        status:
+                          type: string
+                        error_code:
+                          type: 'null'
+                        result:
+                          type: object
+                          properties:
+                            pontos:
+                              type: array
+                              items:
+                                type: string
+                            resumo:
+                              type: string
+                            lacunas:
+                              type: array
+                              items:
+                                type: string
+                            temperatura:
+                              type: string
+                          required:
+                          - pontos
+                          - resumo
+                          - lacunas
+                          - temperatura
+                        params:
+                          type: object
+                          properties: {}
+                        lead_id:
+                          type: string
+                        conversation_id:
+                          type: 'null'
+                        meeting_id:
+                          type: 'null'
+                        cadence_id:
+                          type: 'null'
+                        reused:
+                          type: boolean
+                        credits:
+                          type: number
+                          format: float
+                        feedback:
+                          type: 'null'
+                        feedback_comment:
+                          type: 'null'
+                        applied_at:
+                          type: 'null'
+                        applied_action:
+                          type: 'null'
+                        created_at:
+                          type: string
+                        finished_at:
+                          type: string
+                      required:
+                      - id
+                      - feature
+                      - status
+                      - error_code
+                      - result
+                      - params
+                      - lead_id
+                      - conversation_id
+                      - meeting_id
+                      - cadence_id
+                      - reused
+                      - credits
+                      - feedback
+                      - feedback_comment
+                      - applied_at
+                      - applied_action
+                      - created_at
+                      - finished_at
+                required:
+                - data
+    post:
+      summary: create
+      tags:
+      - Api::V1::AiRequest
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                feature:
+                  type: string
+                lead_id:
+                  type: string
+                conversation_id:
+                  type: string
+                params:
+                  type: object
+                  properties:
+                    tom:
+                      type: string
+                    instrucao:
+                      type: string
+                    posicao:
+                      type: integer
+                cadence_id:
+                  type: string
+              required:
+              - feature
+      responses:
+        '200':
+          description: devolve o mesmo resultado sem custo quando nada mudou
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      id:
+                        type: string
+                      feature:
+                        type: string
+                      status:
+                        type: string
+                      error_code:
+                        type: 'null'
+                      result:
+                        type: object
+                        properties:
+                          pontos:
+                            type: array
+                            items:
+                              type: string
+                          resumo:
+                            type: string
+                          lacunas:
+                            type: array
+                            items:
+                              type: string
+                          temperatura:
+                            type: string
+                        required:
+                        - pontos
+                        - resumo
+                        - lacunas
+                        - temperatura
+                      params:
+                        type: object
+                        properties: {}
+                      lead_id:
+                        type: string
+                      conversation_id:
+                        type: 'null'
+                      meeting_id:
+                        type: 'null'
+                      cadence_id:
+                        type: 'null'
+                      reused:
+                        type: boolean
+                      credits:
+                        type: number
+                        format: float
+                      feedback:
+                        type: 'null'
+                      feedback_comment:
+                        type: 'null'
+                      applied_at:
+                        type: 'null'
+                      applied_action:
+                        type: 'null'
+                      created_at:
+                        type: string
+                      finished_at:
+                        type: string
+                    required:
+                    - id
+                    - feature
+                    - status
+                    - error_code
+                    - result
+                    - params
+                    - lead_id
+                    - conversation_id
+                    - meeting_id
+                    - cadence_id
+                    - reused
+                    - credits
+                    - feedback
+                    - feedback_comment
+                    - applied_at
+                    - applied_action
+                    - created_at
+                    - finished_at
+                required:
+                - data
+        '202':
+          description: escreve o e-mail de um passo de cadência
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      id:
+                        type: string
+                      feature:
+                        type: string
+                      status:
+                        type: string
+                      error_code:
+                        type: 'null'
+                      result:
+                        type: 'null'
+                      params:
+                        type: object
+                        properties:
+                          tom:
+                            type: string
+                          instrucao:
+                            type: string
+                          posicao:
+                            type: integer
+                      lead_id:
+                        type: 'null'
+                      conversation_id:
+                        type:
+                        - string
+                        - 'null'
+                      meeting_id:
+                        type: 'null'
+                      cadence_id:
+                        type:
+                        - string
+                        - 'null'
+                      reused:
+                        type: boolean
+                      credits:
+                        type: number
+                        format: float
+                      feedback:
+                        type: 'null'
+                      feedback_comment:
+                        type: 'null'
+                      applied_at:
+                        type: 'null'
+                      applied_action:
+                        type: 'null'
+                      created_at:
+                        type: string
+                      finished_at:
+                        type: 'null'
+                    required:
+                    - id
+                    - feature
+                    - status
+                    - error_code
+                    - result
+                    - params
+                    - lead_id
+                    - conversation_id
+                    - meeting_id
+                    - cadence_id
+                    - reused
+                    - credits
+                    - feedback
+                    - feedback_comment
+                    - applied_at
+                    - applied_action
+                    - created_at
+                    - finished_at
+                required:
+                - data
+  "/api/v1/ai_requests/{id}":
+    get:
+      summary: show
+      tags:
+      - Api::V1::AiRequest
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: gera os insights e devolve os nomes reais no lugar de P1, P2…
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      id:
+                        type: string
+                      feature:
+                        type: string
+                      status:
+                        type: string
+                      error_code:
+                        type: 'null'
+                      result:
+                        type: object
+                        properties:
+                          pontos:
+                            type: array
+                            items:
+                              type: string
+                          resumo:
+                            type: string
+                          lacunas:
+                            type: array
+                            items:
+                              type: string
+                          temperatura:
+                            type: string
+                          dores:
+                            type: array
+                            items:
+                              type: string
+                          riscos:
+                            type: array
+                            items:
+                              type: string
+                          contexto:
+                            type: string
+                          historico:
+                            type: array
+                            items: {}
+                          perguntas:
+                            type: array
+                            items:
+                              type: string
+                          objetivo_sugerido:
+                            type: string
+                          atencao:
+                            type: array
+                            items:
+                              type: object
+                              properties:
+                                texto:
+                                  type: string
+                                indicador:
+                                  type: string
+                              required:
+                              - texto
+                              - indicador
+                          destaques:
+                            type: array
+                            items:
+                              type: object
+                              properties:
+                                texto:
+                                  type: string
+                                indicador:
+                                  type: string
+                              required:
+                              - texto
+                              - indicador
+                          recomendacoes:
+                            type: array
+                            items:
+                              type: object
+                              properties:
+                                texto:
+                                  type: string
+                                indicador:
+                                  type: string
+                              required:
+                              - texto
+                              - indicador
+                      params:
+                        type: object
+                        properties:
+                          to:
+                            type: string
+                          from:
+                            type: string
+                      lead_id:
+                        type:
+                        - string
+                        - 'null'
+                      conversation_id:
+                        type: 'null'
+                      meeting_id:
+                        type:
+                        - string
+                        - 'null'
+                      cadence_id:
+                        type: 'null'
+                      reused:
+                        type: boolean
+                      credits:
+                        type: number
+                        format: float
+                      feedback:
+                        type: 'null'
+                      feedback_comment:
+                        type: 'null'
+                      applied_at:
+                        type: 'null'
+                      applied_action:
+                        type: 'null'
+                      created_at:
+                        type: string
+                      finished_at:
+                        type: string
+                    required:
+                    - id
+                    - feature
+                    - status
+                    - error_code
+                    - result
+                    - params
+                    - lead_id
+                    - conversation_id
+                    - meeting_id
+                    - cadence_id
+                    - reused
+                    - credits
+                    - feedback
+                    - feedback_comment
+                    - applied_at
+                    - applied_action
+                    - created_at
+                    - finished_at
+                required:
+                - data
+  "/api/v1/ai_requests/{id}/applied":
+    post:
+      summary: applied
+      tags:
+      - Api::V1::AiRequest
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                applied_action:
+                  type: string
+              required:
+              - applied_action
+      responses:
+        '200':
+          description: registra o feedback e o uso da sugestão
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      id:
+                        type: string
+                      feature:
+                        type: string
+                      status:
+                        type: string
+                      error_code:
+                        type: 'null'
+                      result:
+                        type: object
+                        properties:
+                          pontos:
+                            type: array
+                            items:
+                              type: string
+                          resumo:
+                            type: string
+                          lacunas:
+                            type: array
+                            items:
+                              type: string
+                          temperatura:
+                            type: string
+                        required:
+                        - pontos
+                        - resumo
+                        - lacunas
+                        - temperatura
+                      params:
+                        type: object
+                        properties: {}
+                      lead_id:
+                        type: string
+                      conversation_id:
+                        type: 'null'
+                      meeting_id:
+                        type: 'null'
+                      cadence_id:
+                        type: 'null'
+                      reused:
+                        type: boolean
+                      credits:
+                        type: number
+                        format: float
+                      feedback:
+                        type: string
+                      feedback_comment:
+                        type: string
+                      applied_at:
+                        type: string
+                      applied_action:
+                        type: string
+                      created_at:
+                        type: string
+                      finished_at:
+                        type: string
+                    required:
+                    - id
+                    - feature
+                    - status
+                    - error_code
+                    - result
+                    - params
+                    - lead_id
+                    - conversation_id
+                    - meeting_id
+                    - cadence_id
+                    - reused
+                    - credits
+                    - feedback
+                    - feedback_comment
+                    - applied_at
+                    - applied_action
+                    - created_at
+                    - finished_at
+                required:
+                - data
+  "/api/v1/ai_settings":
+    get:
+      summary: show
+      tags:
+      - Api::V1::AiSetting
+      responses:
+        '200':
+          description: mostra a configuração
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      enabled:
+                        type: boolean
+                      enabled_at:
+                        type: 'null'
+                      enabled_by:
+                        type: 'null'
+                      monthly_credit_limit:
+                        type: integer
+                      monthly_credit_max:
+                        type: integer
+                      user_daily_limit:
+                        type: integer
+                      provider:
+                        type: string
+                      model:
+                        type: string
+                    required:
+                    - enabled
+                    - enabled_at
+                    - enabled_by
+                    - monthly_credit_limit
+                    - monthly_credit_max
+                    - user_daily_limit
+                    - provider
+                    - model
+                required:
+                - data
+    put:
+      summary: update
+      tags:
+      - Api::V1::AiSetting
+      responses:
+        '422':
+          description: não liga sem o aceite
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                      message:
+                        type: string
+                    required:
+                    - code
+                    - message
+                required:
+                - error
+  "/api/v1/ai_usage":
+    get:
+      summary: show
+      tags:
+      - Api::V1::AiUsage
+      parameters:
+      - name: month
+        in: query
+        required: false
+        schema:
+          type: string
+      responses:
+        '200':
+          description: o SDR vê só o próprio consumo
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      month:
+                        type: string
+                      credits_used:
+                        type: number
+                        format: float
+                      credits_reserved:
+                        type:
+                        - number
+                        - 'null'
+                        format: float
+                      credit_limit:
+                        type:
+                        - integer
+                        - 'null'
+                      by_feature:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            feature:
+                              type: string
+                            requests:
+                              type: integer
+                            credits:
+                              type: string
+                            rated:
+                              type: integer
+                            useful_rate:
+                              type:
+                              - number
+                              - 'null'
+                              format: float
+                            applied_rate:
+                              type: number
+                              format: float
+                          required:
+                          - feature
+                          - requests
+                          - credits
+                          - rated
+                          - useful_rate
+                          - applied_rate
+                      by_user:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            user:
+                              type: object
+                              properties:
+                                id:
+                                  type: string
+                                name:
+                                  type: string
+                              required:
+                              - id
+                              - name
+                            requests:
+                              type: integer
+                            credits:
+                              type: string
+                          required:
+                          - user
+                          - requests
+                          - credits
+                      me:
+                        type: object
+                        properties:
+                          requests_today:
+                            type: integer
+                          daily_limit:
+                            type: integer
+                        required:
+                        - requests_today
+                        - daily_limit
+                    required:
+                    - month
+                    - credits_used
+                    - credits_reserved
+                    - credit_limit
+                    - by_feature
+                    - by_user
+                    - me
+                required:
+                - data
   "/api/v1/analytics/metrics":
     get:
       summary: metrics
@@ -261,8 +1003,7 @@ paths:
           type: string
       responses:
         '200':
-          description: lista produtividade por pessoa, com quem está em equipe ou
-            tem números
+          description: filtra pela equipe
           content:
             application/json:
               schema:
@@ -642,6 +1383,8 @@ paths:
                           created_at:
                             type: string
                           auto_assign_available:
+                            type: boolean
+                          ai_enabled:
                             type: boolean
                         required:
                         - id
@@ -1980,8 +2723,7 @@ paths:
               - lead_ids
       responses:
         '200':
-          description: '6: provedor fora do ar não perde a mensagem e ela sai quando
-            volta'
+          description: '5: tick e jobs repetidos não duplicam passos nem e-mails'
           content:
             application/json:
               schema:
@@ -2388,7 +3130,7 @@ paths:
               - settings
       responses:
         '201':
-          description: mostra a URL do webhook e o token de verificação do WhatsApp
+          description: conecta uma caixa de e-mail sem devolver as senhas
           content:
             application/json:
               schema:
@@ -3071,7 +3813,8 @@ paths:
           type: string
       responses:
         '200':
-          description: registra alterações e troca de tags no histórico
+          description: cria empresa normalizando CNPJ, domínio e site, com tags e
+            histórico
           content:
             application/json:
               schema:
@@ -3610,7 +4353,7 @@ paths:
       - Api::V1::Conversation
       responses:
         '200':
-          description: vê todas e filtra as próprias
+          description: lista só as conversas dos próprios leads
           content:
             application/json:
               schema:
@@ -4338,8 +5081,8 @@ paths:
           type: string
       responses:
         '200':
-          description: trata duplicados conforme a estratégia e registra erros por
-            linha
+          description: importa empresas de CSV do Excel (Windows-1252, ';'), sugerindo
+            o mapeamento pelo cabeçalho
           content:
             application/json:
               schema:
@@ -4509,7 +5252,7 @@ paths:
           type: string
       responses:
         '202':
-          description: reparte as linhas sem responsável entre os elegíveis
+          description: o job falha sem gravar se quem iniciou perdeu a permissão
           content:
             application/json:
               schema:
@@ -5637,7 +6380,8 @@ paths:
                 required:
                 - data
         '403':
-          description: não define nem troca o responsável sem leads.assign
+          description: marcar a sugestão como usada não muda o lead; quem não pode
+            mudar o lead leva 403
           content:
             application/json:
               schema:
@@ -5662,7 +6406,6 @@ paths:
                     required:
                     - code
                     - message
-                    - details
                 required:
                 - error
       requestBody:
@@ -5800,7 +6543,7 @@ paths:
               - outcome
       responses:
         '201':
-          description: 'pediu para não ligar: suprime o telefone e para a cadência'
+          description: conclui a tarefa da cadência e a cadência segue
           content:
             application/json:
               schema:
@@ -5875,7 +6618,7 @@ paths:
       - Api::V1::Me
       responses:
         '200':
-          description: mostra as não lidas no /me
+          description: cria a conta, abre sessão e devolve o estado sem organização
           content:
             application/json:
               schema:
@@ -5958,6 +6701,8 @@ paths:
                             type: boolean
                           created_at:
                             type: string
+                          ai_enabled:
+                            type: boolean
                         required:
                         - id
                         - name
@@ -6052,7 +6797,7 @@ paths:
           type: integer
       responses:
         '200':
-          description: lista as próximas em ordem crescente
+          description: filtra por período no fuso da organização, situação e pessoas
           content:
             application/json:
               schema:
@@ -6400,7 +7145,7 @@ paths:
               - status
       responses:
         '200':
-          description: marca como realizada e atualiza a última atividade do lead
+          description: cancela com motivo
           content:
             application/json:
               schema:
@@ -6614,7 +7359,7 @@ paths:
               - role_id
       responses:
         '200':
-          description: proprietário rebaixa outro proprietário
+          description: altera função e status, com auditoria
           content:
             application/json:
               schema:
@@ -6722,6 +7467,8 @@ paths:
                         type: boolean
                       created_at:
                         type: string
+                      ai_enabled:
+                        type: boolean
                     required:
                     - id
                     - name
@@ -6788,6 +7535,8 @@ paths:
                       created_at:
                         type: string
                       auto_assign_available:
+                        type: boolean
+                      ai_enabled:
                         type: boolean
                     required:
                     - id
@@ -6907,6 +7656,8 @@ paths:
                           created_at:
                             type: string
                           auto_assign_available:
+                            type: boolean
+                          ai_enabled:
                             type: boolean
                         required:
                         - id
@@ -7033,7 +7784,7 @@ paths:
       - Api::V1::PipelineStage
       responses:
         '200':
-          description: organização nova nasce com o pipeline padrão
+          description: bate com as listas de reuniões e de etapas
           content:
             application/json:
               schema:
@@ -7191,7 +7942,7 @@ paths:
         '204':
           description: cria, edita e exclui função personalizada
         '422':
-          description: não exclui função em uso
+          description: edita permissões de função do sistema, mas não a exclui
           content:
             application/json:
               schema:
@@ -7306,6 +8057,8 @@ paths:
                           created_at:
                             type: string
                           auto_assign_available:
+                            type: boolean
+                          ai_enabled:
                             type: boolean
                         required:
                         - id
@@ -7664,7 +8417,7 @@ paths:
                   type: boolean
       responses:
         '200':
-          description: desmarca a equipe padrão
+          description: altera membros e registra antes e depois na auditoria
           content:
             application/json:
               schema:
@@ -7828,6 +8581,11 @@ paths:
       tags:
       - Webhooks::Whatsapp
       parameters:
+      - name: token
+        in: path
+        required: true
+        schema:
+          type: string
       - name: hub.challenge
         in: query
         required: false
@@ -7841,11 +8599,6 @@ paths:
       - name: hub.verify_token
         in: query
         required: false
-        schema:
-          type: string
-      - name: token
-        in: path
-        required: true
         schema:
           type: string
       responses:

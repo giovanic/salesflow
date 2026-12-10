@@ -77,6 +77,11 @@ GEM
       uri (>= 0.13.1)
     acts_as_tenant (1.0.1)
       rails (>= 6.0)
+    anthropic (2.18.0)
+      base64 (~> 0.1)
+      connection_pool (>= 2, < 4)
+      opentelemetry-api (>= 1.2.4, < 2)
+      standardwebhooks (~> 1.0)
     ast (2.4.3)
     base64 (0.3.0)
     bcrypt (3.1.22)
@@ -169,6 +174,8 @@ GEM
       racc (~> 1.4)
     nokogiri (1.19.7-x86_64-linux-musl)
       racc (~> 1.4)
+    opentelemetry-api (1.11.1)
+      logger
     parallel (2.3.0)
     parser (3.3.14.0)
       ast (~> 2.4.1)
@@ -332,6 +339,8 @@ GEM
       fugit (~> 1.8, >= 1.11.1)
       globalid (>= 1.0.1)
       sidekiq (>= 6.5.0)
+    standardwebhooks (1.4.2)
+      base64 (~> 0.3.0)
     thor (1.5.0)
     timeout (0.6.1)
     tsort (0.2.0)
@@ -362,6 +371,7 @@ PLATFORMS
 
 DEPENDENCIES
   acts_as_tenant (~> 1.0)
+  anthropic (~> 2.18)
   bcrypt (~> 3.1)
   bootsnap
   brakeman

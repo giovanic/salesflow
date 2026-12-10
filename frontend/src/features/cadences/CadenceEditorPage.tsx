@@ -207,7 +207,7 @@ function Editor({ cadence }: { cadence: Cadence }) {
         </Card>
       </div>
 
-      {editing && <StepDialog step={editing.step} number={editing.index + 1} onSave={applyStep} onClose={() => setEditing(null)} />}
+      {editing && <StepDialog step={editing.step} number={editing.index + 1} cadenceId={cadence.id || undefined} onSave={applyStep} onClose={() => setEditing(null)} />}
       {previewing && <PreviewDialog cadenceId={cadence.id} onClose={() => setPreviewing(false)} />}
     </div>
   )

@@ -69,6 +69,15 @@ Mesmas regras: `organization_id NOT NULL`, FK composta e índices iniciados por 
 
 `messages.step_run_id` e `activities.cadence_step_run_id` são referências soltas de propósito: excluir o lead apaga inscrições e passos em cascata, mas o que foi enviado ao contato continua registrado. As migrations foram verificadas com rollback e nova execução.
 
+## Sprint 5 — AI Copilot
+
+| Tabela | Principais colunas | Índices / restrições |
+|---|---|---|
+| `ai_requests` | `user_id`, `feature` (8 recursos), registro de origem (`lead_id`, `conversation_id`, `meeting_id` ou `cadence_id`), `params` (jsonb: tom, instrução, período; nos insights, o mapa `pessoas` P→id), `status` (pending/running/succeeded/failed/refused), `input_digest` (SHA-256 de modelo + prompt), `result` (jsonb validado pelo esquema do recurso), `error_code`, `provider`, `model`, `input_tokens`, `output_tokens`, `cache_read_tokens`, `cost_micros`, `reserved_micros`, `latency_ms`, `reused_from_id`, `feedback` (useful/not_useful), `feedback_comment`, `feedback_at`, `applied_at`, `applied_action`, `started_at`, `finished_at` | índices por organização e data, por pessoa e data (limite diário), por registro de origem (parciais), **parcial dos abertos** (reservas e varredura) e de reaproveitamento `(organization_id, user_id, feature, input_digest, created_at)`; checks de recurso, situação, feedback e custos ≥ 0 |
+| `organizations.settings["ai"]` | `enabled`, `enabled_at`, `enabled_by_id`, `monthly_credit_limit`, `user_daily_limit` | sem coluna nova; limites validados no serviço (teto `AI_MONTHLY_CREDITS_MAX`) |
+
+Custos em micro-dólares (US$ × 10⁶); 1 crédito = US$ 0,01 (`AiRequest::MICROS_PER_CREDIT`). O pedido não guarda o prompt nem o contexto enviado, só o resumo (`input_digest`) e o resultado.
+
 ## Próximas sprints
 
 O modelo completo da especificação (CRM, campanhas, comunicação, IA, billing) entra por sprint, sempre com `organization_id NOT NULL`, índices iniciados por `organization_id` e FKs compostas quando uma linha referencia outra da mesma organização.

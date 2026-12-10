@@ -15,6 +15,8 @@ export type Organization = {
   onboarding_completed: boolean
   /** Há equipe padrão com distribuição automática ligada. */
   auto_assign_available: boolean
+  /** AI Copilot ligado na organização (Configurações › IA). */
+  ai_enabled: boolean
   created_at: string
 }
 
