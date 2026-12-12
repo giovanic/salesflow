@@ -1,7 +1,12 @@
-Olá!
+Seu convite para <%= @organization.name %>
 
-<%= @inviter&.name || "Uma pessoa" %> convidou você para participar de <%= @organization.name %> no SalesFlow como <%= @invitation.role.name %>.
+<%= @inviter %> quer você na equipe de <%= @organization.name %> no SalesFlow.
 
-Aceite o convite em até 7 dias:
+Sua função: <%= @invitation.role.name %>
+Válido até: <%= @expires_on %>
 
+Aceite o convite:
 <%= @url %>
+
+Ainda não tem conta? Você cria a sua ao aceitar, com este mesmo e-mail.
+Se não esperava o convite, pode ignorar.
