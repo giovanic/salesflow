@@ -20,6 +20,7 @@ module Members
 
       transaction do
         LastOwnerGuard.check!(@membership)
+        Plans::Limits.current.check!(:members) if @membership.status_changed?(to: "active")
         changes = @membership.changes.slice("role_id", "status")
         @membership.save!
         AuditLog.record!("membership.updated", auditable: @membership, changeset: changes) if changes.any?

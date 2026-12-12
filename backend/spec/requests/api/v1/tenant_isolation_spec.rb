@@ -113,6 +113,34 @@ RSpec.describe "Isolamento entre organizações", type: :request, openapi: false
     end
   end
 
+  context "Privacidade" do
+    it "solicitações, relatórios, incidentes e retenção de outra organização não existem aqui" do
+      contact_b = within_tenant(org_b) { create(:contact, name: "Ana B", email: "ana@b.com.br") }
+      request_b = within_tenant(org_b) do
+        create(:privacy_request, kind: "deletion", identity_verified_at: Time.current, contact_ids: [ contact_b.id ])
+      end
+      incident_b = within_tenant(org_b) { create(:privacy_incident) }
+
+      get "/api/v1/privacy_requests"
+      expect(data).to be_empty
+      get "/api/v1/privacy_incidents"
+      expect(data).to be_empty
+      url = "/api/v1/privacy_requests/#{request_b.id}"
+      [ -> { get url }, -> { get "#{url}/matches" }, -> { get "#{url}/report_download" }, -> { post "#{url}/report" },
+        -> { post "#{url}/suppress" }, -> { post "#{url}/anonymize", params: { confirmation: "Ana B" }, as: :json },
+        -> { get "/api/v1/privacy_incidents/#{incident_b.id}" } ].each do |call|
+        call.call
+        expect(response).to have_http_status(:not_found)
+      end
+      expect(within_tenant(org_b) { contact_b.reload }).not_to be_anonymized
+
+      # Solicitação da A com o mesmo e-mail não localiza o contato da B.
+      request_a = within_tenant(org_a) { create(:privacy_request, subject_email: "ana@b.com.br") }
+      get "/api/v1/privacy_requests/#{request_a.id}/matches"
+      expect(data["contacts"]).to be_empty
+    end
+  end
+
   it "ignora organization_id enviado pelo cliente" do
     patch "/api/v1/organization", params: { name: "Renomeada", organization_id: org_b.id }, as: :json
     expect(response).to have_http_status(:ok)

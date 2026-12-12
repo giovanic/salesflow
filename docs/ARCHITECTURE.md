@@ -58,6 +58,13 @@ Fluxo de uma requisição:
 - **Recursos**: `app/services/ai/features/*` — um por recurso, com o mesmo contrato (`subject`, `permitted_params`, `authorize!`, `build_context`, `schema`, `instructions`). Parâmetros por recurso (`max_tokens`, `effort`) e preços em `config/ai.yml`.
 - **Varredura**: `Ai::SweepJob` (sidekiq-cron, a cada minuto, fila `low`) marca como falha os pedidos presos há mais de 5 minutos e libera a reserva.
 
+### Privacidade, retenção e planos (Sprint 7)
+
+- **Titulares** (`app/services/privacy`): `LocateSubject` acha os contatos pelo endereço, `AccessReport` monta o relatório (job `Privacy::AccessReportJob`, fila `default`) e `AnonymizeSubject` apaga o dado pessoal em todas as tabelas numa transação. Coluna nova com dado pessoal precisa entrar nele: um teste varre o banco e falha se algo sobrar.
+- **Retenção** (`app/services/privacy/retention`): cada regra é um escopo; a prévia da tela conta e a execução age sobre o mesmo escopo. `Privacy::RetentionScheduleJob` (cron diário) abre um `RetentionJob` por organização.
+- **Planos** (`app/models/plan.rb`, `app/services/plans`): `Plans::Limits` mede o uso e barra o que é novo nos serviços de convite, lead, importação, integração e campanha (ADR-034).
+- **Arquivos**: Active Storage em disco no desenvolvimento e em S3 na produção (ADR-037).
+
 ### Multi-tenancy em camadas
 
 1. **Sessão no servidor** define a organização ativa; o cliente não escolhe por parâmetro.
@@ -65,7 +72,7 @@ Fluxo de uma requisição:
 3. **Pundit**: `policy_scope` filtra por `organization_id` e policies conferem `same_organization?` (redundante com a camada 2 de propósito).
 4. **Banco**: chaves estrangeiras compostas `(organization_id, role_id) → roles(organization_id, id)` impedem que um membro ou convite aponte para a função de outra organização.
 5. **Jobs**: `TenantJob` recebe o `organization_id` como 1º argumento, executa com esse tenant e recusa enfileiramento para organização diferente da ativa.
-6. **PostgreSQL RLS**: planejado como camada adicional (ADR-004).
+6. **PostgreSQL RLS** (Sprint 7, ADR-035): toda tabela com `organization_id` tem a política `tenant_isolation`. API e Sidekiq rodam com o papel `salesflow_app`, e `lib/row_level_security.rb` põe a organização ativa na sessão do banco antes da consulta. Migrations e seeds rodam como dono. Tabela nova ganha a política ao fim de `db:migrate`.
 
 ## Frontend
 
@@ -83,4 +90,5 @@ Fluxo de uma requisição:
 
 - Logs JSON (uma linha por evento, com `request_id`) em staging/produção.
 - `/up` (processo vivo) e `/health/ready` (banco + Redis).
-- Erros não tratados passam por `Rails.error.report` — pronto para plugar Sentry/Honeybadger (pendente, Sprint 7).
+- `GET /health/metrics` (token): filas, Sidekiq, atrasos e RLS; 503 quando há alerta. Limites e reações em [OPERATIONS.md](OPERATIONS.md).
+- Erros não tratados viram uma linha JSON `"event":"error"`, sem parâmetros (`lib/logging/error_subscriber.rb`). Um serviço externo entra como mais um assinante (ADR-036).

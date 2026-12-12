@@ -81,7 +81,7 @@ export function StepDialog({ step, number, cadenceId, onSave, onClose }: {
               <InputField label="Assunto" maxLength={250} value={draft.subject ?? ''} onChange={(event) => set({ subject: event.target.value })} />
             )}
             <TextareaField label="Mensagem" rows={7} value={draft.body ?? ''} hint={variablesHint} onChange={(event) => set({ body: event.target.value })} />
-            <p className="text-xs text-slate-500">O rodapé de descadastro é acrescentado automaticamente.</p>
+            <p className="text-xs text-slate-500">A assinatura (nome, dados da conta de e-mail e logo da empresa) e o rodapé de descadastro são acrescentados automaticamente.</p>
           </>
         )}
 

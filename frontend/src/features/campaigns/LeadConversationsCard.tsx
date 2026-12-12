@@ -22,7 +22,7 @@ export function LeadConversationsCard({ contactId }: { contactId: string }) {
                 <span className="flex items-center justify-between gap-2">
                   <span className="font-medium text-slate-900">{stepKinds[conversation.channel].label}</span>
                   <span className="flex items-center gap-2 text-xs text-slate-500">
-                    {conversation.unread_count > 0 && <Badge tone="brand">{conversation.unread_count} não lidas</Badge>}
+                    {conversation.unread_count > 0 && <Badge tone="brand">{conversation.unread_count} {conversation.unread_count === 1 ? 'não lida' : 'não lidas'}</Badge>}
                     {conversation.last_message_at && formatRelative(conversation.last_message_at)}
                   </span>
                 </span>

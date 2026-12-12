@@ -43,7 +43,7 @@ Paginação: `?page=1&per_page=25` (máx. 100).
 
 | Método e caminho | Autenticação | Permissão | Descrição |
 |---|---|---|---|
-| `POST /auth/sign_up` | — | — | `{name, email, password}` → cria conta e sessão (10/h por IP) |
+| `POST /auth/sign_up` | — | — | `{name, email, password}` → cria conta e sessão (60/h por IP) |
 | `POST /auth/sign_in` | — | — | `{email, password}` → sessão; ativa a 1ª organização (10/3 min por IP) |
 | `DELETE /auth/sign_out` | sim | — | Revoga a sessão |
 | `POST /auth/passwords` | — | — | `{email}` → sempre 202 (5/15 min) |
@@ -54,6 +54,9 @@ Paginação: `?page=1&per_page=25` (máx. 100).
 | `POST /organizations` | sim | — | Cria (criador vira proprietário) e ativa |
 | `GET /organization` | sim | membro | Organização ativa |
 | `PATCH /organization` | sim | `organization.manage` | Dados; `onboarding_completed: true` conclui o onboarding |
+| `GET /organization/logo` | sim | membro | Imagem PNG do logo; 404 sem logo |
+| `POST /organization/logo` | sim | `organization.manage` | Multipart `file`: PNG de até 200 KB e 640 × 320 px → organização com o novo `logo_version` |
+| `DELETE /organization/logo` | sim | `organization.manage` | Remove o logo |
 | `GET /memberships` | sim | `members.read` | Paginado; `?status=active\|suspended` |
 | `PATCH /memberships/:id` | sim | `members.manage` | `{role_id?, status?}` |
 | `DELETE /memberships/:id` | sim | `members.manage` | Remove o acesso |
@@ -61,7 +64,7 @@ Paginação: `?page=1&per_page=25` (máx. 100).
 | `POST /invitations` | sim | `members.manage` | `{email, role_id}` |
 | `POST /invitations/:id/resend` | sim | `members.manage` | Novo link (invalida o anterior) |
 | `DELETE /invitations/:id` | sim | `members.manage` | Revoga |
-| `GET /invitation_tokens/:token` | — | — | Dados públicos do convite (30/10 min) |
+| `GET /invitation_tokens/:token` | — | — | Dados públicos do convite (300/10 min por IP) |
 | `POST /invitation_tokens/:token/accept` | sim (e-mail convidado) | — | Aceita e ativa a organização |
 | `GET /roles` | sim | `members.read` | Funções com contagem de membros |
 | `POST /roles` · `PATCH /roles/:id` · `DELETE /roles/:id` | sim | `roles.manage` | Funções personalizadas e permissões |
@@ -169,7 +172,29 @@ Fora do prefixo: `GET /up` e `GET /health/ready`.
 
 Recursos e acessos: `lead_summary`, `next_action`, `qualification` (ver o lead) · `conversation_analysis` (ver a conversa) · `reply_draft` (responder a conversa; WhatsApp só dentro da janela de 24 h) · `cadence_step_draft` (editar a cadência) · `meeting_prep` (ver a reunião) · `team_insights` (`ai.insights` + `analytics.read_team`; `from`/`to`/`team_id`).
 
+## Endpoints (Sprint 7 — Privacidade e plano)
+
+Privacidade exige `privacy.manage`; plano, `billing.manage`.
+
+| Método e caminho | Descrição |
+|---|---|
+| `GET /privacy_requests` | `?status=pending\|open\|in_progress\|completed\|rejected&kind=&overdue=1&page=`; ordenadas pelo prazo |
+| `POST /privacy_requests` · `GET /privacy_requests/:id` · `PATCH /privacy_requests/:id` | `{kind, subject_name, subject_email, subject_phone, received_at, received_via, notes}`; editar só `notes` e `response` |
+| `POST /privacy_requests/:id/verify_identity` | Marca a identidade como conferida. Sem isso, as ações respondem 422 `identity_required` |
+| `GET /privacy_requests/:id/matches` · `PUT /privacy_requests/:id/contacts` | Contatos que batem com o e-mail ou telefone · `{contact_ids}` marca quais são o titular |
+| `POST /privacy_requests/:id/report` · `GET /privacy_requests/:id/report_download?file=html\|json` | 202 e gera em segundo plano; a solicitação traz `report_available`. Vencido → 410 |
+| `POST /privacy_requests/:id/anonymize` | `{confirmation: "nome do contato"}`; irreversível. Nome diferente → 422 `confirmation_mismatch` |
+| `POST /privacy_requests/:id/suppress` | Bloqueia todos os canais do titular (oposição) |
+| `POST /privacy_requests/:id/complete` · `POST /privacy_requests/:id/reject` | `{response}` · `{rejection_reason}`. Encerrada não muda mais: 422 `request_closed` |
+| `GET /privacy_incidents` · `POST` · `GET /:id` · `PATCH /:id` | `{title, description, detected_at, occurred_at, data_categories, affected_subjects, risk_level, containment, status, anpd_notified_at, subjects_notified_at}`; devolve `notification_due_on` |
+| `GET /retention_settings` · `PUT /retention_settings` | Prazos, os fixos e a prévia do que a próxima limpeza atinge; passar valores no GET mostra a prévia sem salvar. Ligar a anonimização de contatos parados, ou encurtar o prazo dela, sem `accept: true` → 422 `confirmation_required` |
+| `GET /plan` | `{current, usage, plans}`; limite nulo = sem limite; preço em reais por mês, nulo = sob consulta |
+
+No limite do plano, a criação responde 422 `plan_limit_reached` com `details: {limit, max}` (`members`, `leads`, `campaigns` ou `integrations`). Outros códigos da privacidade: `contacts_required`, `invalid_contacts`, `invalid_kind`, `erasure_locked`.
+
+Fora de `/api/v1`: `GET /health/metrics`, com `Authorization: Bearer METRICS_TOKEN` (ver [OPERATIONS.md](OPERATIONS.md)).
+
 ## Pendente
 
 - `Idempotency-Key` enviado pelo cliente nas respostas da caixa de entrada (hoje cada POST é uma mensagem nova; a tela bloqueia o duplo clique).
-- Rate limit por organização/plano (Sprint 7).
+- Limite de requisições por organização: hoje é por IP ou por pessoa.

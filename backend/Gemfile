@@ -25,6 +25,8 @@ gem "rails-i18n", "~> 8.0"
 # Leitura de planilhas XLSX na importação (CSV usa a biblioteca padrão)
 gem "roo", "~> 4.0"
 gem "csv"
+# Arquivos em produção (S3 ou compatível); só é carregada com ACTIVE_STORAGE_SERVICE=s3
+gem "aws-sdk-s3", "~> 1.0", require: false
 
 # AI Copilot (Sprint 5): SDK oficial da Anthropic
 gem "anthropic", "~> 2.18"

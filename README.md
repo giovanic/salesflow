@@ -2,7 +2,7 @@
 
 Plataforma SaaS B2B de gestão de pré-vendas, operações SDR, prospecção multicanal e inteligência comercial com IA. Mercado inicial: Brasil.
 
-**Estado atual:** Sprint 3 (Operação SDR) — além da fundação multiempresa (autenticação, organizações, convites, membros, funções/permissões, auditoria) e do CRM (empresas, contatos, leads com quadro de pipeline configurável, atividades, histórico, tags, importação CSV/XLSX e exportação CSV), há equipes, distribuição de leads manual e automática, reuniões, metas, relatórios e dashboard com indicadores. Os demais módulos aparecem no menu como "em breve" e serão entregues conforme o [roteiro](docs/ROADMAP.md).
+**Estado atual:** Sprint 7 (Production Ready). O produto tem CRM com importação e exportação, equipes e distribuição de leads, reuniões, metas e relatórios, cadências e campanhas por e-mail e WhatsApp, caixa de entrada, copiloto de IA, tutoriais em cada tela, privacidade (LGPD) e planos com limites. Antes do primeiro cliente, siga a lista do [guia do piloto](docs/PILOT_GUIDE.md). O que cada sprint entregou está no [roteiro](docs/ROADMAP.md).
 
 ## Stack
 
@@ -71,7 +71,13 @@ A organização liga a IA em Configurações → Inteligência artificial. Os pe
 | `AI_PROVIDER` | `anthropic` (padrão) ou `sandbox`; no `docker compose` o padrão é `sandbox` |
 | `AI_MODEL` | Modelo da Anthropic (padrão `claude-opus-5-5`); o preço por token fica em `backend/config/ai.yml` |
 | `AI_MONTHLY_CREDITS` | Limite mensal padrão de cada organização, em créditos (padrão 3000; 1 crédito = US$ 0,01) |
-| `AI_MONTHLY_CREDITS_MAX` | Teto do plano: o limite da organização não passa disso (padrão 10000) |
+| `AI_MONTHLY_CREDITS_MAX` | Teto da plataforma (padrão 10000); vale o menor entre ele e o teto do plano |
+
+### Isolamento no banco, planos e produção
+
+No Docker, a API e o Sidekiq rodam com `DATABASE_ROLE=salesflow_app`, o papel sujeito ao Row Level Security; migrations e seeds rodam como dono. Fora do Docker a variável é opcional: para rodar os testes como no CI, use `DATABASE_ROLE=salesflow_app bundle exec rspec`.
+
+Trocar o plano de uma organização: `bin/rails 'plans:set[slug,growth]'`. Variáveis de produção, implantação, monitoramento e cópias: [docs/OPERATIONS.md](docs/OPERATIONS.md).
 
 ### Tutoriais
 
@@ -115,6 +121,7 @@ docs/               produto, arquitetura, banco, API, regras, segurança, roteir
 
 - [Produto (PRD)](docs/PRD.md) · [Roteiro](docs/ROADMAP.md)
 - [Arquitetura](docs/ARCHITECTURE.md) · [Banco de dados](docs/DATABASE.md) · [API](docs/API.md)
-- [Regras de negócio](docs/BUSINESS_RULES.md) · [Segurança e LGPD](docs/SECURITY.md)
+- [Regras de negócio](docs/BUSINESS_RULES.md) · [Segurança e LGPD](docs/SECURITY.md) · [Retenção](docs/RETENTION.md) · [Resposta a incidentes](docs/INCIDENT_RESPONSE.md)
+- [Operação](docs/OPERATIONS.md) · [Guia do piloto](docs/PILOT_GUIDE.md)
 - [Decisões técnicas (ADRs)](docs/DECISIONS.md)
 # salesflow

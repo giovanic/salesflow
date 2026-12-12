@@ -56,4 +56,49 @@ RSpec.describe Messaging::EmailBuilder do
     mail = build(enqueue(body: "<script>alert(1)</script>"))
     expect(mail.html_part.decoded).to include("&lt;script&gt;")
   end
+
+  describe "assinatura" do
+    def save_logo(data)
+      within_tenant(org) { Organizations::SaveLogo.call(organization: org, file: StringIO.new(data)) }
+    end
+
+    it "fecha com o nome da caixa, as linhas da assinatura e a organização, no HTML e no texto" do
+      within_tenant(org) { account.update!(settings: account.settings.merge("signature" => "Sofia | Diretora comercial\r\n(48) 3333-4444")) }
+      mail = build(enqueue)
+
+      expect(mail.text_part.decoded).to include("Linha 2\n\nSofia\nDiretora comercial\n(48) 3333-4444\n#{org.name}\n\n--\n")
+      expect(mail.html_part.decoded).to include("Diretora comercial", "(48) 3333-4444", ERB::Util.html_escape(org.name))
+    end
+
+    it "não repete o nome nem a assinatura que o texto já traz no fim" do
+      within_tenant(org) { account.update!(settings: account.settings.merge("signature" => "Equipe Comercial")) }
+
+      expect(build(enqueue(body: "Olá\n\nAbraços,\nSofia")).text_part.decoded).to start_with("Olá\n\nAbraços,\n\nSofia\nEquipe Comercial\n")
+      expect(build(enqueue(body: "Olá\n\nEquipe Comercial")).text_part.decoded.scan("Equipe Comercial").size).to eq(1)
+    end
+
+    it "não corta uma palavra que só começa com o nome" do
+      within_tenant(org) { account.update!(settings: account.settings.merge("from_name" => "Ana", "signature" => "Analista de vendas")) }
+      expect(build(enqueue).text_part.decoded).to include("\nAna\nAnalista de vendas\n")
+    end
+
+    it "leva o logo dentro do e-mail, reduzido sem deformar, e sem logo usa a inicial" do
+      without = build(enqueue)
+      expect(without.html_part.decoded).to include(">#{org.name.first.upcase}</td>").and(satisfy { !_1.include?("<img") })
+      save_logo(png(width: 400, height: 88))
+      mail = Mail.new(build(enqueue).encoded)
+
+      expect(mail.mime_type).to eq("multipart/alternative")
+      expect(mail.parts.map(&:mime_type)).to eq([ "text/plain", "multipart/related" ])
+      image = mail.parts.last.parts.last
+      expect(mail.html_part.decoded).to include(%(src="cid:#{image.cid}" width="160" height="35"))
+      expect(image.decoded.b).to eq(png(width: 400, height: 88))
+    end
+
+    it "envia com a inicial quando o arquivo do logo sumiu" do
+      save_logo(png)
+      org.logo.blob.service.delete(org.logo.key)
+      expect(build(enqueue).html_part.decoded).to include(">#{org.name.first.upcase}</td>").and(satisfy { !_1.include?("<img") })
+    end
+  end
 end

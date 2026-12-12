@@ -78,6 +78,25 @@ Mesmas regras: `organization_id NOT NULL`, FK composta e índices iniciados por 
 
 Custos em micro-dólares (US$ × 10⁶); 1 crédito = US$ 0,01 (`AiRequest::MICROS_PER_CREDIT`). O pedido não guarda o prompt nem o contexto enviado, só o resumo (`input_digest`) e o resultado.
 
-## Próximas sprints
+## Sprint 7 — Privacidade, planos e RLS
 
-O modelo completo da especificação (CRM, campanhas, comunicação, IA, billing) entra por sprint, sempre com `organization_id NOT NULL`, índices iniciados por `organization_id` e FKs compostas quando uma linha referencia outra da mesma organização.
+| Tabela | Principais colunas | Índices / restrições |
+|---|---|---|
+| `privacy_requests` | `kind` (access/information/correction/deletion/opposition), `status` (open/in_progress/completed/rejected), `subject_name`, `subject_email`, `subject_phone`, `received_at`, `received_via`, `due_on`, `identity_verified_at`, `identity_verified_by_id`, `contact_ids` (uuid[]), `notes`, `response`, `rejection_reason`, `completed_at`, `completed_by_id`, `created_by_id`, `report_expires_at` | por situação e prazo, por tipo, por conclusão (retenção); checks de tipo e situação; arquivos do relatório no Active Storage |
+| `privacy_incidents` | `title`, `description`, `detected_at`, `occurred_at`, `data_categories` (text[]), `affected_subjects`, `risk_level` (low/relevant), `containment`, `status` (open/contained/closed), `notification_due_on`, `anpd_notified_at`, `subjects_notified_at`, `closed_at`, `created_by_id` | por situação e detecção; checks de risco e situação |
+| `contacts.anonymized_at` | quando o contato foi anonimizado | contato anonimizado não edita, não exporta e não entra em campanha |
+| `suppressions.address_digest` | HMAC-SHA256 do endereço, com chave por organização | único `(organization_id, channel, address_digest)`; `address` passa a poder ser nulo (um dos dois é obrigatório); motivo novo `erasure` |
+| `organizations.plan` | pilot/starter/growth/business/enterprise | padrão `pilot`; check com os mesmos valores de `app/models/plan.rb` |
+| `organizations.settings["retention"]` | `ai_results_days`, `message_bodies_months`, `inactive_contacts_months` | sem coluna nova; faixas validadas no serviço |
+| `messages` (índice `index_messages_outbound_by_month`) | — | conta as mensagens enviadas no mês (limite do plano) |
+
+**Row Level Security** (ADR-035): toda tabela com `organization_id` tem a política `tenant_isolation`, que compara com a sessão do banco (`app.organization_id`) ou libera com `app.all_organizations = 'on'` (`ActsAsTenant.without_tenant`). As políticas **não** aparecem no `schema.rb`: são instaladas ao fim de `db:migrate` e `db:schema:load`. Dono das tabelas e superusuário não estão sujeitos a elas; a aplicação usa o papel `salesflow_app`. Para consultar à mão como a aplicação:
+
+```sql
+SET ROLE salesflow_app;
+SELECT set_config('app.organization_id', '<uuid da organização>', false);
+```
+
+## Próximas tabelas
+
+Toda tabela nova de organização nasce com `organization_id NOT NULL`, índices iniciados por `organization_id` e FKs compostas quando uma linha referencia outra da mesma organização. Se tiver dado pessoal, entra em `Privacy::AnonymizeSubject`.

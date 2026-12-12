@@ -18,6 +18,7 @@ module Crm
     private
 
     def before_save
+      Plans::Limits.current.check_lead! if @record.new_record?
       assign_owner
       resolve_references
       @record.company = create_company(@attributes[:company]) if @attributes[:company].present?

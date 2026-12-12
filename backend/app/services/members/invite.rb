@@ -15,6 +15,7 @@ module Members
 
       invitation = transaction do
         close_expired_invitation!
+        Plans::Limits.current.check!(:members)
         invitation = Invitation.create!(email: @email, role: role, invited_by: @actor.user)
         AuditLog.record!("invitation.created", auditable: invitation,
           changeset: { email: @email, role: role.key })

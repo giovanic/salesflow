@@ -8,7 +8,7 @@ export function Tabs<T extends string>({ value, onChange, items, label }: {
   label: string
 }) {
   return (
-    <div role="group" aria-label={label} className="flex gap-1 border-b border-slate-200 px-3">
+    <div role="group" aria-label={label} className="flex gap-1 overflow-x-auto overflow-y-hidden border-b border-slate-200 px-3 whitespace-nowrap">
       {items.map((item) => (
         <button
           key={item.value}

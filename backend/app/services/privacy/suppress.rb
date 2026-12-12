@@ -34,7 +34,7 @@ module Privacy
     private
 
     def find_or_create
-      existing = Suppression.find_by(channel: @channel, address: @address)
+      existing = find_existing
       return existing if existing
 
       # Savepoint: se outro processo gravou o mesmo endereço agora, só esta parte é desfeita.
@@ -48,7 +48,14 @@ module Privacy
       end
       suppression
     rescue ActiveRecord::RecordNotUnique
-      Suppression.find_by!(channel: @channel, address: @address)
+      find_existing || raise
+    end
+
+    # Pelo endereço ou pelo resumo: o endereço já anonimizado continua contando como suprimido.
+    def find_existing
+      digest = Privacy::AddressDigest.call(ActsAsTenant.current_tenant&.id, @channel, @address)
+      scope = Suppression.where(channel: @channel)
+      scope.find_by(address: @address) || (digest && scope.find_by(address_digest: digest))
     end
 
     def matching_contacts

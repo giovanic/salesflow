@@ -1,6 +1,6 @@
 import {
   ArrowRightLeft, BarChart3, Bot, Building2, CalendarCheck, CalendarDays, CheckCircle2, ClipboardList, Copy, Download,
-  Eye, FileSpreadsheet, Filter, Gauge, History, Inbox, KeyRound, Kanban, ListChecks, ListOrdered, Lock, Mail,
+  Eye, FileSpreadsheet, Filter, Gauge, History, Image, Inbox, KeyRound, Kanban, ListChecks, ListOrdered, Lock, Mail,
   MessageCircle, MousePointerClick, Pause, Phone, Plug, Search, Send, Settings, ShieldCheck, Sparkles, Tags,
   Target, ThumbsUp, Timer, Upload, UserPlus, Users, UsersRound, Workflow, type LucideIcon,
 } from 'lucide-react'
@@ -668,6 +668,7 @@ export const tutorials: Tutorial[] = [
         items: [
           { icon: Building2, text: 'Nome, CNPJ, segmento e porte.' },
           { icon: CalendarDays, text: 'O fuso horário vale para janelas de envio, reuniões e relatórios.' },
+          { icon: Image, text: 'O logo aparece na assinatura dos e-mails enviados aos contatos.' },
         ],
       },
       {
@@ -770,28 +771,96 @@ export const tutorials: Tutorial[] = [
   },
   {
     path: '/configuracoes/privacidade',
-    title: 'Privacidade e descadastros',
+    title: 'Privacidade (LGPD)',
+    steps: [
+      {
+        title: 'Solicitações de titulares',
+        items: [
+          { icon: UserPlus, text: 'Registre aqui o pedido de quem quer ver, corrigir ou apagar os próprios dados.' },
+          { icon: Timer, text: 'O prazo é de 15 dias a partir do recebimento; o menu mostra quantas faltam atender.' },
+        ],
+      },
+      {
+        title: 'Incidentes',
+        items: [
+          { icon: ClipboardList, text: 'Registre todo vazamento, perda ou acesso indevido, mesmo de risco baixo.' },
+          { icon: ShieldCheck, text: 'Risco relevante exige avisar a ANPD e os titulares em 3 dias úteis.' },
+        ],
+      },
+      {
+        title: 'Retenção',
+        items: [
+          { icon: History, text: 'Define por quanto tempo cada dado fica guardado; o que vence é apagado de madrugada.' },
+          { icon: Eye, text: 'A prévia mostra quanto seria apagado hoje, antes de salvar.' },
+        ],
+      },
+      {
+        title: 'Descadastros',
+        items: [
+          { icon: Lock, text: 'Endereços que não recebem mensagens, mesmo se o contato for importado de novo.' },
+          { icon: Mail, text: 'Entram pelo link do e-mail, e-mail que voltou, "SAIR" no WhatsApp ou à mão.' },
+          { icon: Phone, text: 'Também por "Pediu para não ligar" numa ligação.' },
+        ],
+        text: 'Remover um endereço exige motivo e fica na auditoria.',
+      },
+    ],
+  },
+  {
+    path: '/configuracoes/privacidade/solicitacoes/:id',
+    title: 'Atender uma solicitação',
+    steps: [
+      {
+        title: 'Identidade',
+        items: [
+          { icon: ShieldCheck, text: 'Confirme que quem pediu é mesmo o titular. Os outros passos só abrem depois.' },
+          { icon: Lock, text: 'Na dúvida, rejeite com o motivo "identidade não confirmada".' },
+        ],
+      },
+      {
+        title: 'Contatos',
+        items: [
+          { icon: Search, text: 'O sistema procura pelo e-mail e pelo telefone; marque os que são da pessoa.' },
+        ],
+      },
+      {
+        title: 'Ação',
+        items: [
+          { icon: Download, text: 'Acesso: gera um relatório com tudo o que há sobre a pessoa, disponível por 7 dias.' },
+          { icon: UsersRound, text: 'Exclusão: anonimiza os dados. Não dá para desfazer.' },
+          { icon: Pause, text: 'Não ser contatada: bloqueia e-mail, WhatsApp e ligação.' },
+        ],
+      },
+      {
+        title: 'Resposta',
+        items: [
+          { icon: Send, text: 'Responda ao titular pelo canal em que ele pediu; o SalesFlow não envia nada.' },
+          { icon: CheckCircle2, text: 'Registre o que foi respondido e conclua.' },
+        ],
+      },
+    ],
+  },
+  {
+    path: '/configuracoes/plano',
+    title: 'Plano e uso',
     steps: [
       {
         title: 'Para que serve',
         items: [
-          { icon: ShieldCheck, text: 'A lista de endereços que não recebem mensagens, por canal.' },
-          { icon: Lock, text: 'Vale mesmo se o contato for excluído e importado de novo.' },
+          { icon: Gauge, text: 'Mostra quanto do plano a organização já usa: pessoas, leads, campanhas, mensagens, integrações e IA.' },
         ],
       },
       {
-        title: 'Como entram',
+        title: 'Ao chegar no limite',
         items: [
-          { icon: Mail, text: 'Link de descadastro do e-mail e e-mail que voltou.' },
-          { icon: MessageCircle, text: '"SAIR" no WhatsApp.' },
-          { icon: Phone, text: '"Pediu para não ligar" numa ligação.' },
-          { icon: UserPlus, text: 'Inclusão manual, com nota.' },
+          { icon: UserPlus, text: 'Convites, leads, campanhas e integrações novos param; o que já existe continua funcionando.' },
+          { icon: Sparkles, text: 'Mensagens e créditos de IA voltam no começo do mês; até lá, as cadências esperam.' },
         ],
       },
       {
-        title: 'Remover',
+        title: 'Para liberar espaço',
         items: [
-          { icon: History, text: 'Exige um motivo e fica na auditoria.' },
+          { icon: Users, text: 'Revogue convites parados, suspenda quem saiu do time ou encerre campanhas antigas.' },
+          { icon: MessageCircle, text: 'Ou fale com o time do SalesFlow para mudar de plano.' },
         ],
       },
     ],

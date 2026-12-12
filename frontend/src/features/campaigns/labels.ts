@@ -26,6 +26,7 @@ export const stopReasons: Record<StopReason, string> = {
   manual: 'Encerrada manualmente',
   campaign_finished: 'Campanha encerrada',
   contact_missing: 'Sem contato',
+  privacy: 'Titular anonimizado (LGPD)',
 }
 
 /** Motivos da prévia de inclusão, no plural ("12 já estão em outra cadência"). */

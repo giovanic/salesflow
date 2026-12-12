@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Link } from 'react-router'
 import { Contact as ContactIcon, Plus } from 'lucide-react'
-import { Alert, Button, Card, EmptyState, PageHeader, PageLoader, Pagination, Table, Td, Th } from '@/components/ui'
+import { Alert, Badge, Button, Card, EmptyState, PageHeader, PageLoader, Pagination, Table, Td, Th } from '@/components/ui'
 import { useSession } from '@/features/auth/session'
 import { useContacts, useTags } from '../api'
 import { ExportButton } from '../components/ExportButton'
@@ -57,6 +57,7 @@ export function ContactsPage() {
                   <tr key={contact.id} className="hover:bg-slate-50">
                     <Td>
                       <Link to={`/contatos/${contact.id}`} className="font-medium text-slate-900 hover:text-brand-700">{contact.name}</Link>
+                      {contact.anonymized_at && <> <Badge>Anonimizado</Badge></>}
                       <p className="text-xs text-slate-500">{[contact.job_title, contact.email].filter(Boolean).join(' · ')}</p>
                     </Td>
                     <Td>{contact.company ? <Link to={`/empresas/${contact.company.id}`} className="hover:text-brand-700">{contact.company.name}</Link> : '—'}</Td>

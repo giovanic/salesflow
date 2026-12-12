@@ -16,3 +16,9 @@ ai_sweep:
   class: "Ai::SweepJob"
   queue: low
   description: "AI Copilot: pedidos presos há mais de 5 min viram falha e liberam a reserva"
+
+privacy_retention:
+  cron: "0 3 * * *"
+  class: "Privacy::RetentionScheduleJob"
+  queue: low
+  description: "LGPD: aplica os prazos de retenção em cada organização ativa"

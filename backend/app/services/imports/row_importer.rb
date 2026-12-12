@@ -150,6 +150,7 @@ module Imports
 
     def create_lead(contact, company, attributes, tags)
       attributes = attributes.merge(auto_assigned_owner) if attributes[:owner_id].nil? && @import.option(:auto_assign)
+      Plans::Limits.current.check_lead!
       lead = Lead.new(contact: contact, company: company, pipeline_stage: entry_stage, source: @source,
         created_by: Current.user, **attributes)
       lead.save!

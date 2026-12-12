@@ -21,6 +21,8 @@ module Api
         invitation = find_invitation
         authorize invitation
         raise ApplicationError::Conflict, "Convite já aceito ou revogado" if invitation.accepted_at || invitation.revoked_at
+        # Reenviar um vencido volta a ocupar uma vaga do plano.
+        Invitation.transaction { Plans::Limits.current.check!(:members) } unless invitation.pending?
 
         InvitationDeliveryJob.perform_later(invitation.organization_id, invitation.id)
         AuditLog.record!("invitation.resent", auditable: invitation)

@@ -1,5 +1,5 @@
 import {
-  BarChart3, Building2, CalendarDays, Contact, FileSpreadsheet, Inbox, Kanban, LayoutDashboard, ListOrdered, Megaphone,
+  BarChart3, Building2, CalendarDays, Contact, FileSpreadsheet, Gauge, Inbox, Kanban, LayoutDashboard, ListOrdered, Megaphone,
   Plug, Settings, ShieldCheck, Sparkles, Users, UsersRound, Workflow, type LucideIcon,
 } from 'lucide-react'
 
@@ -45,8 +45,9 @@ export const settingsNavigation: NavItem[] = [
   { to: '/configuracoes/membros', label: 'Membros e convites', icon: Users, permission: 'members.read' },
   { to: '/configuracoes/funcoes', label: 'Funções e permissões', icon: UsersRound, permission: 'members.read' },
   { to: '/configuracoes/pipeline', label: 'Pipeline e tags', icon: ListOrdered, permission: 'crm.configure' },
-  { to: '/configuracoes/privacidade', label: 'Privacidade e descadastros', icon: ShieldCheck, permission: 'privacy.manage' },
+  { to: '/configuracoes/privacidade', label: 'Privacidade (LGPD)', icon: ShieldCheck, permission: 'privacy.manage' },
   { to: '/configuracoes/ia', label: 'Inteligência artificial', icon: Sparkles, permission: 'organization.manage' },
+  { to: '/configuracoes/plano', label: 'Plano e uso', icon: Gauge, permission: 'billing.manage' },
   { to: '/configuracoes/auditoria', label: 'Auditoria', icon: Settings, permission: 'audit_logs.read' },
 ]
 

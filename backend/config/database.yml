@@ -3,6 +3,10 @@ default: &default
   adapter: postgresql
   encoding: unicode
   url: <%= ENV.fetch("DATABASE_URL", "postgres://salesflow:salesflow@localhost:5434") %>
+  # Papel sem privilégio de dono, sujeito ao isolamento por organização no banco (lib/row_level_security.rb).
+  # Vazio nas migrations e nos seeds, que rodam como dono.
+  variables:
+    role: <%= ENV["DATABASE_ROLE"].presence &.to_json || "~" %>
   pool: <%= ENV.fetch("RAILS_MAX_THREADS") { 5 } %>
 
 development:

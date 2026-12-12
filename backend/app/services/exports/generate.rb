@@ -37,6 +37,7 @@ module Exports
     def scope
       model = MODELS.fetch(@export.resource)
       base = Pundit.policy_scope!(@context, model)
+      base = base.identified if model == Contact
       QUERIES.fetch(@export.resource).call(base, @export.filters, user: @context.user)
         .except(:order).includes(*@definition[:includes])
     end

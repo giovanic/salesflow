@@ -129,7 +129,7 @@ function ActivityItem({ activity }: { activity: Activity }) {
 
   return (
     <li className="flex gap-3 px-5 py-4">
-      <div className="mt-0.5 rounded-full bg-slate-100 p-1.5 text-slate-500"><Icon className="size-4" aria-hidden="true" /></div>
+      <div className="mt-0.5 self-start rounded-full bg-slate-100 p-1.5 text-slate-500"><Icon className="size-4" aria-hidden="true" /></div>
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-baseline gap-x-2">
           {task && activity.mine ? (

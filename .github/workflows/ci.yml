@@ -36,8 +36,9 @@ jobs:
           bundler-cache: true
       - name: Banco de testes
         run: bin/rails db:create db:schema:load
+      # Como em produção: papel restrito, sujeito ao isolamento por organização no banco (RLS).
       - name: RSpec
-        run: bundle exec rspec
+        run: DATABASE_ROLE=salesflow_app bundle exec rspec
       - name: OpenAPI atualizada
         run: OPENAPI=1 bundle exec rspec spec/requests && git diff --exit-code doc/openapi.yaml
       - name: RuboCop

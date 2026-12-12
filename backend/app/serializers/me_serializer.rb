@@ -8,7 +8,7 @@ class MeSerializer < ApplicationSerializer
         { id: m.organization.id, name: m.organization.name, slug: m.organization.slug,
           role: { key: m.role.key, name: m.role.name } }
       end,
-      current_organization: OrganizationSerializer.one(membership&.organization),
+      current_organization: current_organization(membership),
       membership: membership && {
         id: membership.id,
         role: { id: membership.role.id, key: membership.role.key, name: membership.role.name },
@@ -19,6 +19,18 @@ class MeSerializer < ApplicationSerializer
   end
 
   private
+
+  def current_organization(membership)
+    data = OrganizationSerializer.one(membership&.organization)
+    return data unless membership&.can?("privacy.manage")
+
+    data.merge(privacy_requests_pending: privacy_requests_pending(membership.organization))
+  end
+
+  # Solicitações de titulares a atender (contador ao lado de Privacidade nas configurações).
+  def privacy_requests_pending(organization)
+    ActsAsTenant.with_tenant(organization) { PrivacyRequest.pending.count }
+  end
 
   # Mensagens não lidas nas conversas abertas que a pessoa vê (contador do menu).
   def inbox_unread(membership)

@@ -2,7 +2,7 @@
 # WhatsApp). Vale pelo endereço normalizado dentro da organização, inclusive para contatos criados depois.
 class Suppression < ApplicationRecord
   CHANNELS = ContactConsent::CHANNELS
-  REASONS = %w[unsubscribed bounced complained manual whatsapp_opt_out].freeze
+  REASONS = %w[unsubscribed bounced complained manual whatsapp_opt_out erasure].freeze
 
   acts_as_tenant :organization
 
@@ -10,7 +10,11 @@ class Suppression < ApplicationRecord
 
   validates :channel, inclusion: { in: CHANNELS }
   validates :reason, inclusion: { in: REASONS }
-  validates :address, presence: true, uniqueness: { scope: %i[organization_id channel] }
+  validates :address, uniqueness: { scope: %i[organization_id channel] }, allow_nil: true
+  validates :address_digest, uniqueness: { scope: %i[organization_id channel] }, allow_nil: true
+  validate :address_or_digest_present
+
+  before_validation :store_address_digest
   validates :notes, length: { maximum: 500 }
 
   scope :search, ->(term) { where("suppressions.address ILIKE ?", "%#{sanitize_sql_like(term.to_s.strip.downcase)}%") }
@@ -23,7 +27,25 @@ class Suppression < ApplicationRecord
     end
   end
 
+  # Vale pelo endereço ou pelo resumo dele (supressão anonimizada não guarda o endereço).
   def self.suppressed?(channel, address)
-    address.present? && exists?(channel: channel, address: address)
+    return false if address.blank?
+
+    digest = Privacy::AddressDigest.call(ActsAsTenant.current_tenant&.id, channel, address)
+    exists?(channel: channel, address: address) || (digest.present? && exists?(channel: channel, address_digest: digest))
+  end
+
+  def anonymized? = address.nil?
+
+  private
+
+  def store_address_digest
+    return if address.blank?
+
+    self.address_digest = Privacy::AddressDigest.call(organization_id, channel, address) || address_digest
+  end
+
+  def address_or_digest_present
+    errors.add(:address, :blank) if address.blank? && address_digest.blank?
   end
 end

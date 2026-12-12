@@ -4,7 +4,7 @@
 class CadenceEnrollment < ApplicationRecord
   STATUSES = %w[active paused completed stopped].freeze
   RUNNING = %w[active paused].freeze
-  STOP_REASONS = %w[replied meeting_booked lead_closed opted_out bounced manual campaign_finished contact_missing].freeze
+  STOP_REASONS = %w[replied meeting_booked lead_closed opted_out bounced manual campaign_finished contact_missing privacy].freeze
 
   acts_as_tenant :organization
 

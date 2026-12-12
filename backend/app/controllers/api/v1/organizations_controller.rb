@@ -3,7 +3,9 @@ module Api
     class OrganizationsController < ApplicationController
       def index
         skip_authorization # lista apenas as organizações do próprio usuário
-        render_data(Current.user.memberships_across_organizations.map { |m| OrganizationSerializer.one(m.organization) })
+        organizations = Current.user.memberships_across_organizations.map(&:organization)
+        ActiveRecord::Associations::Preloader.new(records: organizations, associations: :logo_attachment).call
+        render_data(organizations.map { |organization| OrganizationSerializer.one(organization) })
       end
 
       def create

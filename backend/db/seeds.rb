@@ -1,5 +1,9 @@
 # Dados de desenvolvimento. Idempotente: pode rodar várias vezes.
-abort "Seeds de desenvolvimento não rodam em produção" if Rails.env.production? || Rails.env.staging?
+# `return` e não `abort`: o `db:prepare` da primeira implantação chama este arquivo num banco recém-criado.
+if Rails.env.production? || Rails.env.staging?
+  puts "Seeds de desenvolvimento não rodam em produção"
+  return
+end
 
 PASSWORD = "salesflow-dev-123".freeze
 
@@ -307,6 +311,48 @@ ActsAsTenant.with_tenant(organization) do
         feedback_comment: rating == "not_useful" ? comments[random.rand(comments.size)] : nil)
     end
     request.update_columns(applied_at: at + 10.minutes, applied_action: feature) if random.rand < 0.4
+  end
+end
+
+# Privacidade de exemplo (Sprint 7): seis solicitações em situações variadas (uma atrasada, uma com o titular já
+# anonimizado) e dois incidentes, um deles de risco relevante ainda sem comunicação.
+ActsAsTenant.with_tenant(organization) do
+  next if PrivacyRequest.exists?
+
+  contacts = Contact.identified.where(source: "Seed").where.not(email: nil).order(:created_at, :id).last(5)
+  now = Time.current
+  Current.set(user: User.find_by!(email: "admin@salesflow.dev")) do
+    request = lambda do |kind, contact, days_ago, via: "email", identity: true|
+      travel_to_seed(now - days_ago.days) do
+        created = Privacy::SaveRequest.create(kind: kind, subject_name: contact&.name || "Paulo Sem Cadastro",
+          subject_email: contact&.email || "paulo@exemplo-seed.com.br", received_at: Time.current, received_via: via)
+        Privacy::SaveRequest.verify_identity(created) if identity
+        Privacy::SaveRequest.select_contacts(created, [ contact.id ]) if identity && contact
+        created
+      end
+    end
+
+    request.call("access", contacts[0], 2, identity: false)
+    request.call("deletion", contacts[1], 5, via: "form")
+    request.call("correction", contacts[2], 20, via: "phone")
+    request.call("information", contacts[3], 11)
+    Privacy::SaveRequest.reject(request.call("access", nil, 30, identity: false), reason: "Identidade não confirmada")
+    erased = request.call("deletion", contacts[4], 25)
+    Privacy::SaveRequest.anonymize(erased, confirmation: contacts[4].name)
+    Privacy::SaveRequest.complete(erased, response: "Dados apagados e endereço bloqueado para novos contatos.")
+
+    Privacy::SaveIncident.call(incident: PrivacyIncident.new, attributes: {
+      title: "Planilha de leads enviada ao destinatário errado", detected_at: now - 1.day, occurred_at: now - 2.days,
+      description: "Um e-mail com a exportação de leads foi enviado para um endereço de fora da empresa.",
+      data_categories: %w[identification contact], affected_subjects: 120, risk_level: "relevant", status: "contained",
+      containment: "Pedimos a exclusão da mensagem e revisamos quem pode exportar."
+    })
+    Privacy::SaveIncident.call(incident: PrivacyIncident.new, attributes: {
+      title: "Notebook extraviado, com disco criptografado", detected_at: now - 40.days,
+      description: "Notebook de um vendedor perdido no transporte. O disco é criptografado e a sessão foi encerrada.",
+      data_categories: %w[other], affected_subjects: 0, risk_level: "low", status: "closed",
+      containment: "Senha trocada e acesso revogado no mesmo dia."
+    })
   end
 end
 

@@ -38,6 +38,7 @@ module Campaigns
 
     def start
       if @campaign.draft?
+        Plans::Limits.current.check!(:campaigns)
         cadence = @campaign.cadence
         if cadence.status != "active" || cadence.steps.empty?
           raise ApplicationError::BusinessRule, "Ative a cadência (com ao menos um passo) antes de iniciar a campanha"

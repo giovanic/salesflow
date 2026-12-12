@@ -40,6 +40,11 @@ class Contact < ApplicationRecord
     where("contacts.name ILIKE :p OR contacts.email ILIKE :p OR contacts.phone ILIKE :p", p: pattern)
   }
 
+  # Titular anonimizado (LGPD): só leitura, fora de exportação, campanha e novos leads.
+  scope :identified, -> { where(anonymized_at: nil) }
+
+  def anonymized? = anonymized_at.present?
+
   def consent_for(channel) = consents.find { |consent| consent.channel == channel }
 
   private

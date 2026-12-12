@@ -54,7 +54,7 @@ export function InboxPage() {
                         </span>
                         <span className="mt-0.5 flex items-center gap-2">
                           <span className="text-xs text-slate-500">{stepKinds[conversation.channel].label}</span>
-                          {unread && <Badge tone="brand">{conversation.unread_count} não lidas</Badge>}
+                          {unread && <Badge tone="brand">{conversation.unread_count} {conversation.unread_count === 1 ? 'não lida' : 'não lidas'}</Badge>}
                         </span>
                         {conversation.preview && (
                           <span className={cn('mt-0.5 block truncate', unread ? 'text-slate-800' : 'text-slate-500')}>{conversation.preview}</span>

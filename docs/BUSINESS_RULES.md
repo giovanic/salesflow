@@ -39,7 +39,7 @@
 
 ## Auditoria
 
-Registrado: criação/alteração de organização, convites (criação, reenvio, revogação, aceite), alteração/remoção de membros, criação/alteração/exclusão de funções, cadastro, login, falha de login e troca de senha; no CRM, exclusões de empresas, contatos e leads, importações iniciadas, exportações pedidas e baixadas e mudanças no pipeline. Logs são imutáveis e guardam autor, IP, request_id e o que mudou.
+Registrado: criação/alteração de organização, convites (criação, reenvio, revogação, aceite), alteração/remoção de membros, criação/alteração/exclusão de funções, cadastro, login, falha de login e troca de senha; no CRM, exclusões de empresas, contatos e leads, importações iniciadas, exportações pedidas e baixadas e mudanças no pipeline; na privacidade, cada passo das solicitações, incidentes, prazos e execuções da retenção; e a troca de plano. Logs são imutáveis (a anonimização troca os valores pessoais por "[removido]" e a retenção apaga depois de 5 anos) e guardam autor, IP, request_id e o que mudou.
 
 ## CRM
 
@@ -126,7 +126,8 @@ Registrado: criação/alteração de organização, convites (criação, reenvio
 - Passos: e-mail, WhatsApp (sempre modelo aprovado), ligação e tarefa, cada um com espera desde o anterior. Janela de envio (dias e horário) no fuso da organização; e-mail e WhatsApp só saem dentro dela, ligação e tarefa nascem a qualquer hora com prazo na próxima abertura.
 - Variáveis: `{{contato.nome}}`, `{{contato.primeiro_nome}}`, `{{contato.cargo}}`, `{{empresa.nome}}`, `{{remetente.nome}}`, `{{remetente.assinatura}}`, com padrão opcional (`{{contato.primeiro_nome|tudo bem}}`). Variável desconhecida impede salvar.
 - Cadência usada por campanha já iniciada não muda os passos; "Duplicar" cria uma cópia em rascunho.
-- Todo e-mail leva rodapé de descadastro; sem imagem de rastreamento.
+- Todo e-mail a contato (cadência ou resposta) leva assinatura e rodapé de descadastro; sem imagem de rastreamento. A assinatura traz o logo da organização (ou a inicial dela), o nome, as linhas do campo Assinatura da caixa e o nome da organização. O nome é o de quem assina no fim do texto (quem enviou ou dono do lead) ou, sem isso, o nome de remetente da caixa; o que o texto já traz no fim não se repete.
+- O logo vai dentro do e-mail, não por link. Só PNG no servidor (a tela converte JPG e WebP e reduz); SVG não entra. Enviar e remover exige `organization.manage` e fica na auditoria.
 
 ## Campanhas e inscrições
 
@@ -168,3 +169,35 @@ Registrado: criação/alteração de organização, convites (criação, reenvio
 - **Feedback e uso**: 👍/👎 (com comentário opcional no 👎) e "usado" ficam no pedido e alimentam as taxas de útil e de uso no consumo. Não mudam nada no CRM.
 - **Consumo**: quem tem `organization.manage` ou `analytics.read_team` vê o mês da organização (créditos, reservas, por recurso e por pessoa); os demais veem só o próprio consumo e os pedidos de hoje.
 
+
+## Privacidade (Sprint 7)
+
+- Tudo exige `privacy.manage` (proprietário, administrador e gestor comercial por padrão) e vai para a auditoria.
+- **Solicitações de titulares**: acesso, informação, correção, exclusão e oposição. Prazo de 15 dias corridos a partir do recebimento; a lista ordena pelo prazo e destaca as atrasadas. Gerar relatório, anonimizar e bloquear exigem **identidade conferida**. O sistema não escreve ao titular: quem atende responde pelo canal em que recebeu e cola a resposta. Recusar exige motivo.
+- **Relatório de acesso**: gerado em segundo plano, em HTML e JSON, disponível por 7 dias.
+- **Exclusão é anonimização**, irreversível, com o nome do contato digitado para confirmar. Nome, endereços, textos, histórico e resultados da IA somem; etapa, valores, datas e pessoas ficam, então relatórios e metas não mudam. As cadências param e as mensagens na fila são canceladas.
+- A pessoa removida **continua bloqueada** em e-mail, WhatsApp e ligação, mesmo se for importada de novo. Esse bloqueio não pode ser retirado da lista.
+- **Oposição**: bloqueia todos os canais e interrompe as cadências, sem apagar o cadastro.
+- **Incidentes**: registro com risco baixo ou relevante. O relevante mostra o prazo de 3 dias úteis (sem contar feriados) até ANPD e titulares estarem marcados como avisados.
+- **Retenção**: roda sozinha todo dia. Prazos e exceções em [RETENTION.md](RETENTION.md).
+
+## Planos e limites (Sprint 7)
+
+| | Piloto | Starter | Growth | Business | Enterprise |
+|---|---|---|---|---|---|
+| Preço por mês | sem custo | R$ 197 | R$ 397 | R$ 797 | sob consulta |
+| Pessoas | 20 | 3 | 10 | 30 | sem limite |
+| Leads | 20.000 | 2.000 | 10.000 | 50.000 | sem limite |
+| Campanhas em andamento ou pausadas | 10 | 3 | 10 | 30 | sem limite |
+| Mensagens por mês | 10.000 | 2.000 | 10.000 | 40.000 | sem limite |
+| Integrações | 10 | 2 | 5 | 15 | sem limite |
+| Créditos de IA por mês | 10.000 | 500 | 1.500 | 4.000 | sem limite |
+
+Os preços vêm do PRD; os números dos limites são a primeira proposta, a confirmar com o negócio.
+
+- Toda organização começa no **Piloto**, que não aparece para quem está em outro plano. Ver plano e uso exige `billing.manage` (só o proprietário, por padrão).
+- O limite **só barra o que é novo**: convidar ou reativar pessoa, criar ou importar lead, iniciar campanha, conectar conta. Editar, pausar, retomar e responder continuam. Mudar para um plano menor não apaga nem trava nada.
+- Pessoas somam membros ativos e convites pendentes. Na importação, as linhas acima do limite entram no relatório de erros; as outras são gravadas.
+- **Mensagens esgotadas**: os passos de e-mail e WhatsApp das cadências esperam um dia e tentam de novo, até o mês virar ou o plano mudar. Responder uma conversa não é barrado, mas conta no uso.
+- **IA**: vale o menor entre o teto do plano, o teto da plataforma (`AI_MONTHLY_CREDITS_MAX`) e o limite que a organização escolheu.
+- Não há cobrança automática: o time do SalesFlow troca o plano, e a troca fica na auditoria.

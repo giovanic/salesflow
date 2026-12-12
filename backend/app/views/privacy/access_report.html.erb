@@ -1,0 +1,74 @@
+<%
+  labels = {
+    "nome" => "Nome", "email" => "E-mail", "telefone" => "Telefone", "cargo" => "Cargo", "empresa" => "Empresa",
+    "linkedin" => "LinkedIn", "anotacoes" => "Anotações", "origem" => "Origem", "base_legal" => "Base legal (LGPD)",
+    "tags" => "Tags", "cadastrado_em" => "Cadastrado em", "etapa" => "Etapa", "motivo_do_descarte" => "Motivo do descarte",
+    "criado_em" => "Criado em", "ultima_atividade_em" => "Última atividade", "data" => "Data", "tipo" => "Tipo",
+    "assunto" => "Assunto", "resultado" => "Resultado", "texto" => "Texto", "situacao" => "Situação", "local" => "Local",
+    "motivo_do_cancelamento" => "Motivo do cancelamento", "canal" => "Canal", "motivo" => "Motivo", "desde" => "Desde",
+    "registrado_em" => "Registrado em", "direcao" => "Direção", "com" => "Com quem", "finalidade" => "Finalidade"
+  }
+  table = lambda do |rows|
+    keys = rows.flat_map(&:keys).uniq
+    head = safe_join(keys.map { |key| content_tag(:th, labels.fetch(key, key)) })
+    body = safe_join(rows.map { |row| content_tag(:tr, safe_join(keys.map { |key| content_tag(:td, row[key]) })) })
+    content_tag(:table, content_tag(:thead, content_tag(:tr, head)) + content_tag(:tbody, body))
+  end
+  details = lambda do |row|
+    content_tag(:dl, safe_join(row.reject { |_, value| value.is_a?(Array) }.map { |key, value| content_tag(:dt, labels.fetch(key, key)) + content_tag(:dd, value) }))
+  end
+%><!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <title>Relatório de acesso a dados pessoais — <%= report["titular"]["nome"] %></title>
+  <style>
+    body { font: 14px/1.5 system-ui, sans-serif; color: #0f172a; max-width: 60rem; margin: 2rem auto; padding: 0 1rem; }
+    h1 { font-size: 1.5rem; margin-bottom: .25rem; }
+    h2 { font-size: 1.1rem; margin-top: 2rem; border-bottom: 1px solid #cbd5e1; padding-bottom: .25rem; }
+    h3 { font-size: 1rem; margin-bottom: .25rem; }
+    .muted { color: #475569; }
+    dl { display: grid; grid-template-columns: 12rem 1fr; gap: .25rem 1rem; margin: 0 0 1rem; }
+    dt { color: #475569; } dd { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+    table { width: 100%; border-collapse: collapse; margin-bottom: 1rem; }
+    th, td { text-align: left; vertical-align: top; padding: .4rem .5rem; border-bottom: 1px solid #e2e8f0; white-space: pre-wrap; overflow-wrap: anywhere; }
+    th { background: #f8fafc; font-weight: 600; }
+    @media print { body { margin: 0; max-width: none; } tr, dl { break-inside: avoid; } }
+  </style>
+</head>
+<body>
+  <h1>Relatório de acesso a dados pessoais</h1>
+  <p class="muted"><%= report["organizacao"] %> · gerado em <%= report["gerado_em"] %></p>
+
+  <h2>Titular</h2>
+  <%= details.call(report["titular"]) %>
+
+  <h2>Cadastro</h2>
+  <% report["contatos"].each do |contact| %>
+    <h3><%= contact["nome"] %></h3>
+    <%= details.call(contact) %>
+    <% if contact["consentimentos"].any? %>
+      <p><strong>Consentimentos</strong></p>
+      <%= table.call(contact["consentimentos"]) %>
+    <% end %>
+  <% end %>
+
+  <% { "leads" => "Oportunidades (leads)", "atividades" => "Atividades", "reunioes" => "Reuniões" }.each do |key, title| %>
+    <h2><%= title %></h2>
+    <% if report[key].any? %><%= table.call(report[key]) %><% else %><p class="muted">Nenhum registro.</p><% end %>
+  <% end %>
+
+  <h2>Conversas</h2>
+  <% if report["conversas"].empty? %><p class="muted">Nenhum registro.</p><% end %>
+  <% report["conversas"].each do |conversation| %>
+    <h3><%= [ conversation["canal"], conversation["assunto"] ].compact.join(" · ") %></h3>
+    <%= table.call(conversation["mensagens"]) if conversation["mensagens"].any? %>
+  <% end %>
+
+  <h2>Bloqueios de contato</h2>
+  <% if report["supressoes"].any? %><%= table.call(report["supressoes"]) %><% else %><p class="muted">Nenhum registro.</p><% end %>
+
+  <h2>Com quem compartilhamos</h2>
+  <%= table.call(report["compartilhamento"]) %>
+</body>
+</html>

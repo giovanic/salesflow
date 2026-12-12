@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from 'react'
 import { ArrowDown, ArrowUp } from 'lucide-react'
 import { Alert, Card, CardHeader, InputField, PageLoader, Table, Td, Th } from '@/components/ui'
-import { cn } from '@/lib/cn'
+import { UsageBar } from '@/components/UsageBar'
 import { useAiUsage } from './api'
 import { number } from './format'
 import { aiFeatureLabels, type AiUsage } from './types'
@@ -29,23 +29,6 @@ export function UsageTab() {
   )
 }
 
-function CreditBar({ used, limit }: { used: number; limit: number }) {
-  const share = limit > 0 ? Math.floor((used * 100) / limit) : 0
-  const full = share >= 100
-  const label = `${number.format(used)} de ${number.format(limit)} créditos`
-  return (
-    <div className="space-y-1">
-      <div className="flex items-baseline justify-between gap-2 text-sm tabular-nums">
-        <span className="text-slate-700">{label}</span>
-        <span className={full ? 'font-medium text-red-700' : 'text-slate-500'}>{share}%</span>
-      </div>
-      <div className="h-2 rounded-full bg-slate-100" role="progressbar" aria-valuemin={0} aria-valuemax={100}
-        aria-valuenow={Math.min(share, 100)} aria-label={label}>
-        <div className={cn('h-full rounded-full', full ? 'bg-red-500' : 'bg-brand-600')} style={{ width: `${Math.min(share, 100)}%` }} />
-      </div>
-    </div>
-  )
-}
 
 export function UsageReport({ usage }: { usage: AiUsage }) {
   const organization = usage.credit_limit != null
@@ -54,7 +37,7 @@ export function UsageReport({ usage }: { usage: AiUsage }) {
       <Card className="space-y-3 p-5">
         {organization ? (
           <>
-            <CreditBar used={usage.credits_used} limit={usage.credit_limit!} />
+            <UsageBar used={usage.credits_used} limit={usage.credit_limit!} unit="créditos" />
             {Boolean(usage.credits_reserved) && (
               <p className="text-xs text-slate-500">Mais {number.format(usage.credits_reserved!)} créditos reservados por pedidos em andamento.</p>
             )}

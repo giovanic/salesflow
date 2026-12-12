@@ -33,6 +33,8 @@ RUN bundle exec bootsnap precompile app/ lib/
 # Produção/staging: imagem enxuta, usuário sem privilégios.
 FROM base AS production
 ENV RAILS_ENV=production BUNDLE_DEPLOYMENT=1 BUNDLE_WITHOUT="development:test"
+# Servidor e Sidekiq usam o papel sujeito ao isolamento por organização (lib/row_level_security.rb).
+ENV DATABASE_ROLE=salesflow_app
 COPY --from=build /usr/local/bundle /usr/local/bundle
 COPY --from=build /app /app
 RUN groupadd --system --gid 1000 rails && \
@@ -40,6 +42,7 @@ RUN groupadd --system --gid 1000 rails && \
     chown -R rails:rails db log storage tmp
 USER 1000:1000
 EXPOSE 3000
-HEALTHCHECK --interval=30s --timeout=3s CMD curl -fsS http://localhost:3000/up || exit 1
+# O mesmo contêiner roda o Sidekiq, que não abre porta: nele basta o processo estar de pé (a fila é vista em /health/metrics).
+HEALTHCHECK --interval=30s --timeout=3s CMD grep -q sidekiq /proc/1/cmdline || curl -fsS http://localhost:3000/up || exit 1
 ENTRYPOINT ["/app/bin/docker-entrypoint"]
 CMD ["bin/rails", "server", "-b", "0.0.0.0", "-p", "3000"]

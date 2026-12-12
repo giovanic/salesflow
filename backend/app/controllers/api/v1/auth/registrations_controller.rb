@@ -4,7 +4,8 @@ module Api
       class RegistrationsController < ApplicationController
         allow_unauthenticated_access
         skip_after_action :verify_authorized
-        rate_limit to: 10, within: 1.hour, only: :create, with: -> { render_rate_limited }
+        # Por IP: um time inteiro aceitando convites sai pela mesma rede do escritório.
+        rate_limit to: 60, within: 1.hour, only: :create, with: -> { render_rate_limited }
 
         def create
           user = Identity::SignUp.call(**params.permit(:name, :email, :password).to_h.symbolize_keys

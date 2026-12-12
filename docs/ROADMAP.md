@@ -8,7 +8,7 @@
 | 4 — Communications | Campanhas, cadências (motor Sidekiq com idempotência, horários, interrupções), e-mail, WhatsApp Cloud API, ligações, webhooks, caixa de entrada, supressão/consentimento, Transactional Outbox | **Concluída** (ver abaixo) |
 | 5 — AI Intelligence | Copilot (resumo, e-mail, qualificação, próxima ação, análise, insights, preparação de reunião), uso/limites, feedback | **Concluída** (ver abaixo) |
 | 6 — Tutoriais | Tutorial em passos em cada tela do app, aberto pelo "?" no topo | **Concluída** (ver abaixo) |
-| 7 — Production Ready | Billing e limites, RLS, monitoramento, performance, LGPD (titulares, retenção, incidentes), documentação, pilotos | — |
+| 7 — Production Ready | 7.1 LGPD (titulares, retenção, incidentes) · 7.2 RLS, monitoramento, desempenho, arquivos em S3 · 7.3 planos e limites · 7.4 operação e guia do piloto | **Concluída**, sem cobrança automática (ver abaixo) |
 
 O cronograma é estimativa e será reavaliado ao fim de cada sprint e após a análise das integrações externas.
 
@@ -82,7 +82,7 @@ Limitações conhecidas: a caixa de entrada atualiza a cada 30 s (sem push); um 
 - Seeds com a IA ligada e 150 pedidos dos últimos 30 dias, de 14 pessoas e dos 8 recursos, com feedback e uso em parte deles.
 - E2E (uma pessoa, para a suíte caber no limite de cadastros por IP): liga a IA (sem aceite não salva) → resumo e próxima ação na ficha, 👍 e o registro de ligação sugerido aberto → na caixa de entrada analisa, pede a resposta, usa e envia → prepara a reunião → gera insights → consumo por recurso e por pessoa em `/configuracoes/ia`. Os papéis (SDR, executivo, leitor, gestor) ficam nos specs de request e no Vitest.
 
-Limitações conhecidas: sem streaming (o resultado aparece inteiro quando fica pronto, com consulta a cada 1,5 s); resultados são por pessoa (um colega não vê o resumo que outro gerou); sem retenção automática dos pedidos até a Sprint 7; os preços por modelo ficam em `config/ai.yml` e precisam acompanhar a tabela do provedor.
+Limitações conhecidas: sem streaming (o resultado aparece inteiro quando fica pronto, com consulta a cada 1,5 s); resultados são por pessoa (um colega não vê o resumo que outro gerou); os preços por modelo ficam em `config/ai.yml` e precisam acompanhar a tabela do provedor.
 
 ## Sprint 6 — entregue
 
@@ -91,6 +91,27 @@ Limitações conhecidas: sem streaming (o resultado aparece inteiro quando fica 
 - 27 telas cobertas: dashboard, leads (lista e ficha), contatos e empresas (lista e ficha), importar e exportar (lista, nova importação e importação), equipe, reuniões, relatórios, caixa de entrada, campanhas (lista e detalhe), cadências (lista e editor), integrações, AI Copilot e as 7 páginas de configurações.
 - Conteúdo num arquivo só (`frontend/src/features/tutorials/content.ts`), uma entrada por rota; um teste garante que toda tela do menu, das configurações e de detalhe tem tutorial.
 - Sem backend: nada é gravado (o tutorial não abre sozinho nem guarda quem já viu).
+
+## Sprint 7 — entregue
+
+**7.1 LGPD** (`/configuracoes/privacidade`)
+- Solicitações de titulares com prazo de 15 dias: identidade → localizar contatos → relatório de acesso, anonimização ou bloqueio → resposta. Também pelo botão "Solicitação LGPD" na ficha do contato.
+- Anonimização em todas as tabelas, mantendo os números, e bloqueio do endereço por resumo: nem reimportada a pessoa volta a receber mensagem.
+- Retenção diária com prazos fixos e três configuráveis, com prévia; registro de incidentes com o prazo legal; plano de resposta da plataforma.
+
+**7.2 Endurecimento**
+- Row Level Security no PostgreSQL, com a suíte inteira rodando sob o papel restrito no CI.
+- `GET /health/metrics` com alertas, erros em log estruturado, arquivos em S3 ou compatível.
+- Medição com 50 mil leads: rota mais lenta em 0,36 s. Nada precisou de otimização.
+- Defeitos antigos corrigidos: `/health/ready` sempre respondia "ok"; o primeiro deploy abortava no seed; o nginx recusava planilhas acima de 1 MB; o contêiner do Sidekiq ficava "unhealthy"; um time na mesma rede era barrado no cadastro.
+
+**7.3 Planos e limites** (`/configuracoes/plano`)
+- Piloto, Starter, Growth, Business e Enterprise, com os seis limites do PRD e o uso de cada um. O limite só barra o que é novo.
+
+**7.4 Operação e pilotos**
+- [OPERATIONS.md](OPERATIONS.md) e [PILOT_GUIDE.md](PILOT_GUIDE.md).
+
+Limitações conhecidas: sem cobrança, nota fiscal nem troca de plano pela tela; números dos limites a confirmar com o negócio; plano de incidentes sem revisão jurídica e sem nomes; prazo de incidente não desconta feriados; sem rotina para apagar uma organização inteira; sem serviço de erros; sem teste de carga com muitas pessoas ao mesmo tempo nem teste de invasão; integrações reais de e-mail, WhatsApp e IA ainda não testadas com contas de verdade.
 
 ## Testes críticos — cobertura
 
@@ -104,3 +125,4 @@ Limitações conhecidas: sem streaming (o resultado aparece inteiro quando fica 
 | 6 | Falha de provedor tratada | ✅ falha temporária com espera crescente, permanente sem nova tentativa, credencial recusada segura a fila |
 | 7 | IA não executa ação não autorizada | ✅ `spec/requests/critical/ai_spec.rb` (os oito recursos com sugestões agressivas e mensagem com instruções não mudam o CRM; negação por permissão, IA desligada e limite) + isolamento |
 | 8 | Job não roda com organização errada | ✅ `TenantJob` |
+| 9 | Titular anonimizado não recebe mensagem, nem importado de novo, e os relatórios não mudam | ✅ `spec/requests/critical/privacy_spec.rb` + E2E |

@@ -10,6 +10,7 @@ class ContactSerializer < ApplicationSerializer
       linkedin_url: record.linkedin_url, notes: record.notes, source: record.source,
       legal_basis: record.legal_basis, company: CompanySerializer.ref(record.company),
       tags: TagSerializer.refs(record.tags), leads_count: context[:leads_count]&.fetch(record.id, 0),
+      anonymized_at: time(record.anonymized_at),
       created_at: time(record.created_at), updated_at: time(record.updated_at)
     }.compact
     context[:detail] ? json.merge(privacy) : json

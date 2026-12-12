@@ -52,6 +52,30 @@ RSpec.describe "Supressões (descadastros)", type: :request do
       expect(response).to have_http_status(:unprocessable_content)
     end
 
+    it "não remove supressão anonimizada", openapi: false do
+      suppression = within_tenant(org) do
+        Suppression.create!(channel: "email", address: nil, reason: "erasure",
+          address_digest: Privacy::AddressDigest.call(org.id, "email", "ana@x.com"))
+      end
+
+      delete "/api/v1/suppressions/#{suppression.id}", params: { reason: "x" }, as: :json
+
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(json.dig("error", "code")).to eq("erasure_locked")
+      expect(within_tenant(org) { Suppression.exists?(suppression.id) }).to be(true)
+    end
+
+    it "lista supressão anonimizada sem endereço", openapi: false do
+      within_tenant(org) do
+        Suppression.create!(channel: "email", address: nil, reason: "erasure",
+          address_digest: Privacy::AddressDigest.call(org.id, "email", "ana@x.com"))
+      end
+
+      get "/api/v1/suppressions"
+
+      expect(data.first).to include("address" => nil, "anonymized" => true)
+    end
+
     it "não vê supressão de outra organização", openapi: false do
       foreign = within_tenant(create_organization) do
         Privacy::Suppress.call(channel: "email", address: "x@y.com", reason: "manual")

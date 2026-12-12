@@ -20,7 +20,7 @@ Consequências: logout e troca de senha revogam no servidor. Uma API pública pa
 Decisão: `sessions.current_organization_id`, trocado por `PUT /session` com validação do vínculo. Rotas não carregam o slug.
 Consequências: impossível "trocar de tenant" mudando um parâmetro. Duas abas com organizações diferentes compartilham a mesma organização ativa (aceitável no MVP; revisitar se as terceirizadoras pedirem).
 
-## ADR-004 — acts_as_tenant com `require_tenant`; RLS na Sprint 7 *(confirmar)*
+## ADR-004 — acts_as_tenant com `require_tenant`; RLS na Sprint 7 (feito: ADR-035)
 
 Contexto: a especificação pede RLS "quando aplicável". RLS exige um papel de banco sem privilégio de dono, `SET LOCAL` por transação (inclusive em jobs) e cuidado com pool de conexões.
 Decisão: na Sprint 1, isolamento por aplicação em camadas (escopo automático que **falha** sem tenant, policies, FKs compostas, `TenantJob`) e testes. RLS entra na Sprint 7, quando o volume de tabelas de negócio justifica a complexidade e dá para medir o impacto.
@@ -82,7 +82,7 @@ Consequências: a documentação não diverge da API testada. Descrições ricas
 ## ADR-016 — Permissão `crm.configure` e novas gems
 
 Decisão: configurar pipeline e tags exige `crm.configure` (administrador e gestor comercial; migration de dados adiciona às funções existentes). Gems novas: `roo` (XLSX), `csv` (saiu da biblioteca padrão no Ruby 3.4) e `rspec-openapi` (só teste). Active Storage (disco local em desenvolvimento) guarda os arquivos de importação e exportação.
-Consequências: produção precisa de um serviço de armazenamento (S3 ou compatível) configurado antes do uso real (Sprint 7).
+Consequências: produção precisa de um serviço de armazenamento (S3 ou compatível) configurado antes do uso real (ADR-037).
 
 ## ADR-017 — Distribuição automática por rodízio com trava de linha
 
@@ -153,3 +153,38 @@ Consequências: recursos caros (insights) pesam mais que rascunhos, e dois pedid
 
 Decisão: um pedido igual (mesma pessoa, recurso, registro e mesmo prompt, pelo `input_digest`) a um pronto nas últimas 24 h devolve o resultado guardado, sem custo e sem contar no limite diário. "Gerar de novo" força uma nova chamada.
 Consequências: abrir a ficha várias vezes não gasta créditos; qualquer mudança no registro muda o prompt e gera um resultado novo.
+
+## ADR-031 — Exclusão a pedido do titular é anonimização
+
+Decisão: atender a exclusão (LGPD, art. 18) apaga o dado pessoal em todas as tabelas e mantém os registros com marcador ("Titular removido #…", "[removido]"). É irreversível, exige identidade conferida e o nome digitado. A solicitação guarda quem pediu por 5 anos, como prova do atendimento.
+Consequências: relatórios, metas e funil não mudam. Toda coluna nova com dado pessoal precisa entrar em `Privacy::AnonymizeSubject`; um teste varre todas as tabelas procurando o titular e falha se algo sobrar.
+
+## ADR-032 — Bloqueio de contato por resumo do endereço
+
+Decisão: cada supressão guarda também um HMAC-SHA256 do endereço, com chave por organização derivada da `SECRET_KEY_BASE`. Na anonimização o endereço some e só o resumo fica.
+Consequências: a pessoa removida e importada de novo continua bloqueada, sem guardarmos o endereço dela. Trocar a `SECRET_KEY_BASE` invalida esses resumos: exige planejar a troca.
+
+## ADR-033 — Retenção fixa para dado técnico, configurável para dado do cliente
+
+Decisão: conteúdo de webhook, planilhas, sessões, convites e auditoria têm prazo fixo no código. Resultados da IA, texto de conversas encerradas e contatos parados têm prazo da organização; os dois últimos começam desligados, sempre com prévia do que seria atingido, e anonimizar contatos parados exige aceite.
+Consequências: o padrão nunca apaga dado comercial. Prazos em [RETENTION.md](RETENTION.md).
+
+## ADR-034 — Planos no código, sem cobrança automática
+
+Decisão: o catálogo fica em `app/models/plan.rb`, com os nomes, os preços e os seis limites do PRD (pessoas, leads, campanhas, mensagens, integrações e IA). Organizações começam no plano Piloto. O limite só barra o que é novo e devolve `plan_limit_reached`; no limite de mensagens a cadência espera. Quem troca o plano é o time do SalesFlow (`plans:set`), com registro na auditoria.
+Consequências: dá para operar pilotos já. Cobrança, nota fiscal e troca pela tela dependem de escolher um meio de pagamento. **Os números dos limites são a primeira proposta: confirmar com o negócio.**
+
+## ADR-035 — RLS ativo, com papel restrito por `SET ROLE` (fecha o ADR-004)
+
+Decisão: toda tabela com `organization_id` tem a política `tenant_isolation`. API e Sidekiq trocam para o papel `salesflow_app`; a organização ativa do `acts_as_tenant` vai para a sessão do banco antes da consulta, só quando muda. `without_tenant` libera todas, à vista no código. As políticas são instaladas por código depois de migrar ou de carregar o schema, porque o `schema.rb` não as guarda.
+Consequências: um SQL escrito à mão sem filtro não vaza dado de outra organização. Não funciona com pgbouncer em modo transação. Como o login ainda é o do dono, uma injeção de SQL poderia voltar a ele com `RESET ROLE`; um login só com o papel restrito fecha essa brecha e fica recomendado para produção.
+
+## ADR-036 — Monitoramento sem fornecedor
+
+Decisão: erros não tratados viram uma linha JSON no log, sem parâmetros, e `GET /health/metrics` (com token) resume filas, Sidekiq, atrasos e RLS, respondendo 503 quando há alerta.
+Consequências: qualquer monitor de disponibilidade serve. Sem agrupamento nem histórico de erros até alguém ligar um serviço em `config/initializers/error_reporting.rb`.
+
+## ADR-037 — Arquivos em S3 ou compatível
+
+Decisão: `ACTIVE_STORAGE_SERVICE=s3` usa a gem `aws-sdk-s3`, com tudo por variável de ambiente e `S3_ENDPOINT` para compatíveis. O bucket é privado e o download passa sempre pela API. Desenvolvimento e testes seguem no disco.
+Consequências: fecha a pendência do ADR-016. Com disco local em produção, API e Sidekiq precisam dividir o volume.

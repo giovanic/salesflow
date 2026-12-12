@@ -4,7 +4,8 @@ module Api
     class InvitationTokensController < ApplicationController
       allow_unauthenticated_access only: :show
       skip_after_action :verify_authorized
-      rate_limit to: 30, within: 10.minutes, with: -> { render_rate_limited }
+      # O token é longo e aleatório: o limite só segura varredura, sem barrar um time na mesma rede.
+      rate_limit to: 300, within: 10.minutes, with: -> { render_rate_limited }
 
       def show
         invitation = Invitation.find_by_token(params[:token])
