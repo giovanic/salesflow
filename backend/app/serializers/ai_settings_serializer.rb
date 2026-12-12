@@ -6,7 +6,7 @@ class AiSettingsSerializer < ApplicationSerializer
     {
       enabled: data[:enabled], enabled_at: data[:enabled_at],
       enabled_by: enabled_by && { id: enabled_by.id, name: enabled_by.name },
-      monthly_credit_limit: data[:monthly_credit_limit], monthly_credit_max: Ai::Config.monthly_credits_max,
+      monthly_credit_limit: data[:monthly_credit_limit], monthly_credit_max: record.monthly_credit_max,
       user_daily_limit: data[:user_daily_limit], provider: Ai::Config.provider, model: Ai::Config.model
     }
   end

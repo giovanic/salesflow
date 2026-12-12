@@ -1,6 +1,7 @@
 Rails.application.routes.draw do
   get "up" => "rails/health#show", as: :rails_health_check
   get "health/ready" => "health#show"
+  get "health/metrics" => "health#metrics"
 
   # Webhooks de provedores (sem sessão; a conta vem do token da URL).
   get "webhooks/whatsapp/:token", to: "webhooks/whatsapp#verify", as: :whatsapp_webhook
@@ -100,6 +101,7 @@ Rails.application.routes.draw do
       post "unsubscribe/:token", to: "unsubscribes#create"
 
       # AI Copilot (Sprint 5)
+      resource :plan, only: :show
       resource :ai_settings, only: %i[show update]
       get "ai_usage", to: "ai_usages#show"
       resources :ai_requests, only: %i[index show create] do
@@ -110,9 +112,17 @@ Rails.application.routes.draw do
       end
 
       # Privacidade (Sprint 7)
+      resources :privacy_incidents, only: %i[index show create update]
+      resource :retention_settings, only: %i[show update]
       resources :privacy_requests, only: %i[index show create update] do
         member do
           post :verify_identity
+          get :matches
+          put :contacts
+          post :anonymize
+          post :report
+          get :report_download
+          post :suppress
           post :complete
           post :reject
         end

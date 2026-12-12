@@ -65,7 +65,8 @@ services:
 
   backend:
     <<: *backend
-    command: bash -c "rm -f tmp/pids/server.pid && bin/rails db:prepare && bin/rails server -b 0.0.0.0 -p 3000"
+    # O banco é preparado como dono; a aplicação roda com o papel sujeito ao isolamento por organização (RLS).
+    command: bash -c "rm -f tmp/pids/server.pid && bin/rails db:prepare && DATABASE_ROLE=salesflow_app bin/rails server -b 0.0.0.0 -p 3000"
     ports:
       - "${SF_BACKEND_PORT:-3100}:3000"
     healthcheck:
@@ -76,7 +77,11 @@ services:
 
   sidekiq:
     <<: *backend
-    command: bundle exec sidekiq -C config/sidekiq.yml
+    command: bash -c "DATABASE_ROLE=salesflow_app exec bundle exec sidekiq -C config/sidekiq.yml"
+    # Depois do backend: é ele que cria o banco e o papel.
+    depends_on:
+      backend:
+        condition: service_healthy
 
   frontend:
     build:

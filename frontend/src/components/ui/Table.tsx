@@ -3,7 +3,7 @@ import { cn } from '@/lib/cn'
 
 export function Table({ className, ...props }: HTMLAttributes<HTMLTableElement>) {
   return (
-    <div className="overflow-x-auto">
+    <div className="relative overflow-x-auto">
       <table className={cn('min-w-full divide-y divide-slate-200 text-sm', className)} {...props} />
     </div>
   )
@@ -14,5 +14,7 @@ export function Th({ className, ...props }: ThHTMLAttributes<HTMLTableCellElemen
 }
 
 export function Td({ className, ...props }: TdHTMLAttributes<HTMLTableCellElement>) {
-  return <td className={cn('px-5 py-3 whitespace-nowrap text-slate-700', className)} {...props} />
+  // As duas classes juntas não funcionam: no CSS gerado, `nowrap` vem depois e ganha.
+  const wrap = className?.includes('whitespace-normal')
+  return <td className={cn('px-5 py-3 text-slate-700', !wrap && 'whitespace-nowrap', className)} {...props} />
 }

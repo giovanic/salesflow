@@ -49,7 +49,7 @@ function StagesCard() {
       ) : (
         <ol className="divide-y divide-slate-100">
           {stages.data?.map((stage, index) => (
-            <li key={stage.id} className="flex items-center gap-3 px-5 py-3">
+            <li key={stage.id} className="flex flex-wrap items-center gap-3 px-5 py-3">
               <div className="flex flex-col">
                 <button type="button" aria-label={`Subir ${stage.name}`} disabled={index === 0 || reorder.isPending} onClick={() => move(index, -1)} className="text-slate-400 hover:text-slate-700 disabled:opacity-30"><ArrowUp className="size-4" /></button>
                 <button type="button" aria-label={`Descer ${stage.name}`} disabled={index === (stages.data?.length ?? 0) - 1 || reorder.isPending} onClick={() => move(index, 1)} className="text-slate-400 hover:text-slate-700 disabled:opacity-30"><ArrowDown className="size-4" /></button>

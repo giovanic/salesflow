@@ -41,7 +41,7 @@ export function CampaignDetailPage() {
         {c.description && <span>· {c.description}</span>}
       </div>
       {stats.data && <StatsCards stats={stats.data} />}
-      <EnrollmentsCard campaignId={c.id} />
+      <EnrollmentsCard campaignId={c.id} draft={c.status === 'draft'} />
       {editing && <CampaignFormDialog campaign={c} onClose={() => setEditing(false)} />}
     </div>
   )
@@ -136,7 +136,7 @@ function StatsCards({ stats }: { stats: CampaignStats }) {
   )
 }
 
-function EnrollmentsCard({ campaignId }: { campaignId: string }) {
+function EnrollmentsCard({ campaignId, draft }: { campaignId: string; draft: boolean }) {
   const [status, setStatus] = useState('')
   const [page, setPage] = useState(1)
   const enrollments = useEnrollments({ campaign_id: campaignId, status, page, per_page: 50 })
@@ -170,7 +170,7 @@ function EnrollmentsCard({ campaignId }: { campaignId: string }) {
                     </Td>
                     <Td className="text-slate-600">
                       {step ? `${step.position}. ${stepKinds[step.kind].label}` : '—'}
-                      {step && <span className="block text-xs text-slate-500">{enrollment.next_run_at ? formatDateTime(enrollment.next_run_at) : 'aguardando tarefa'}</span>}
+                      {step && <span className="block text-xs text-slate-500">{enrollment.next_run_at ? formatDateTime(enrollment.next_run_at) : draft ? 'quando a campanha iniciar' : 'aguardando tarefa'}</span>}
                     </Td>
                     <Td className="text-slate-500">{formatDate(enrollment.created_at)}</Td>
                     <Td className="text-right"><EnrollmentActions enrollment={enrollment} /></Td>

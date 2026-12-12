@@ -42,7 +42,7 @@ module Campaigns
     end
 
     def skip_reason(lead)
-      return "no_contact" if lead.contact.nil?
+      return "no_contact" if lead.contact.nil? || lead.contact.anonymized?
       return "lead_closed" unless lead.status == "open"
       return "already_enrolled" if busy_lead_ids.include?(lead.id)
       return "not_eligible" unless eligible?(lead.contact)

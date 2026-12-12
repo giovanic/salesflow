@@ -22,6 +22,7 @@ module Channels
       merge_secrets
 
       transaction do
+        Plans::Limits.current.check!(:integrations) if new_record
         changes = audited_changes
         @account.save!
         AuditLog.record!(new_record ? "channel_account.created" : "channel_account.updated",

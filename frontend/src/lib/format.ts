@@ -4,6 +4,10 @@ const date = new Intl.DateTimeFormat('pt-BR', { dateStyle: 'medium' })
 export const formatDateTime = (iso: string) => dateTime.format(new Date(iso))
 export const formatDate = (iso: string) => date.format(new Date(iso))
 
+const day = new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short', timeZone: 'UTC' })
+/** Data sem hora (AAAA-MM-DD) → "25/12/2026", sem trocar o dia pelo fuso do navegador. */
+export const formatDay = (value: string) => day.format(new Date(`${value}T00:00:00Z`))
+
 export function initials(name: string): string {
   const parts = name.trim().split(/\s+/)
   return ((parts[0]?.[0] ?? '') + (parts.length > 1 ? (parts.at(-1)?.[0] ?? '') : '')).toUpperCase()

@@ -42,8 +42,9 @@ RSpec.describe Cadences::RunEnrollment do
   end
 
   it "passo vencido fora da janela vai para a próxima abertura no fuso da organização" do
-    _, enrollment = setup([ email_step ], send_days: [ 1, 2, 3, 4, 5 ], send_start_minute: 540, send_end_minute: 1080)
     friday_night = Time.find_zone("America/Sao_Paulo").parse("2026-12-11 20:00")
+    travel_to friday_night
+    _, enrollment = setup([ email_step ], send_days: [ 1, 2, 3, 4, 5 ], send_start_minute: 540, send_end_minute: 1080)
 
     run_enrollment(org, enrollment, now: friday_night)
 

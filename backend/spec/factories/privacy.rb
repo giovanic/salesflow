@@ -7,4 +7,10 @@ FactoryBot.define do
     received_at { Time.current }
     received_via { "email" }
   end
+
+  factory :privacy_incident do
+    title { "E-mail enviado à lista errada" }
+    detected_at { Time.current }
+    description { "Planilha com contatos enviada a um cliente." }
+  end
 end

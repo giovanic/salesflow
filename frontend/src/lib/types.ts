@@ -17,6 +17,8 @@ export type Organization = {
   auto_assign_available: boolean
   /** AI Copilot ligado na organização (Configurações › IA). */
   ai_enabled: boolean
+  /** Solicitações de titulares a atender (só com `privacy.manage`). */
+  privacy_requests_pending?: number
   created_at: string
 }
 
@@ -119,6 +121,8 @@ export type Contact = ContactRef & {
   company: CompanyRef | null
   tags: TagRef[]
   leads_count?: number
+  /** Titular anonimizado (LGPD): só leitura. */
+  anonymized_at?: string
   /** Só na ficha do contato. */
   consents?: Record<ConsentChannel, ContactConsent | null>
   suppressed?: Record<ConsentChannel, boolean>
@@ -348,12 +352,100 @@ export type ContactConsent = {
 export type Suppression = {
   id: string
   channel: ConsentChannel
-  address: string
-  reason: 'unsubscribed' | 'bounced' | 'complained' | 'manual' | 'whatsapp_opt_out'
+  /** Nulo quando o titular foi anonimizado: o bloqueio continua, sem guardar o endereço. */
+  address: string | null
+  anonymized?: boolean
+  reason: 'unsubscribed' | 'bounced' | 'complained' | 'manual' | 'whatsapp_opt_out' | 'erasure'
   notes: string | null
   created_by: PersonRef | null
   created_at: string
 }
+
+// --- Privacidade (Sprint 7) ---------------------------------------------------------------
+
+export type PrivacyRequestKind = 'access' | 'information' | 'correction' | 'deletion' | 'opposition'
+export type PrivacyRequestStatus = 'open' | 'in_progress' | 'completed' | 'rejected'
+export type PrivacyRequestChannel = 'email' | 'phone' | 'form' | 'other'
+
+export type PrivacyRequest = {
+  id: string
+  kind: PrivacyRequestKind
+  status: PrivacyRequestStatus
+  subject_name: string
+  subject_email: string | null
+  subject_phone: string | null
+  received_at: string
+  received_via: PrivacyRequestChannel
+  /** Dia (AAAA-MM-DD) no fuso da organização. */
+  due_on: string
+  overdue: boolean
+  identity_verified_at: string | null
+  identity_verified_by: PersonRef | null
+  contact_ids: string[]
+  /** Só na página da solicitação. */
+  contacts?: Array<{ id: string; name: string; anonymized: boolean }>
+  notes: string | null
+  response: string | null
+  rejection_reason: string | null
+  completed_at: string | null
+  completed_by: PersonRef | null
+  report_available: boolean
+  report_expires_at: string | null
+  created_at: string
+}
+
+export type PrivacyMatch = {
+  id: string
+  name: string
+  email: string | null
+  phone: string | null
+  company: CompanyRef | null
+  matched_by: Array<'email' | 'phone' | 'message'>
+  leads_count: number
+  conversations_count: number
+  meetings_count: number
+  activities_count: number
+}
+
+export type IncidentStatus = 'open' | 'contained' | 'closed'
+export type IncidentRisk = 'low' | 'relevant'
+export type IncidentCategory = 'identification' | 'contact' | 'communications' | 'commercial' | 'credentials' | 'other'
+
+export type PrivacyIncident = {
+  id: string
+  title: string
+  status: IncidentStatus
+  risk_level: IncidentRisk
+  detected_at: string
+  occurred_at: string | null
+  description: string
+  data_categories: IncidentCategory[]
+  affected_subjects: number | null
+  containment: string | null
+  anpd_notified_at: string | null
+  subjects_notified_at: string | null
+  notification_due_on: string
+  notification_pending: boolean
+  closed_at: string | null
+  created_by: PersonRef | null
+  created_at: string
+}
+
+export type RetentionSettings = {
+  ai_results_days: number
+  message_bodies_months: number | null
+  inactive_contacts_months: number | null
+  fixed: Array<{ key: string; label: string; period: string }>
+  /** Quanto a próxima execução apagaria, por regra. */
+  preview: Record<string, number>
+}
+
+// --- Plano (Sprint 7) ---------------------------------------------------------------------
+
+export type PlanLimit = 'members' | 'leads' | 'campaigns' | 'messages' | 'integrations' | 'ai_credits'
+/** Limites do plano; nulo = sem limite. Preço em reais por mês; nulo = sob consulta. */
+export type Plan = { key: string; label: string; price: number | null } & Record<PlanLimit, number | null>
+export type PlanUsage = { current: Plan; usage: Record<PlanLimit, number>; plans: Plan[] }
 
 export type StepKind = 'email' | 'whatsapp' | 'call' | 'task'
 
@@ -434,7 +526,7 @@ export type CampaignStats = {
 }
 
 export type EnrollmentStatus = 'active' | 'paused' | 'completed' | 'stopped'
-export type StopReason = 'replied' | 'meeting_booked' | 'lead_closed' | 'opted_out' | 'bounced' | 'manual' | 'campaign_finished' | 'contact_missing'
+export type StopReason = 'replied' | 'meeting_booked' | 'lead_closed' | 'opted_out' | 'bounced' | 'manual' | 'campaign_finished' | 'contact_missing' | 'privacy'
 
 export type CadenceEnrollment = {
   id: string

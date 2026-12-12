@@ -1,9 +1,10 @@
 import { useState } from 'react'
-import { Link, useParams } from 'react-router'
+import { Link, useNavigate, useParams } from 'react-router'
 import { Plus } from 'lucide-react'
 import { Alert, Button, Card, CardHeader, ColorBadge, PageHeader, PageLoader } from '@/components/ui'
 import { useSession } from '@/features/auth/session'
-import { formatCurrency } from '@/lib/format'
+import { RequestFormDialog } from '@/features/privacy/RequestFormDialog'
+import { formatCurrency, formatDate } from '@/lib/format'
 import { useContact, useLeads } from '../api'
 import { DeleteRecordButton } from '../components/DeleteRecordButton'
 import { DetailField, ExternalLink } from '../components/DetailField'
@@ -20,23 +21,29 @@ export function ContactDetailPage() {
   const contact = useContact(id)
   const seesLeads = canAny(['leads.read', 'leads.read_all'])
   const leads = useLeads({ contact_id: id, per_page: 50 }, seesLeads)
-  const [dialog, setDialog] = useState<'edit' | 'lead' | null>(null)
+  const navigate = useNavigate()
+  const [dialog, setDialog] = useState<'edit' | 'lead' | 'privacy' | null>(null)
 
   if (contact.isPending) return <PageLoader />
   if (contact.isError) return <Alert tone="error">Contato não encontrado.</Alert>
   const c = contact.data
-  const manage = can('contacts.manage')
+  // Contato anonimizado fica só para consulta: não há mais pessoa a quem ligar o que for escrito.
+  const manage = can('contacts.manage') && !c.anonymized_at
 
   return (
     <div className="space-y-6">
       <PageHeader
         title={c.name}
         description={<Link to="/contatos" className="hover:underline">← Contatos</Link>}
-        actions={manage && <>
-          <DeleteRecordButton resource="contacts" id={c.id} name={c.name} redirectTo="/contatos" warning="Contatos com leads não podem ser excluídos." />
-          <Button size="sm" variant="secondary" onClick={() => setDialog('edit')}>Editar</Button>
+        actions={<>
+          {can('privacy.manage') && !c.anonymized_at && <Button size="sm" variant="ghost" onClick={() => setDialog('privacy')}>Solicitação LGPD</Button>}
+          {manage && <>
+            <DeleteRecordButton resource="contacts" id={c.id} name={c.name} redirectTo="/contatos" warning="Contatos com leads não podem ser excluídos." />
+            <Button size="sm" variant="secondary" onClick={() => setDialog('edit')}>Editar</Button>
+          </>}
         </>}
       />
+      {c.anonymized_at && <Alert>Contato anonimizado em {formatDate(c.anonymized_at)}. Os dados da pessoa foram apagados e esta ficha é só para consulta.</Alert>}
       <div className="grid gap-6 lg:grid-cols-[22rem_1fr]">
         <div className="space-y-6">
           <Card className="p-5">
@@ -57,7 +64,7 @@ export function ContactDetailPage() {
 
           {seesLeads && (
             <Card>
-              <CardHeader title="Leads" actions={can('leads.manage') && <Button size="sm" variant="ghost" onClick={() => setDialog('lead')}><Plus className="size-4" aria-hidden="true" />Novo lead</Button>} />
+              <CardHeader title="Leads" actions={can('leads.manage') && !c.anonymized_at && <Button size="sm" variant="ghost" onClick={() => setDialog('lead')}><Plus className="size-4" aria-hidden="true" />Novo lead</Button>} />
               <ul className="divide-y divide-slate-100">
                 {(leads.data?.data ?? []).map((lead) => (
                   <li key={lead.id} className="flex items-center justify-between gap-2 px-5 py-3 text-sm">
@@ -73,7 +80,11 @@ export function ContactDetailPage() {
         <RecordTimeline target={{ contact_id: c.id }} resource="contacts" id={c.id} canLog={manage} />
       </div>
 
-      {dialog === 'edit' && <ContactFormDialog contact={c} onClose={() => setDialog(null)} />}
+      {dialog === 'privacy' && (
+        <RequestFormDialog subject={{ name: c.name, email: c.email, phone: c.phone }} onClose={() => setDialog(null)}
+          onSaved={(request) => navigate(`/configuracoes/privacidade/solicitacoes/${request.id}`)} />
+      )}
+      {dialog === 'edit' &&<ContactFormDialog contact={c} onClose={() => setDialog(null)} />}
       {dialog === 'lead' && <LeadFormDialog defaults={{ contact: c, company: c.company ?? undefined }} onClose={() => setDialog(null)} />}
     </div>
   )

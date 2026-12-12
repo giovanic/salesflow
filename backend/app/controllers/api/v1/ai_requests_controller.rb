@@ -14,7 +14,10 @@ module Api
         authorize AiRequest
         scope = policy_scope(AiRequest).where(params.permit(:feature, *SUBJECT_PARAMS).to_h)
         if ActiveModel::Type::Boolean.new.cast(params[:latest])
-          latest = scope.where(status: %w[pending running succeeded]).select("DISTINCT ON (ai_requests.feature) ai_requests.*")
+          # Sem resultado (retenção ou anonimização), o pedido concluído não serve mais para a ficha.
+          latest = scope.where(status: %w[pending running succeeded])
+            .where("ai_requests.status <> 'succeeded' OR ai_requests.result IS NOT NULL")
+            .select("DISTINCT ON (ai_requests.feature) ai_requests.*")
             .order("ai_requests.feature, ai_requests.created_at DESC")
           return render_data(AiRequestSerializer.many(latest))
         end

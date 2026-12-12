@@ -41,6 +41,9 @@ RSpec.describe "Solicitações de titulares (LGPD)", type: :request do
       expect(data.pluck("id")).to eq([ late.id ])
       expect(data.first["overdue"]).to be(true)
 
+      get "/api/v1/privacy_requests", params: { status: "pending" }
+      expect(data.pluck("id")).to eq([ late.id, fresh.id ])
+
       get "/api/v1/privacy_requests", params: { kind: "deletion", status: "open" }
       expect(data.pluck("id")).to eq([ fresh.id ])
       expect(json["meta"]["pagination"]).to include("total" => 1)
@@ -118,6 +121,137 @@ RSpec.describe "Solicitações de titulares (LGPD)", type: :request do
       request = make_request(status: "rejected", rejection_reason: "x")
       post "/api/v1/privacy_requests/#{request.id}/reject", params: { rejection_reason: "y" }, as: :json
       expect(response).to have_http_status(:unprocessable_content)
+    end
+
+    describe "localizar e anonimizar" do
+      let!(:contact) { within_tenant(org) { create(:contact, name: "Ana Titular", email: "ana@exemplo.com.br", phone: "11988887777") } }
+      let(:request_id) { make_request(kind: "deletion", subject_email: "ana@exemplo.com.br", subject_phone: "(11) 98888-7777").id }
+
+      it "lista os contatos que podem ser o titular" do
+        within_tenant(org) { Suppression.create!(channel: "email", address: "ana@exemplo.com.br", reason: "manual") }
+        get "/api/v1/privacy_requests/#{request_id}/matches"
+
+        expect(response).to have_http_status(:ok)
+        expect(data["suppressions_count"]).to eq(1)
+        expect(data["contacts"].sole).to include("id" => contact.id, "name" => "Ana Titular",
+          "matched_by" => %w[email phone], "leads_count" => 0, "conversations_count" => 0)
+      end
+
+      it "grava os contatos marcados e põe a solicitação em andamento" do
+        put "/api/v1/privacy_requests/#{request_id}/contacts", params: { contact_ids: [ contact.id ] }, as: :json
+        expect(response).to have_http_status(:ok)
+        expect(data).to include("contact_ids" => [ contact.id ], "status" => "in_progress",
+          "contacts" => [ { "id" => contact.id, "name" => "Ana Titular", "anonymized" => false } ])
+      end
+
+      it "recusa contato de outra organização", openapi: false do
+        foreign = within_tenant(create_organization) { create(:contact) }
+        put "/api/v1/privacy_requests/#{request_id}/contacts", params: { contact_ids: [ foreign.id ] }, as: :json
+        expect(response).to have_http_status(:unprocessable_content)
+        expect(error_code).to eq("invalid_contacts")
+      end
+
+      it "anonimiza com a identidade conferida e o nome digitado, e audita só as contagens" do
+        post "/api/v1/privacy_requests/#{request_id}/verify_identity"
+        put "/api/v1/privacy_requests/#{request_id}/contacts", params: { contact_ids: [ contact.id ] }, as: :json
+        post "/api/v1/privacy_requests/#{request_id}/anonymize", params: { confirmation: "ana titular" }, as: :json
+
+        expect(response).to have_http_status(:ok)
+        expect(data).to include("contacts" => 1, "leads" => 0, "suppressions" => 3)
+        log = within_tenant(org) { AuditLog.find_by!(action: "privacy_request.subject_anonymized") }
+        expect(log.metadata["counts"]).to include("contacts" => 1)
+        expect(log.to_json).not_to include("ana@exemplo.com.br", "Ana Titular")
+
+        get "/api/v1/contacts/#{contact.id}"
+        expect(data).to include("anonymized_at" => be_present, "name" => start_with("Titular removido"))
+        put "/api/v1/contacts/#{contact.id}", params: { name: "Ana de novo" }, as: :json
+        expect(response).to have_http_status(:forbidden)
+      end
+
+      it "exige identidade, contatos, nome certo e o tipo exclusão", openapi: false do
+        url = "/api/v1/privacy_requests/#{request_id}"
+        post "#{url}/anonymize", params: { confirmation: "Ana Titular" }, as: :json
+        expect(error_code).to eq("identity_required")
+        post "#{url}/verify_identity"
+        post "#{url}/anonymize", params: { confirmation: "Ana Titular" }, as: :json
+        expect(error_code).to eq("contacts_required")
+        put "#{url}/contacts", params: { contact_ids: [ contact.id ] }, as: :json
+        post "#{url}/anonymize", params: { confirmation: "Outra" }, as: :json
+        expect(error_code).to eq("confirmation_mismatch")
+
+        access = make_request(kind: "access", identity_verified_at: Time.current, contact_ids: [ contact.id ])
+        post "/api/v1/privacy_requests/#{access.id}/anonymize", params: { confirmation: "Ana Titular" }, as: :json
+        expect(error_code).to eq("invalid_kind")
+        expect(within_tenant(org) { contact.reload }).not_to be_anonymized
+      end
+    end
+
+    describe "relatório de acesso" do
+      let(:contact) { within_tenant(org) { create(:contact, name: "Ana Titular") } }
+      let(:request_id) { make_request(identity_verified_at: Time.current, contact_ids: [ contact.id ]).id }
+
+      it "gera em segundo plano" do
+        perform_enqueued_jobs { post "/api/v1/privacy_requests/#{request_id}/report" }
+        expect(response).to have_http_status(:accepted)
+
+        get "/api/v1/privacy_requests/#{request_id}"
+        expect(data["report_available"]).to be(true)
+        expect(Time.zone.parse(data["report_expires_at"])).to be_within(1.minute).of(7.days.from_now)
+      end
+
+      it "baixa em HTML e JSON, com auditoria", openapi: false do
+        perform_enqueued_jobs { post "/api/v1/privacy_requests/#{request_id}/report" }
+
+        get "/api/v1/privacy_requests/#{request_id}/report_download"
+        expect(response.headers["Content-Disposition"]).to include("attachment", ".html")
+        expect(response.body).to include("Ana Titular")
+        get "/api/v1/privacy_requests/#{request_id}/report_download", params: { file: "json" }
+        expect(JSON.parse(response.body)["contatos"].sole["nome"]).to eq("Ana Titular")
+        actions = within_tenant(org) { AuditLog.where("action LIKE 'privacy_request.report%'").order(:created_at).pluck(:action, :actor_id) }
+        expect(actions).to eq([ [ "privacy_request.report_generated", owner.id ], [ "privacy_request.report_downloaded", owner.id ],
+          [ "privacy_request.report_downloaded", owner.id ] ])
+      end
+
+      it "expira em 7 dias e não existe para quem não gere a privacidade", openapi: false do
+        get "/api/v1/privacy_requests/#{request_id}/report_download"
+        expect(response).to have_http_status(:gone)
+        perform_enqueued_jobs { post "/api/v1/privacy_requests/#{request_id}/report" }
+        travel(8.days) { get "/api/v1/privacy_requests/#{request_id}/report_download" }
+        expect(response).to have_http_status(:gone)
+
+        sign_in_to(org, sdr)
+        get "/api/v1/privacy_requests/#{request_id}/report_download"
+        expect(response).to have_http_status(:forbidden)
+      end
+
+      it "só para acesso ou informação, com identidade conferida", openapi: false do
+        post "/api/v1/privacy_requests/#{make_request(contact_ids: [ contact.id ]).id}/report"
+        expect(error_code).to eq("identity_required")
+        post "/api/v1/privacy_requests/#{make_request(kind: 'deletion', identity_verified_at: Time.current).id}/report"
+        expect(error_code).to eq("invalid_kind")
+      end
+    end
+
+    it "oposição bloqueia os três canais e para a cadência" do
+      enrollment = within_tenant(org) do
+        contact = create(:contact, email: "ana@exemplo.com.br", phone: "11988887777")
+        cadence = Cadence.create!(name: "C", status: "active")
+        campaign = Campaign.create!(name: "P", cadence: cadence, status: "running")
+        campaign.enrollments.create!(cadence: cadence, lead: create(:lead, contact: contact), contact: contact)
+      end
+      request = make_request(kind: "opposition", identity_verified_at: Time.current, contact_ids: [ enrollment.contact_id ],
+        subject_email: "outro@exemplo.com.br")
+
+      post "/api/v1/privacy_requests/#{request.id}/suppress"
+
+      expect(response).to have_http_status(:ok)
+      expect(data).to eq("suppressed" => 4)
+      within_tenant(org) do
+        expect(Suppression.order(:channel, :address).pluck(:channel, :address)).to eq([ [ "email", "ana@exemplo.com.br" ],
+          [ "email", "outro@exemplo.com.br" ], [ "phone", "+5511988887777" ], [ "whatsapp", "+5511988887777" ] ])
+        expect(enrollment.reload).to have_attributes(status: "stopped", stop_reason: "opted_out")
+        expect(AuditLog.find_by!(action: "privacy_request.subject_suppressed").metadata).to eq("kind" => "opposition", "count" => 4)
+      end
     end
 
     it "mostra as pendentes no /me" do

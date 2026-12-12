@@ -49,7 +49,7 @@ describe('Tutoriais', () => {
   })
 
   it('toda tela do menu, das configurações e de detalhe tem tutorial com passos', () => {
-    const detail = ['/leads/1', '/contatos/1', '/empresas/1', '/campanhas/1', '/cadencias/1', '/dados/importar', '/dados/importacoes/1']
+    const detail = ['/leads/1', '/contatos/1', '/empresas/1', '/campanhas/1', '/cadencias/1', '/dados/importar', '/dados/importacoes/1', '/configuracoes/privacidade/solicitacoes/1']
     const paths = [...navigation, ...settingsNavigation].map((item) => item.to).filter((to) => to !== '/configuracoes')
     for (const path of [...paths, ...detail]) {
       const tutorial = findTutorial(path)

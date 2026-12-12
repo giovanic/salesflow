@@ -37,6 +37,7 @@ class Lead < ApplicationRecord
   validate :owner_is_active_member, if: -> { owner_id.present? && will_save_change_to_owner_id? }
   validate :lost_reason_when_lost, if: :will_save_change_to_pipeline_stage_id?
   validate :single_open_lead_per_contact
+  validate :contact_not_anonymized, if: :will_save_change_to_contact_id?
 
   before_validation :assign_defaults
   after_update :record_stage_change, if: :saved_change_to_pipeline_stage_id?
@@ -100,6 +101,10 @@ class Lead < ApplicationRecord
 
     others = Lead.with_status("open").where(contact_id: contact_id).where.not(id: id)
     errors.add(:contact, "já tem um lead em andamento") if others.exists?
+  end
+
+  def contact_not_anonymized
+    errors.add(:contact, "foi anonimizado a pedido do titular") if contact&.anonymized?
   end
 
   def record_stage_change

@@ -7,6 +7,7 @@ class PrivacyRequest < ApplicationRecord
   CHANNELS = %w[email phone form other].freeze
   # Art. 19, II: até 15 dias da data do pedido.
   DEADLINE = 15.days
+  REPORT_TTL = 7.days
 
   acts_as_tenant :organization
 
@@ -50,6 +51,12 @@ class PrivacyRequest < ApplicationRecord
 
   def report_available?
     report_html.attached? && report_expires_at.present? && report_expires_at.future?
+  end
+
+  def purge_report!
+    report_html.purge
+    report_json.purge
+    update_columns(report_expires_at: nil)
   end
 
   private

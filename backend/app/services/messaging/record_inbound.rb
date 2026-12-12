@@ -25,6 +25,8 @@ module Messaging
       return existing if existing
 
       conversation = thread_conversation
+      # Titular anonimizado não volta a ter mensagem gravada pela thread antiga.
+      conversation = nil if conversation&.contact&.anonymized?
       contact = conversation&.contact || contact_by_sender
       return if contact.nil?
 

@@ -14,7 +14,8 @@ Bundler.require(*Rails.groups)
 module SalesFlow
   class Application < Rails::Application
     config.load_defaults 8.1
-    config.autoload_lib(ignore: %w[assets tasks logging])
+    config.autoload_lib(ignore: %w[assets tasks logging row_level_security.rb])
+    config.active_storage.variant_processor = :disabled # sem imagens: só planilhas e relatórios
 
     config.api_only = true
     config.time_zone = "Brasilia"

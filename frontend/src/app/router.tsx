@@ -34,6 +34,8 @@ import { RolesPage } from '@/features/roles/RolesPage'
 import { InboxPage } from '@/features/inbox/InboxPage'
 import { IntegrationsPage } from '@/features/integrations/IntegrationsPage'
 import { MeetingsPage } from '@/features/meetings/MeetingsPage'
+import { PlanPage } from '@/features/plan/PlanPage'
+import { PrivacyRequestPage } from '@/features/privacy/PrivacyRequestPage'
 import { PrivacySettingsPage } from '@/features/privacy/PrivacySettingsPage'
 import { UnsubscribePage } from '@/features/public/UnsubscribePage'
 import { ReportsPage } from '@/features/analytics/ReportsPage'
@@ -106,6 +108,8 @@ export const routes = [
                   { path: 'pipeline', element: <RequirePermission permission="crm.configure"><PipelineSettingsPage /></RequirePermission> },
                   { path: 'auditoria', element: <RequirePermission permission="audit_logs.read"><AuditLogPage /></RequirePermission> },
                   { path: 'privacidade', element: <RequirePermission permission="privacy.manage"><PrivacySettingsPage /></RequirePermission> },
+                  { path: 'privacidade/solicitacoes/:id', element: <RequirePermission permission="privacy.manage"><PrivacyRequestPage /></RequirePermission> },
+                  { path: 'plano', element: <RequirePermission permission="billing.manage"><PlanPage /></RequirePermission> },
                   { path: 'ia', element: <RequirePermission permission="organization.manage"><AiSettingsPage /></RequirePermission> },
                 ],
               },

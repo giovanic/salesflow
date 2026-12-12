@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_10_120000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_12_120000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "citext"
   enable_extension "pg_catalog.plpgsql"
@@ -68,7 +68,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_10_120000) do
     t.index ["organization_id", "lead_id", "occurred_at"], name: "idx_on_organization_id_lead_id_occurred_at_e8f03d13bf"
     t.index ["organization_id", "occurred_at", "user_id"], name: "index_activities_on_org_occurred_user"
     t.index ["organization_id", "user_id", "due_at"], name: "index_activities_on_open_tasks", where: "(((kind)::text = 'task'::text) AND (completed_at IS NULL))"
-    t.check_constraint "kind::text = ANY (ARRAY['note'::character varying, 'call'::character varying, 'email'::character varying, 'meeting'::character varying, 'whatsapp'::character varying, 'task'::character varying]::text[])", name: "activities_kind_check"
+    t.check_constraint "kind::text = ANY (ARRAY['note'::character varying::text, 'call'::character varying::text, 'email'::character varying::text, 'meeting'::character varying::text, 'whatsapp'::character varying::text, 'task'::character varying::text])", name: "activities_kind_check"
     t.check_constraint "lead_id IS NOT NULL OR contact_id IS NOT NULL OR company_id IS NOT NULL", name: "activities_subject_check"
   end
 
@@ -109,13 +109,13 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_10_120000) do
     t.index ["organization_id", "id"], name: "index_ai_requests_on_organization_id_and_id", unique: true
     t.index ["organization_id", "lead_id"], name: "index_ai_requests_on_organization_id_and_lead_id", where: "(lead_id IS NOT NULL)"
     t.index ["organization_id", "meeting_id"], name: "index_ai_requests_on_organization_id_and_meeting_id", where: "(meeting_id IS NOT NULL)"
-    t.index ["organization_id", "status", "created_at"], name: "index_ai_requests_open", where: "((status)::text = ANY ((ARRAY['pending'::character varying, 'running'::character varying])::text[]))"
+    t.index ["organization_id", "status", "created_at"], name: "index_ai_requests_open", where: "((status)::text = ANY (ARRAY[('pending'::character varying)::text, ('running'::character varying)::text]))"
     t.index ["organization_id", "user_id", "created_at"], name: "idx_on_organization_id_user_id_created_at_127685deec"
     t.index ["organization_id", "user_id", "feature", "input_digest", "created_at"], name: "index_ai_requests_reuse"
     t.check_constraint "cost_micros >= 0 AND reserved_micros >= 0", name: "ai_requests_costs_check"
-    t.check_constraint "feature::text = ANY (ARRAY['lead_summary'::character varying, 'next_action'::character varying, 'qualification'::character varying, 'conversation_analysis'::character varying, 'reply_draft'::character varying, 'cadence_step_draft'::character varying, 'meeting_prep'::character varying, 'team_insights'::character varying]::text[])", name: "ai_requests_feature_check"
-    t.check_constraint "feedback IS NULL OR (feedback::text = ANY (ARRAY['useful'::character varying, 'not_useful'::character varying]::text[]))", name: "ai_requests_feedback_check"
-    t.check_constraint "status::text = ANY (ARRAY['pending'::character varying, 'running'::character varying, 'succeeded'::character varying, 'failed'::character varying, 'refused'::character varying]::text[])", name: "ai_requests_status_check"
+    t.check_constraint "feature::text = ANY (ARRAY['lead_summary'::character varying::text, 'next_action'::character varying::text, 'qualification'::character varying::text, 'conversation_analysis'::character varying::text, 'reply_draft'::character varying::text, 'cadence_step_draft'::character varying::text, 'meeting_prep'::character varying::text, 'team_insights'::character varying::text])", name: "ai_requests_feature_check"
+    t.check_constraint "feedback IS NULL OR (feedback::text = ANY (ARRAY['useful'::character varying::text, 'not_useful'::character varying::text]))", name: "ai_requests_feedback_check"
+    t.check_constraint "status::text = ANY (ARRAY['pending'::character varying::text, 'running'::character varying::text, 'succeeded'::character varying::text, 'failed'::character varying::text, 'refused'::character varying::text])", name: "ai_requests_status_check"
   end
 
   create_table "audit_logs", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
@@ -153,10 +153,10 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_10_120000) do
     t.index ["organization_id", "campaign_id", "lead_id"], name: "idx_on_organization_id_campaign_id_lead_id_bc3f52adb4", unique: true
     t.index ["organization_id", "contact_id"], name: "index_cadence_enrollments_on_organization_id_and_contact_id"
     t.index ["organization_id", "id"], name: "index_cadence_enrollments_on_organization_id_and_id", unique: true
-    t.index ["organization_id", "lead_id"], name: "index_cadence_enrollments_one_running_per_lead", unique: true, where: "((status)::text = ANY ((ARRAY['active'::character varying, 'paused'::character varying])::text[]))"
+    t.index ["organization_id", "lead_id"], name: "index_cadence_enrollments_one_running_per_lead", unique: true, where: "((status)::text = ANY (ARRAY[('active'::character varying)::text, ('paused'::character varying)::text]))"
     t.index ["status", "next_run_at"], name: "index_cadence_enrollments_on_status_and_next_run_at", where: "((status)::text = 'active'::text)"
-    t.check_constraint "status::text = ANY (ARRAY['active'::character varying, 'paused'::character varying, 'completed'::character varying, 'stopped'::character varying]::text[])", name: "cadence_enrollments_status_check"
-    t.check_constraint "stop_reason IS NULL OR (stop_reason::text = ANY (ARRAY['replied'::character varying, 'meeting_booked'::character varying, 'lead_closed'::character varying, 'opted_out'::character varying, 'bounced'::character varying, 'manual'::character varying, 'campaign_finished'::character varying, 'contact_missing'::character varying]::text[]))", name: "cadence_enrollments_stop_reason_check"
+    t.check_constraint "status::text = ANY (ARRAY['active'::character varying::text, 'paused'::character varying::text, 'completed'::character varying::text, 'stopped'::character varying::text])", name: "cadence_enrollments_status_check"
+    t.check_constraint "stop_reason IS NULL OR (stop_reason::text = ANY (ARRAY['replied'::character varying::text, 'meeting_booked'::character varying::text, 'lead_closed'::character varying::text, 'opted_out'::character varying::text, 'bounced'::character varying::text, 'manual'::character varying::text, 'campaign_finished'::character varying::text, 'contact_missing'::character varying::text, 'privacy'::character varying::text]))", name: "cadence_enrollments_stop_reason_check"
   end
 
   create_table "cadence_step_runs", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
@@ -172,7 +172,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_10_120000) do
     t.datetime "updated_at", null: false
     t.index ["enrollment_id", "step_id"], name: "index_cadence_step_runs_on_enrollment_id_and_step_id", unique: true
     t.index ["organization_id", "id"], name: "index_cadence_step_runs_on_organization_id_and_id", unique: true
-    t.check_constraint "status::text = ANY (ARRAY['done'::character varying, 'skipped'::character varying, 'failed'::character varying, 'waiting'::character varying]::text[])", name: "cadence_step_runs_status_check"
+    t.check_constraint "status::text = ANY (ARRAY['done'::character varying::text, 'skipped'::character varying::text, 'failed'::character varying::text, 'waiting'::character varying::text])", name: "cadence_step_runs_status_check"
   end
 
   create_table "cadence_steps", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
@@ -190,7 +190,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_10_120000) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.index ["organization_id", "id"], name: "index_cadence_steps_on_organization_id_and_id", unique: true
-    t.check_constraint "kind::text = ANY (ARRAY['email'::character varying, 'whatsapp'::character varying, 'call'::character varying, 'task'::character varying]::text[])", name: "cadence_steps_kind_check"
+    t.check_constraint "kind::text = ANY (ARRAY['email'::character varying::text, 'whatsapp'::character varying::text, 'call'::character varying::text, 'task'::character varying::text])", name: "cadence_steps_kind_check"
     t.check_constraint "wait_minutes >= 0 AND wait_minutes <= 86400", name: "cadence_steps_wait_check"
     t.unique_constraint ["cadence_id", "position"], deferrable: :deferred, name: "cadence_steps_cadence_position_unique"
   end
@@ -210,7 +210,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_10_120000) do
     t.index ["organization_id", "id"], name: "index_cadences_on_organization_id_and_id", unique: true
     t.index ["organization_id", "status"], name: "index_cadences_on_organization_id_and_status"
     t.check_constraint "send_start_minute >= 0 AND send_end_minute <= 1440 AND send_start_minute < send_end_minute", name: "cadences_send_window_check"
-    t.check_constraint "status::text = ANY (ARRAY['draft'::character varying, 'active'::character varying, 'archived'::character varying]::text[])", name: "cadences_status_check"
+    t.check_constraint "status::text = ANY (ARRAY['draft'::character varying::text, 'active'::character varying::text, 'archived'::character varying::text])", name: "cadences_status_check"
   end
 
   create_table "campaigns", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
@@ -228,7 +228,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_10_120000) do
     t.index ["organization_id", "cadence_id"], name: "index_campaigns_on_organization_id_and_cadence_id"
     t.index ["organization_id", "id"], name: "index_campaigns_on_organization_id_and_id", unique: true
     t.index ["organization_id", "status"], name: "index_campaigns_on_organization_id_and_status"
-    t.check_constraint "status::text = ANY (ARRAY['draft'::character varying, 'running'::character varying, 'paused'::character varying, 'finished'::character varying]::text[])", name: "campaigns_status_check"
+    t.check_constraint "status::text = ANY (ARRAY['draft'::character varying::text, 'running'::character varying::text, 'paused'::character varying::text, 'finished'::character varying::text])", name: "campaigns_status_check"
   end
 
   create_table "channel_accounts", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
@@ -317,6 +317,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_10_120000) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.string "phone_e164"
+    t.datetime "anonymized_at"
     t.index ["name"], name: "index_contacts_on_name_trgm", opclass: :gin_trgm_ops, using: :gin
     t.index ["organization_id", "company_id"], name: "index_contacts_on_organization_id_and_company_id"
     t.index ["organization_id", "created_at"], name: "index_contacts_on_organization_id_and_created_at"
@@ -426,7 +427,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_10_120000) do
 
   create_table "invitations", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
     t.uuid "organization_id", null: false
-    t.citext "email", null: false
+    t.citext "email"
     t.uuid "role_id", null: false
     t.uuid "invited_by_id"
     t.uuid "accepted_by_id"
@@ -547,6 +548,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_10_120000) do
     t.index ["channel_account_id", "sent_at"], name: "index_messages_on_channel_account_id_and_sent_at", where: "((direction)::text = 'outbound'::text)"
     t.index ["organization_id", "contact_id", "created_at"], name: "idx_on_organization_id_contact_id_created_at_97439576dc"
     t.index ["organization_id", "conversation_id", "created_at"], name: "idx_on_organization_id_conversation_id_created_at_cd36fa1d0a"
+    t.index ["organization_id", "created_at", "status"], name: "index_messages_outbound_by_month", where: "((direction)::text = 'outbound'::text)"
     t.index ["organization_id", "email_message_id"], name: "index_messages_on_organization_id_and_email_message_id", where: "(email_message_id IS NOT NULL)"
     t.index ["organization_id", "id"], name: "index_messages_on_organization_id_and_id", unique: true
     t.index ["organization_id", "idempotency_key"], name: "index_messages_on_organization_id_and_idempotency_key", unique: true, where: "(idempotency_key IS NOT NULL)"
@@ -571,7 +573,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_10_120000) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.uuid "default_team_id"
+    t.string "plan", default: "pilot", null: false
     t.index ["slug"], name: "index_organizations_on_slug", unique: true
+    t.check_constraint "plan::text = ANY (ARRAY['pilot'::character varying, 'starter'::character varying, 'growth'::character varying, 'business'::character varying, 'enterprise'::character varying]::text[])", name: "organizations_plan_check"
     t.check_constraint "status::text = ANY (ARRAY['active'::character varying::text, 'suspended'::character varying::text])", name: "organizations_status_check"
   end
 
@@ -587,6 +591,31 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_10_120000) do
     t.index ["organization_id", "id"], name: "index_pipeline_stages_on_organization_id_and_id", unique: true
     t.index ["organization_id", "position"], name: "index_pipeline_stages_on_organization_id_and_position"
     t.check_constraint "kind::text = ANY (ARRAY['open'::character varying::text, 'won'::character varying::text, 'lost'::character varying::text])", name: "pipeline_stages_kind_check"
+  end
+
+  create_table "privacy_incidents", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+    t.uuid "organization_id", null: false
+    t.string "title", null: false
+    t.datetime "detected_at", null: false
+    t.datetime "occurred_at"
+    t.text "description", null: false
+    t.string "data_categories", default: [], null: false, array: true
+    t.integer "affected_subjects"
+    t.string "risk_level", default: "low", null: false
+    t.text "containment"
+    t.string "status", default: "open", null: false
+    t.datetime "anpd_notified_at"
+    t.datetime "subjects_notified_at"
+    t.date "notification_due_on", null: false
+    t.datetime "closed_at"
+    t.uuid "created_by_id"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["organization_id", "closed_at"], name: "index_privacy_incidents_on_organization_id_and_closed_at"
+    t.index ["organization_id", "id"], name: "index_privacy_incidents_on_organization_id_and_id", unique: true
+    t.index ["organization_id", "status", "detected_at"], name: "idx_on_organization_id_status_detected_at_130fd3d479"
+    t.check_constraint "risk_level::text = ANY (ARRAY['low'::character varying::text, 'relevant'::character varying::text])", name: "privacy_incidents_risk_level_check"
+    t.check_constraint "status::text = ANY (ARRAY['open'::character varying::text, 'contained'::character varying::text, 'closed'::character varying::text])", name: "privacy_incidents_status_check"
   end
 
   create_table "privacy_requests", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
@@ -615,9 +644,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_10_120000) do
     t.index ["organization_id", "id"], name: "index_privacy_requests_on_organization_id_and_id", unique: true
     t.index ["organization_id", "kind"], name: "index_privacy_requests_on_organization_id_and_kind"
     t.index ["organization_id", "status", "due_on"], name: "idx_on_organization_id_status_due_on_1b7899ff91"
-    t.check_constraint "kind::text = ANY (ARRAY['access'::character varying, 'information'::character varying, 'correction'::character varying, 'deletion'::character varying, 'opposition'::character varying]::text[])", name: "privacy_requests_kind_check"
-    t.check_constraint "received_via::text = ANY (ARRAY['email'::character varying, 'phone'::character varying, 'form'::character varying, 'other'::character varying]::text[])", name: "privacy_requests_received_via_check"
-    t.check_constraint "status::text = ANY (ARRAY['open'::character varying, 'in_progress'::character varying, 'completed'::character varying, 'rejected'::character varying]::text[])", name: "privacy_requests_status_check"
+    t.check_constraint "kind::text = ANY (ARRAY['access'::character varying::text, 'information'::character varying::text, 'correction'::character varying::text, 'deletion'::character varying::text, 'opposition'::character varying::text])", name: "privacy_requests_kind_check"
+    t.check_constraint "received_via::text = ANY (ARRAY['email'::character varying::text, 'phone'::character varying::text, 'form'::character varying::text, 'other'::character varying::text])", name: "privacy_requests_received_via_check"
+    t.check_constraint "status::text = ANY (ARRAY['open'::character varying::text, 'in_progress'::character varying::text, 'completed'::character varying::text, 'rejected'::character varying::text])", name: "privacy_requests_status_check"
   end
 
   create_table "roles", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
@@ -829,6 +858,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_10_120000) do
   add_foreign_key "messages", "users", column: "sent_by_id", on_delete: :nullify
   add_foreign_key "organizations", "teams", column: "default_team_id", on_delete: :nullify
   add_foreign_key "pipeline_stages", "organizations", on_delete: :cascade
+  add_foreign_key "privacy_incidents", "organizations", on_delete: :cascade
+  add_foreign_key "privacy_incidents", "users", column: "created_by_id", on_delete: :nullify
   add_foreign_key "privacy_requests", "organizations", on_delete: :cascade
   add_foreign_key "privacy_requests", "users", column: "completed_by_id", on_delete: :nullify
   add_foreign_key "privacy_requests", "users", column: "created_by_id", on_delete: :nullify

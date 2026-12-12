@@ -26,6 +26,8 @@ class Organization < ApplicationRecord
 
   def onboarding_completed? = onboarding_completed_at.present?
 
+  def plan_details = Plan.fetch(plan)
+
   # Leads sem responsável podem ser distribuídos pelo rodízio da equipe padrão.
   # Funciona também fora do tenant (o serializer da organização aparece na lista de organizações do usuário).
   def auto_assign_available?

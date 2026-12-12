@@ -8,7 +8,9 @@ module Ai
     end
 
     def enabled? = @data["enabled"] == true
-    def monthly_credit_limit = @data.fetch("monthly_credit_limit", Config.monthly_credits_default)
+    # O teto é o menor entre o do plano e o da plataforma; mudar para um plano menor já vale para o limite salvo.
+    def monthly_credit_max = [ Config.monthly_credits_max, @organization.plan_details.ai_credits ].compact.min
+    def monthly_credit_limit = [ @data.fetch("monthly_credit_limit", Config.monthly_credits_default), monthly_credit_max ].min
     def user_daily_limit = @data.fetch("user_daily_limit", Config.user_daily_limit_default)
 
     def to_h
@@ -30,7 +32,7 @@ module Ai
       end
 
       limits = {}
-      limits["monthly_credit_limit"] = integer(attrs, :monthly_credit_limit, 1..Config.monthly_credits_max) if attrs.key?(:monthly_credit_limit)
+      limits["monthly_credit_limit"] = integer(attrs, :monthly_credit_limit, 1..monthly_credit_max) if attrs.key?(:monthly_credit_limit)
       limits["user_daily_limit"] = integer(attrs, :user_daily_limit, 1..10_000) if attrs.key?(:user_daily_limit)
       limits.each { |key, value| changes[key] = [ public_send(key), value ] if public_send(key) != value }
 
