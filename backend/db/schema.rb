@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_10_100000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_10_120000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "citext"
   enable_extension "pg_catalog.plpgsql"
@@ -589,6 +589,37 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_10_100000) do
     t.check_constraint "kind::text = ANY (ARRAY['open'::character varying::text, 'won'::character varying::text, 'lost'::character varying::text])", name: "pipeline_stages_kind_check"
   end
 
+  create_table "privacy_requests", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+    t.uuid "organization_id", null: false
+    t.string "kind", null: false
+    t.string "status", default: "open", null: false
+    t.string "subject_name", null: false
+    t.string "subject_email"
+    t.string "subject_phone"
+    t.datetime "received_at", null: false
+    t.string "received_via", default: "email", null: false
+    t.date "due_on", null: false
+    t.datetime "identity_verified_at"
+    t.uuid "identity_verified_by_id"
+    t.uuid "contact_ids", default: [], null: false, array: true
+    t.text "notes"
+    t.text "response"
+    t.text "rejection_reason"
+    t.datetime "completed_at"
+    t.uuid "completed_by_id"
+    t.uuid "created_by_id"
+    t.datetime "report_expires_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["organization_id", "completed_at"], name: "index_privacy_requests_on_organization_id_and_completed_at"
+    t.index ["organization_id", "id"], name: "index_privacy_requests_on_organization_id_and_id", unique: true
+    t.index ["organization_id", "kind"], name: "index_privacy_requests_on_organization_id_and_kind"
+    t.index ["organization_id", "status", "due_on"], name: "idx_on_organization_id_status_due_on_1b7899ff91"
+    t.check_constraint "kind::text = ANY (ARRAY['access'::character varying, 'information'::character varying, 'correction'::character varying, 'deletion'::character varying, 'opposition'::character varying]::text[])", name: "privacy_requests_kind_check"
+    t.check_constraint "received_via::text = ANY (ARRAY['email'::character varying, 'phone'::character varying, 'form'::character varying, 'other'::character varying]::text[])", name: "privacy_requests_received_via_check"
+    t.check_constraint "status::text = ANY (ARRAY['open'::character varying, 'in_progress'::character varying, 'completed'::character varying, 'rejected'::character varying]::text[])", name: "privacy_requests_status_check"
+  end
+
   create_table "roles", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
     t.uuid "organization_id", null: false
     t.string "key", null: false
@@ -798,6 +829,10 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_10_100000) do
   add_foreign_key "messages", "users", column: "sent_by_id", on_delete: :nullify
   add_foreign_key "organizations", "teams", column: "default_team_id", on_delete: :nullify
   add_foreign_key "pipeline_stages", "organizations", on_delete: :cascade
+  add_foreign_key "privacy_requests", "organizations", on_delete: :cascade
+  add_foreign_key "privacy_requests", "users", column: "completed_by_id", on_delete: :nullify
+  add_foreign_key "privacy_requests", "users", column: "created_by_id", on_delete: :nullify
+  add_foreign_key "privacy_requests", "users", column: "identity_verified_by_id", on_delete: :nullify
   add_foreign_key "roles", "organizations", on_delete: :cascade
   add_foreign_key "sessions", "organizations", column: "current_organization_id", on_delete: :nullify
   add_foreign_key "sessions", "users", on_delete: :cascade

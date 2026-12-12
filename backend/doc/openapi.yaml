@@ -1386,6 +1386,8 @@ paths:
                             type: boolean
                           ai_enabled:
                             type: boolean
+                          privacy_requests_pending:
+                            type: integer
                         required:
                         - id
                         - name
@@ -6703,6 +6705,8 @@ paths:
                             type: string
                           ai_enabled:
                             type: boolean
+                          privacy_requests_pending:
+                            type: integer
                         required:
                         - id
                         - name
@@ -7659,6 +7663,8 @@ paths:
                             type: boolean
                           ai_enabled:
                             type: boolean
+                          privacy_requests_pending:
+                            type: integer
                         required:
                         - id
                         - name
@@ -7879,6 +7885,776 @@ paths:
                     - message
                 required:
                 - error
+  "/api/v1/privacy_requests":
+    get:
+      summary: index
+      tags:
+      - Api::V1::PrivacyRequest
+      parameters:
+      - name: kind
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: status
+        in: query
+        required: false
+        schema:
+          type: string
+      responses:
+        '200':
+          description: lista por prazo, filtra por tipo e vencidas
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id:
+                          type: string
+                        kind:
+                          type: string
+                        status:
+                          type: string
+                        subject_name:
+                          type: string
+                        subject_email:
+                          type: string
+                        subject_phone:
+                          type: 'null'
+                        received_at:
+                          type: string
+                        received_via:
+                          type: string
+                        due_on:
+                          type: string
+                        overdue:
+                          type: boolean
+                        identity_verified_at:
+                          type: 'null'
+                        identity_verified_by:
+                          type: 'null'
+                        contact_ids:
+                          type: array
+                          items: {}
+                        notes:
+                          type: 'null'
+                        response:
+                          type: 'null'
+                        rejection_reason:
+                          type: 'null'
+                        completed_at:
+                          type: 'null'
+                        completed_by:
+                          type: 'null'
+                        report_available:
+                          type: boolean
+                        report_expires_at:
+                          type: 'null'
+                        created_by:
+                          type: 'null'
+                        created_at:
+                          type: string
+                      required:
+                      - id
+                      - kind
+                      - status
+                      - subject_name
+                      - subject_email
+                      - subject_phone
+                      - received_at
+                      - received_via
+                      - due_on
+                      - overdue
+                      - identity_verified_at
+                      - identity_verified_by
+                      - contact_ids
+                      - notes
+                      - response
+                      - rejection_reason
+                      - completed_at
+                      - completed_by
+                      - report_available
+                      - report_expires_at
+                      - created_by
+                      - created_at
+                  meta:
+                    type: object
+                    properties:
+                      pagination:
+                        type: object
+                        properties:
+                          page:
+                            type: integer
+                          per_page:
+                            type: integer
+                          total:
+                            type: integer
+                          total_pages:
+                            type: integer
+                        required:
+                        - page
+                        - per_page
+                        - total
+                        - total_pages
+                    required:
+                    - pagination
+                required:
+                - data
+                - meta
+    post:
+      summary: create
+      tags:
+      - Api::V1::PrivacyRequest
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                kind:
+                  type: string
+                subject_name:
+                  type: string
+                subject_email:
+                  type: string
+                received_at:
+                  type: string
+                received_via:
+                  type: string
+                notes:
+                  type: string
+              required:
+              - kind
+              - subject_name
+              - subject_email
+              - received_at
+              - received_via
+              - notes
+      responses:
+        '201':
+          description: registra a solicitação com prazo de 15 dias e audita sem dados
+            do titular
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      id:
+                        type: string
+                      kind:
+                        type: string
+                      status:
+                        type: string
+                      subject_name:
+                        type: string
+                      subject_email:
+                        type: string
+                      subject_phone:
+                        type: 'null'
+                      received_at:
+                        type: string
+                      received_via:
+                        type: string
+                      due_on:
+                        type: string
+                      overdue:
+                        type: boolean
+                      identity_verified_at:
+                        type: 'null'
+                      identity_verified_by:
+                        type: 'null'
+                      contact_ids:
+                        type: array
+                        items: {}
+                      notes:
+                        type: string
+                      response:
+                        type: 'null'
+                      rejection_reason:
+                        type: 'null'
+                      completed_at:
+                        type: 'null'
+                      completed_by:
+                        type: 'null'
+                      report_available:
+                        type: boolean
+                      report_expires_at:
+                        type: 'null'
+                      created_by:
+                        type: object
+                        properties:
+                          id:
+                            type: string
+                          name:
+                            type: string
+                        required:
+                        - id
+                        - name
+                      created_at:
+                        type: string
+                    required:
+                    - id
+                    - kind
+                    - status
+                    - subject_name
+                    - subject_email
+                    - subject_phone
+                    - received_at
+                    - received_via
+                    - due_on
+                    - overdue
+                    - identity_verified_at
+                    - identity_verified_by
+                    - contact_ids
+                    - notes
+                    - response
+                    - rejection_reason
+                    - completed_at
+                    - completed_by
+                    - report_available
+                    - report_expires_at
+                    - created_by
+                    - created_at
+                required:
+                - data
+  "/api/v1/privacy_requests/{id}":
+    get:
+      summary: show
+      tags:
+      - Api::V1::PrivacyRequest
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: mostra uma solicitação
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      id:
+                        type: string
+                      kind:
+                        type: string
+                      status:
+                        type: string
+                      subject_name:
+                        type: string
+                      subject_email:
+                        type: string
+                      subject_phone:
+                        type: 'null'
+                      received_at:
+                        type: string
+                      received_via:
+                        type: string
+                      due_on:
+                        type: string
+                      overdue:
+                        type: boolean
+                      identity_verified_at:
+                        type: 'null'
+                      identity_verified_by:
+                        type: 'null'
+                      contact_ids:
+                        type: array
+                        items: {}
+                      notes:
+                        type: 'null'
+                      response:
+                        type: 'null'
+                      rejection_reason:
+                        type: 'null'
+                      completed_at:
+                        type: 'null'
+                      completed_by:
+                        type: 'null'
+                      report_available:
+                        type: boolean
+                      report_expires_at:
+                        type: 'null'
+                      created_by:
+                        type: 'null'
+                      created_at:
+                        type: string
+                    required:
+                    - id
+                    - kind
+                    - status
+                    - subject_name
+                    - subject_email
+                    - subject_phone
+                    - received_at
+                    - received_via
+                    - due_on
+                    - overdue
+                    - identity_verified_at
+                    - identity_verified_by
+                    - contact_ids
+                    - notes
+                    - response
+                    - rejection_reason
+                    - completed_at
+                    - completed_by
+                    - report_available
+                    - report_expires_at
+                    - created_by
+                    - created_at
+                required:
+                - data
+    put:
+      summary: update
+      tags:
+      - Api::V1::PrivacyRequest
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                notes:
+                  type: string
+                response:
+                  type: string
+              required:
+              - notes
+              - response
+      responses:
+        '200':
+          description: edita notas e resposta enquanto pendente
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      id:
+                        type: string
+                      kind:
+                        type: string
+                      status:
+                        type: string
+                      subject_name:
+                        type: string
+                      subject_email:
+                        type: string
+                      subject_phone:
+                        type: 'null'
+                      received_at:
+                        type: string
+                      received_via:
+                        type: string
+                      due_on:
+                        type: string
+                      overdue:
+                        type: boolean
+                      identity_verified_at:
+                        type: 'null'
+                      identity_verified_by:
+                        type: 'null'
+                      contact_ids:
+                        type: array
+                        items: {}
+                      notes:
+                        type: string
+                      response:
+                        type: string
+                      rejection_reason:
+                        type: 'null'
+                      completed_at:
+                        type: 'null'
+                      completed_by:
+                        type: 'null'
+                      report_available:
+                        type: boolean
+                      report_expires_at:
+                        type: 'null'
+                      created_by:
+                        type: 'null'
+                      created_at:
+                        type: string
+                    required:
+                    - id
+                    - kind
+                    - status
+                    - subject_name
+                    - subject_email
+                    - subject_phone
+                    - received_at
+                    - received_via
+                    - due_on
+                    - overdue
+                    - identity_verified_at
+                    - identity_verified_by
+                    - contact_ids
+                    - notes
+                    - response
+                    - rejection_reason
+                    - completed_at
+                    - completed_by
+                    - report_available
+                    - report_expires_at
+                    - created_by
+                    - created_at
+                required:
+                - data
+  "/api/v1/privacy_requests/{id}/complete":
+    post:
+      summary: complete
+      tags:
+      - Api::V1::PrivacyRequest
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                response:
+                  type: string
+              required:
+              - response
+      responses:
+        '200':
+          description: conclui com a resposta depois de confirmada a identidade
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      id:
+                        type: string
+                      kind:
+                        type: string
+                      status:
+                        type: string
+                      subject_name:
+                        type: string
+                      subject_email:
+                        type: string
+                      subject_phone:
+                        type: 'null'
+                      received_at:
+                        type: string
+                      received_via:
+                        type: string
+                      due_on:
+                        type: string
+                      overdue:
+                        type: boolean
+                      identity_verified_at:
+                        type: string
+                      identity_verified_by:
+                        type: object
+                        properties:
+                          id:
+                            type: string
+                          name:
+                            type: string
+                        required:
+                        - id
+                        - name
+                      contact_ids:
+                        type: array
+                        items: {}
+                      notes:
+                        type: 'null'
+                      response:
+                        type: string
+                      rejection_reason:
+                        type: 'null'
+                      completed_at:
+                        type: string
+                      completed_by:
+                        type: object
+                        properties:
+                          id:
+                            type: string
+                          name:
+                            type: string
+                        required:
+                        - id
+                        - name
+                      report_available:
+                        type: boolean
+                      report_expires_at:
+                        type: 'null'
+                      created_by:
+                        type: 'null'
+                      created_at:
+                        type: string
+                    required:
+                    - id
+                    - kind
+                    - status
+                    - subject_name
+                    - subject_email
+                    - subject_phone
+                    - received_at
+                    - received_via
+                    - due_on
+                    - overdue
+                    - identity_verified_at
+                    - identity_verified_by
+                    - contact_ids
+                    - notes
+                    - response
+                    - rejection_reason
+                    - completed_at
+                    - completed_by
+                    - report_available
+                    - report_expires_at
+                    - created_by
+                    - created_at
+                required:
+                - data
+  "/api/v1/privacy_requests/{id}/reject":
+    post:
+      summary: reject
+      tags:
+      - Api::V1::PrivacyRequest
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                rejection_reason:
+                  type: string
+              required:
+              - rejection_reason
+      responses:
+        '200':
+          description: rejeita com motivo e audita
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      id:
+                        type: string
+                      kind:
+                        type: string
+                      status:
+                        type: string
+                      subject_name:
+                        type: string
+                      subject_email:
+                        type: string
+                      subject_phone:
+                        type: 'null'
+                      received_at:
+                        type: string
+                      received_via:
+                        type: string
+                      due_on:
+                        type: string
+                      overdue:
+                        type: boolean
+                      identity_verified_at:
+                        type: 'null'
+                      identity_verified_by:
+                        type: 'null'
+                      contact_ids:
+                        type: array
+                        items: {}
+                      notes:
+                        type: 'null'
+                      response:
+                        type: 'null'
+                      rejection_reason:
+                        type: string
+                      completed_at:
+                        type: string
+                      completed_by:
+                        type: object
+                        properties:
+                          id:
+                            type: string
+                          name:
+                            type: string
+                        required:
+                        - id
+                        - name
+                      report_available:
+                        type: boolean
+                      report_expires_at:
+                        type: 'null'
+                      created_by:
+                        type: 'null'
+                      created_at:
+                        type: string
+                    required:
+                    - id
+                    - kind
+                    - status
+                    - subject_name
+                    - subject_email
+                    - subject_phone
+                    - received_at
+                    - received_via
+                    - due_on
+                    - overdue
+                    - identity_verified_at
+                    - identity_verified_by
+                    - contact_ids
+                    - notes
+                    - response
+                    - rejection_reason
+                    - completed_at
+                    - completed_by
+                    - report_available
+                    - report_expires_at
+                    - created_by
+                    - created_at
+                required:
+                - data
+  "/api/v1/privacy_requests/{id}/verify_identity":
+    post:
+      summary: verify_identity
+      tags:
+      - Api::V1::PrivacyRequest
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              properties: {}
+      responses:
+        '200':
+          description: confirma a identidade uma vez só (idempotente) e audita
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      id:
+                        type: string
+                      kind:
+                        type: string
+                      status:
+                        type: string
+                      subject_name:
+                        type: string
+                      subject_email:
+                        type: string
+                      subject_phone:
+                        type: 'null'
+                      received_at:
+                        type: string
+                      received_via:
+                        type: string
+                      due_on:
+                        type: string
+                      overdue:
+                        type: boolean
+                      identity_verified_at:
+                        type: string
+                      identity_verified_by:
+                        type: object
+                        properties:
+                          id:
+                            type: string
+                          name:
+                            type: string
+                        required:
+                        - id
+                        - name
+                      contact_ids:
+                        type: array
+                        items: {}
+                      notes:
+                        type: 'null'
+                      response:
+                        type: 'null'
+                      rejection_reason:
+                        type: 'null'
+                      completed_at:
+                        type: 'null'
+                      completed_by:
+                        type: 'null'
+                      report_available:
+                        type: boolean
+                      report_expires_at:
+                        type: 'null'
+                      created_by:
+                        type: 'null'
+                      created_at:
+                        type: string
+                    required:
+                    - id
+                    - kind
+                    - status
+                    - subject_name
+                    - subject_email
+                    - subject_phone
+                    - received_at
+                    - received_via
+                    - due_on
+                    - overdue
+                    - identity_verified_at
+                    - identity_verified_by
+                    - contact_ids
+                    - notes
+                    - response
+                    - rejection_reason
+                    - completed_at
+                    - completed_by
+                    - report_available
+                    - report_expires_at
+                    - created_by
+                    - created_at
+                required:
+                - data
   "/api/v1/roles":
     get:
       summary: index
@@ -8060,6 +8836,8 @@ paths:
                             type: boolean
                           ai_enabled:
                             type: boolean
+                          privacy_requests_pending:
+                            type: integer
                         required:
                         - id
                         - name

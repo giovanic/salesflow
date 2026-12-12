@@ -108,6 +108,15 @@ Rails.application.routes.draw do
           post :applied
         end
       end
+
+      # Privacidade (Sprint 7)
+      resources :privacy_requests, only: %i[index show create update] do
+        member do
+          post :verify_identity
+          post :complete
+          post :reject
+        end
+      end
     end
   end
 end
