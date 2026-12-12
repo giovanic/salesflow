@@ -9,6 +9,7 @@ class Organization < ApplicationRecord
   has_many :roles, dependent: :destroy
   has_many :audit_logs, dependent: :destroy
   belongs_to :default_team, class_name: "Team", optional: true
+  has_one_attached :logo
 
   enum :status, STATUSES.index_by(&:itself), default: "active", validate: true
 

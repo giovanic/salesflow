@@ -9,6 +9,7 @@ import { applyServerErrors } from '@/lib/forms'
 import type { Organization } from '@/lib/types'
 import { toast } from '@/stores/toast'
 import { companySizeOptions, segmentOptions, timezoneOptions } from './options'
+import { LogoCard } from './LogoCard'
 import { organizationSchema, type OrganizationValues } from './schema'
 
 export function OrganizationSettingsPage() {
@@ -49,24 +50,27 @@ export function OrganizationSettingsPage() {
   })
 
   return (
-    <Card>
-      <CardHeader title="Dados da organização" description={`Identificador: ${organization.slug}`} />
-      <form onSubmit={onSubmit} className="space-y-4 p-5" noValidate>
-        {!canEdit && <Alert>Somente quem tem permissão de administrar a organização pode alterar estes dados.</Alert>}
-        {formError && <Alert tone="error">{formError}</Alert>}
-        <fieldset disabled={!canEdit} className="grid gap-4 sm:grid-cols-2">
-          <div className="sm:col-span-2"><InputField label="Nome" error={errors.name?.message} {...register('name')} /></div>
-          <SelectField label="Segmento" placeholder="Não informado" options={segmentOptions} {...register('segment')} />
-          <SelectField label="Tamanho" placeholder="Não informado" options={companySizeOptions} {...register('company_size')} />
-          <InputField label="CNPJ" inputMode="numeric" error={errors.document?.message} {...register('document')} />
-          <SelectField label="Fuso horário" options={timezoneOptions} {...register('timezone')} />
-        </fieldset>
-        {canEdit && (
-          <div className="flex justify-end">
-            <Button type="submit" disabled={!isDirty} loading={save.isPending}>Salvar alterações</Button>
-          </div>
-        )}
-      </form>
-    </Card>
+    <div className="space-y-6">
+      <Card>
+        <CardHeader title="Dados da organização" description={`Identificador: ${organization.slug}`} />
+        <form onSubmit={onSubmit} className="space-y-4 p-5" noValidate>
+          {!canEdit && <Alert>Somente quem tem permissão de administrar a organização pode alterar estes dados.</Alert>}
+          {formError && <Alert tone="error">{formError}</Alert>}
+          <fieldset disabled={!canEdit} className="grid gap-4 sm:grid-cols-2">
+            <div className="sm:col-span-2"><InputField label="Nome" error={errors.name?.message} {...register('name')} /></div>
+            <SelectField label="Segmento" placeholder="Não informado" options={segmentOptions} {...register('segment')} />
+            <SelectField label="Tamanho" placeholder="Não informado" options={companySizeOptions} {...register('company_size')} />
+            <InputField label="CNPJ" inputMode="numeric" error={errors.document?.message} {...register('document')} />
+            <SelectField label="Fuso horário" options={timezoneOptions} {...register('timezone')} />
+          </fieldset>
+          {canEdit && (
+            <div className="flex justify-end">
+              <Button type="submit" disabled={!isDirty} loading={save.isPending}>Salvar alterações</Button>
+            </div>
+          )}
+        </form>
+      </Card>
+      <LogoCard organization={organization} canEdit={canEdit} />
+    </div>
   )
 }

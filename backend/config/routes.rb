@@ -21,6 +21,7 @@ Rails.application.routes.draw do
       resource :session, only: :update
       resources :organizations, only: %i[index create]
       resource :organization, only: %i[show update], controller: :current_organizations
+      resource :organization_logo, only: %i[show create destroy], path: "organization/logo"
       resources :memberships, only: %i[index update destroy]
       resources :invitations, only: %i[index create destroy] do
         post :resend, on: :member

@@ -66,7 +66,7 @@ export function EmailAccountDialog({ account, onClose }: { account: ChannelAccou
           <InputField label="E-mail do remetente" type="email" {...field('from_address')} />
           <InputField label="Nome do remetente" {...field('from_name')} />
         </div>
-        <TextareaField label="Assinatura" rows={2} hint="Usada na variável {{remetente.assinatura}}." {...field('signature')} />
+        <TextareaField label="Assinatura" rows={2} hint="Cargo, telefone ou site. Aparece no fim de todo e-mail, ao lado do logo, e na variável {{remetente.assinatura}}." {...field('signature')} />
         <InputField label="Limite de envios por dia" type="number" min={1} max={10000} {...field('daily_limit')} />
 
         {real && (

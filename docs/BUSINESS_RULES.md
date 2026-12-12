@@ -126,7 +126,8 @@ Registrado: criação/alteração de organização, convites (criação, reenvio
 - Passos: e-mail, WhatsApp (sempre modelo aprovado), ligação e tarefa, cada um com espera desde o anterior. Janela de envio (dias e horário) no fuso da organização; e-mail e WhatsApp só saem dentro dela, ligação e tarefa nascem a qualquer hora com prazo na próxima abertura.
 - Variáveis: `{{contato.nome}}`, `{{contato.primeiro_nome}}`, `{{contato.cargo}}`, `{{empresa.nome}}`, `{{remetente.nome}}`, `{{remetente.assinatura}}`, com padrão opcional (`{{contato.primeiro_nome|tudo bem}}`). Variável desconhecida impede salvar.
 - Cadência usada por campanha já iniciada não muda os passos; "Duplicar" cria uma cópia em rascunho.
-- Todo e-mail leva rodapé de descadastro; sem imagem de rastreamento.
+- Todo e-mail a contato (cadência ou resposta) leva assinatura e rodapé de descadastro; sem imagem de rastreamento. A assinatura traz o logo da organização (ou a inicial dela), o nome, as linhas do campo Assinatura da caixa e o nome da organização. O nome é o de quem assina no fim do texto (quem enviou ou dono do lead) ou, sem isso, o nome de remetente da caixa; o que o texto já traz no fim não se repete.
+- O logo vai dentro do e-mail, não por link. Só PNG no servidor (a tela converte JPG e WebP e reduz); SVG não entra. Enviar e remover exige `organization.manage` e fica na auditoria.
 
 ## Campanhas e inscrições
 

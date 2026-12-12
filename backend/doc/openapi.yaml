@@ -1398,6 +1398,8 @@ paths:
                             type: boolean
                           privacy_requests_pending:
                             type: integer
+                          logo_version:
+                            type: 'null'
                         required:
                         - id
                         - name
@@ -6947,6 +6949,8 @@ paths:
                             type: boolean
                           privacy_requests_pending:
                             type: integer
+                          logo_version:
+                            type: 'null'
                         required:
                         - id
                         - name
@@ -7784,6 +7788,8 @@ paths:
                         type: string
                       ai_enabled:
                         type: boolean
+                      logo_version:
+                        type: 'null'
                     required:
                     - id
                     - name
@@ -7853,6 +7859,8 @@ paths:
                         type: boolean
                       ai_enabled:
                         type: boolean
+                      logo_version:
+                        type: 'null'
                     required:
                     - id
                     - name
@@ -7867,6 +7875,100 @@ paths:
                     - created_at
                 required:
                 - data
+  "/api/v1/organization/logo":
+    delete:
+      summary: destroy
+      tags:
+      - Api::V1::OrganizationLogo
+      responses:
+        '200':
+          description: envia, mostra, troca e remove o logo, com registro na auditoria
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      id:
+                        type: string
+                      name:
+                        type: string
+                      slug:
+                        type: string
+                      status:
+                        type: string
+                      document:
+                        type: 'null'
+                      segment:
+                        type: 'null'
+                      company_size:
+                        type: 'null'
+                      timezone:
+                        type: string
+                      locale:
+                        type: string
+                      logo_version:
+                        type: 'null'
+                      onboarding_completed:
+                        type: boolean
+                      auto_assign_available:
+                        type: boolean
+                      ai_enabled:
+                        type: boolean
+                      created_at:
+                        type: string
+                    required:
+                    - id
+                    - name
+                    - slug
+                    - status
+                    - document
+                    - segment
+                    - company_size
+                    - timezone
+                    - locale
+                    - logo_version
+                    - onboarding_completed
+                    - auto_assign_available
+                    - ai_enabled
+                    - created_at
+                required:
+                - data
+    get:
+      summary: show
+      tags:
+      - Api::V1::OrganizationLogo
+      responses:
+        '404':
+          description: só quem configura a organização troca o logo, e cada organização
+            vê o próprio
+    post:
+      summary: create
+      tags:
+      - Api::V1::OrganizationLogo
+      responses:
+        '422':
+          description: recusa o que não é PNG, mesmo com o nome e o tipo de PNG, e
+            imagem grande demais
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                      message:
+                        type: string
+                    required:
+                    - code
+                    - message
+                required:
+                - error
   "/api/v1/organizations":
     post:
       summary: create
@@ -7976,6 +8078,8 @@ paths:
                             type: boolean
                           privacy_requests_pending:
                             type: integer
+                          logo_version:
+                            type: 'null'
                         required:
                         - id
                         - name
@@ -9907,6 +10011,8 @@ paths:
                             type: boolean
                           privacy_requests_pending:
                             type: integer
+                          logo_version:
+                            type: 'null'
                         required:
                         - id
                         - name

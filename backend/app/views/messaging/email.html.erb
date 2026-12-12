@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="pt-BR">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"></head>
+<body style="margin:0;padding:0;background-color:#ffffff;">
+<div style="max-width:600px;padding:16px;font-family:'Segoe UI',Helvetica,Arial,sans-serif;font-size:15px;line-height:24px;color:#1f2937;">
+<div><%= raw ERB::Util.html_escape(@signature.body).gsub(/\r?\n/, "<br>") %></div>
+<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin-top:24px;">
+  <tr>
+    <td valign="middle" style="padding-right:16px;border-right:2px solid #e5e7eb;">
+      <% if @logo_url %>
+        <img src="<%= @logo_url %>" width="<%= @logo_size[0] %>" height="<%= @logo_size[1] %>" alt="<%= @signature.company %>" style="display:block;border:0;">
+      <% else %>
+        <table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr><td align="center" valign="middle" width="44" height="44" bgcolor="#1f2937" style="width:44px;height:44px;background-color:#1f2937;border-radius:8px;font-size:20px;line-height:44px;font-weight:700;color:#ffffff;"><%= @signature.company.first.upcase %></td></tr></table>
+      <% end %>
+    </td>
+    <td valign="middle" style="padding-left:16px;font-size:13px;line-height:19px;color:#6b7280;">
+      <div style="font-size:15px;line-height:21px;font-weight:700;color:#111827;"><%= @signature.name %></div>
+      <% @signature.details.each do |line| %><div><%= line %></div>
+      <% end %>
+    </td>
+  </tr>
+</table>
+<p style="margin:32px 0 0;padding-top:12px;border-top:1px solid #f3f4f6;font-size:12px;line-height:18px;color:#6b7280;">Enviado por <%= @signature.company %>. Não quer mais receber estes e-mails? <a href="<%= @page_url %>" style="color:#374151;">Descadastre-se</a></p>
+</div>
+</body>
+</html>

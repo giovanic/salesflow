@@ -71,7 +71,7 @@ export function ReplyBox({ conversation }: { conversation: Conversation }) {
         <>
           {aiAvailable && <ReplyDraft conversationId={conversation.id} onUse={setBody} />}
           <TextareaField label="Mensagem" rows={3} maxLength={conversation.channel === 'whatsapp' ? 4096 : 20000} value={body}
-            hint={conversation.channel === 'email' ? 'Vai no mesmo fio do e-mail, com o rodapé de descadastro.' : undefined}
+            hint={conversation.channel === 'email' ? 'Vai no mesmo fio do e-mail, com a assinatura e o rodapé de descadastro.' : undefined}
             onChange={(event) => setBody(event.target.value)} />
         </>
       )}

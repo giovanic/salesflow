@@ -1,6 +1,6 @@
 import {
   ArrowRightLeft, BarChart3, Bot, Building2, CalendarCheck, CalendarDays, CheckCircle2, ClipboardList, Copy, Download,
-  Eye, FileSpreadsheet, Filter, Gauge, History, Inbox, KeyRound, Kanban, ListChecks, ListOrdered, Lock, Mail,
+  Eye, FileSpreadsheet, Filter, Gauge, History, Image, Inbox, KeyRound, Kanban, ListChecks, ListOrdered, Lock, Mail,
   MessageCircle, MousePointerClick, Pause, Phone, Plug, Search, Send, Settings, ShieldCheck, Sparkles, Tags,
   Target, ThumbsUp, Timer, Upload, UserPlus, Users, UsersRound, Workflow, type LucideIcon,
 } from 'lucide-react'
@@ -668,6 +668,7 @@ export const tutorials: Tutorial[] = [
         items: [
           { icon: Building2, text: 'Nome, CNPJ, segmento e porte.' },
           { icon: CalendarDays, text: 'O fuso horário vale para janelas de envio, reuniões e relatórios.' },
+          { icon: Image, text: 'O logo aparece na assinatura dos e-mails enviados aos contatos.' },
         ],
       },
       {

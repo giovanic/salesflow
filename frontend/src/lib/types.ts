@@ -12,6 +12,8 @@ export type Organization = {
   company_size: string | null
   timezone: string
   locale: string
+  /** Muda a cada logo enviado; `null` sem logo. */
+  logo_version: string | null
   onboarding_completed: boolean
   /** Há equipe padrão com distribuição automática ligada. */
   auto_assign_available: boolean

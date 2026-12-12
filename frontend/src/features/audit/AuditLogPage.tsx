@@ -9,6 +9,7 @@ import type { AuditLog } from '@/lib/types'
 const actionLabels: Record<string, string> = {
   'organization.created': 'Organização criada',
   'organization.updated': 'Organização alterada',
+  'organization.logo_changed': 'Logo da organização alterado',
   'invitation.created': 'Convite enviado',
   'invitation.resent': 'Convite reenviado',
   'invitation.revoked': 'Convite revogado',

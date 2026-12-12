@@ -54,6 +54,9 @@ Paginação: `?page=1&per_page=25` (máx. 100).
 | `POST /organizations` | sim | — | Cria (criador vira proprietário) e ativa |
 | `GET /organization` | sim | membro | Organização ativa |
 | `PATCH /organization` | sim | `organization.manage` | Dados; `onboarding_completed: true` conclui o onboarding |
+| `GET /organization/logo` | sim | membro | Imagem PNG do logo; 404 sem logo |
+| `POST /organization/logo` | sim | `organization.manage` | Multipart `file`: PNG de até 200 KB e 640 × 320 px → organização com o novo `logo_version` |
+| `DELETE /organization/logo` | sim | `organization.manage` | Remove o logo |
 | `GET /memberships` | sim | `members.read` | Paginado; `?status=active\|suspended` |
 | `PATCH /memberships/:id` | sim | `members.manage` | `{role_id?, status?}` |
 | `DELETE /memberships/:id` | sim | `members.manage` | Remove o acesso |
