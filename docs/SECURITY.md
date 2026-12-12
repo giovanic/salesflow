@@ -10,7 +10,7 @@
 | Força bruta | `rate_limit` do Rails 8 (cache em Redis) em login, cadastro, redefinição e convites |
 | Enumeração de contas | mensagens iguais no login e na redefinição |
 | Autorização | Pundit obrigatório (`verify_authorized`), negar por padrão, escalada de privilégio bloqueada no serviço |
-| Isolamento multi-tenant | 5 camadas (ver ARCHITECTURE.md): sessão no servidor, `require_tenant`, policies, FKs compostas, `TenantJob` |
+| Isolamento multi-tenant | 6 camadas (ver ARCHITECTURE.md): sessão no servidor, `require_tenant`, policies, FKs compostas, `TenantJob` e RLS no PostgreSQL |
 | Tokens | convites: aleatórios de 256 bits, só o SHA-256 no banco; redefinição de senha: token assinado que expira em 15 min e invalida após o uso |
 | Redirecionamento aberto | `?next=` aceita apenas caminhos internos |
 | Logs | parâmetros sensíveis filtrados (`password`, `token`, `email`, `phone`, `cpf`, `cnpj`, `document`…); JSON estruturado em produção |
@@ -26,19 +26,28 @@
 | Envio de comunicações (Sprint 4) | supressão e consentimento verificados ao enfileirar e antes de entregar; descadastro e "SAIR" respeitados também em respostas manuais |
 | Dependências | `brakeman`, `bundle-audit` e `npm audit` no CI. Ruby 3.4.13 (o 3.4.8 tem CVE crítica apontada pelo Brakeman) |
 
-## LGPD — planejado
+## LGPD
 
-| Item | Sprint |
+| Item | Como |
 |---|---|
-| Origem e base legal por contato/lead | ✅ Sprint 2 (`legal_basis` obrigatório, `source` em empresas, contatos e leads) |
-| Exportação autorizada e auditada (`data.export`) | ✅ Sprint 2 |
-| Lista de supressão, descadastramento e consentimento por canal | ✅ Sprint 4 |
-| Suboperador de IA declarado e aceito ao ligar; minimização dos dados enviados | ✅ Sprint 5 |
-| Bloqueio de comunicações abrangidas por descadastramento (teste crítico 3) | ✅ Sprint 4 |
-| Solicitações de titulares (acesso, correção, exclusão), retenção e exclusão de dados | 7 |
-| Plano de resposta a incidentes | 7 |
+| Base legal e origem por contato e lead | `legal_basis` obrigatório, `source` em empresas, contatos e leads |
+| Exportação autorizada e auditada | `data.export`, 24 h, só para quem pediu |
+| Descadastro, consentimento por canal e supressão | Verificados ao enfileirar e antes de entregar (teste crítico 3) |
+| Solicitações de titulares (Sprint 7) | Registro com prazo de 15 dias, identidade conferida antes de agir, relatório de acesso por 7 dias, anonimização e oposição; tudo auditado, com `privacy.manage` |
+| Exclusão (Sprint 7) | Anonimização em todas as tabelas (ADR-031); o endereço continua bloqueado por um resumo (ADR-032, teste crítico 9) |
+| Retenção (Sprint 7) | Limpeza diária por organização: [RETENTION.md](RETENTION.md) |
+| Incidentes (Sprint 7) | Registro com o prazo de 3 dias úteis e plano da plataforma: [INCIDENT_RESPONSE.md](INCIDENT_RESPONSE.md) |
+| Suboperador de IA | Declarado e aceito ao ligar; dados enviados são minimizados |
 
 Dados profissionais publicamente disponíveis **não** são tratados como liberados para qualquer finalidade: cada organização documenta a base legal da sua operação.
+
+## Isolamento no banco (Sprint 7)
+
+Row Level Security em toda tabela com `organization_id` (ADR-035). Mesmo um SQL escrito à mão sem filtro só enxerga e só grava a organização ativa; sem organização ativa, não enxerga nada. A suíte de testes inteira roda no CI com o papel restrito, e `/health/metrics` acusa `rls_off` se ele for desligado.
+
+## Planos e limites (Sprint 7)
+
+Convites, campanhas e integrações são verificados com a organização travada: duas pessoas ao mesmo tempo não passam do limite. No de leads, dois cadastros simultâneos podem passar por um ou dois, de propósito.
 
 ## AI Copilot (Sprint 5)
 
@@ -50,7 +59,10 @@ Dados profissionais publicamente disponíveis **não** são tratados como libera
 
 ## Riscos conhecidos
 
-- RLS do PostgreSQL ainda não ativo (ADR-004). O isolamento depende hoje das camadas da aplicação e das FKs.
+- O login do banco ainda é o do dono das tabelas: uma injeção de SQL poderia desfazer o papel restrito. Recomendado um login próprio em produção (ADR-035).
 - Sem 2FA nem SSO (previstos para Enterprise).
-- Sem monitoramento de erros externo plugado (Sprint 7).
-- Pedidos de IA não têm retenção automática ainda (Sprint 7, com as demais regras de retenção).
+- O limite de login é por IP (10 tentativas em 3 minutos): protege contra força bruta, mas um time grande entrando ao mesmo tempo pela mesma rede pode ser barrado por alguns minutos.
+- Sem serviço de monitoramento de erros nem histórico de alertas: há log estruturado e `/health/metrics`, mas alguém precisa ligar um monitor (ADR-036).
+- Cópias do banco dependem da infraestrutura; um dado anonimizado continua nelas até vencerem ([RETENTION.md](RETENTION.md)).
+- Não há rotina para apagar uma organização inteira quando o cliente sai.
+- Nenhum teste de invasão foi feito por terceiros.
